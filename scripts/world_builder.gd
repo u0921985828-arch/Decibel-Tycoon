@@ -27,6 +27,7 @@ func _ready() -> void:
 	_build_bench_station()
 	_build_shelf_station()
 	_build_table_station()
+	_build_entrance_decor()
 	_build_waypoints()
 	GameState.upgrade_bought.connect(func(idx): _refresh_upgrade_mesh(idx))
 	GameState.model_built.connect(func(_m): _add_model_prop())
@@ -398,13 +399,15 @@ func _build_bench_station() -> void:
 	multi_screen.rotation.x = -PI / 2.0
 	multi_screen.position = Vector3(0.3, 0.945, bench_z - 0.03)
 
-	# monitor de pruebas
-	var mon_body := _box(0.26, 0.2, 0.05, MAT_PLASTIC)
-	mon_body.position = Vector3(0.85, 0.75, bench_z - 0.15)
-	var mon_screen := _plane(0.22, 0.15, _glow_mat(Color8(0x3e, 0xc1, 0xff), 0.5))
-	mon_screen.position = Vector3(0.85, 0.75, bench_z - 0.12)
+	# monitor de pruebas — apoyado justo sobre la superficie del banco
+	# (y=0.9), nunca hundido dentro de ella
+	var bench_top := 0.9
 	var mon_stand := _box(0.04, 0.15, 0.04, MAT_METAL_DARK)
-	mon_stand.position = Vector3(0.85, 0.58, bench_z - 0.15)
+	mon_stand.position = Vector3(0.85, bench_top + 0.075, bench_z - 0.15)
+	var mon_body := _box(0.26, 0.2, 0.05, MAT_PLASTIC)
+	mon_body.position = Vector3(0.85, bench_top + 0.15 + 0.1, bench_z - 0.15)
+	var mon_screen := _plane(0.22, 0.15, _glow_mat(Color8(0x3e, 0xc1, 0xff), 0.5))
+	mon_screen.position = Vector3(0.85, mon_body.position.y, bench_z - 0.12)
 
 	# lámpara de brazo
 	var lamp_base := _cyl(0.09, 0.09, 0.03, MAT_METAL_DARK, 16)
@@ -420,9 +423,20 @@ func _build_bench_station() -> void:
 	var stool_pole := _cyl(0.03, 0.03, 0.42, MAT_METAL_DARK, 10)
 	stool_pole.position = Vector3(0.6, 0.27, bench_z + 1.0)
 
-	# cubo de basura
+	# cubo de basura + recortes de chapa dentro
 	var bin_body := _cyl(0.18, 0.14, 0.32, MAT_METAL_DARK, 16)
 	bin_body.position = Vector3(1.3, 0.16, bench_z + 0.8)
+	for bi in range(3):
+		var scrap := _box(0.05, 0.03, 0.08, _mat(Color8(0x7a, 0x82, 0x90)))
+		scrap.position = Vector3(1.28 + randf() * 0.08, 0.33 + bi * 0.02, bench_z + 0.82 + randf() * 0.08)
+		scrap.rotation.y = randf() * TAU
+
+	# cables enredados bajo el banco (toros apilados, look "madeja de cables")
+	for ci in range(6):
+		var cable_color: Color = [Color8(0xd0, 0x39, 0x3a), Color8(0x22, 0x28, 0x31), Color8(0xf2, 0xc2, 0x00)][ci % 3]
+		var cable := _torus(0.07 + randf() * 0.04, 0.012, _mat(cable_color), 10)
+		cable.position = Vector3(-0.2 + randf() * 0.5, 0.05 + randf() * 0.04, bench_z + 0.25 + randf() * 0.3)
+		cable.rotation = Vector3(randf() * PI, randf() * PI, 0.0)
 
 	# extintor
 	var ext := _cyl(0.07, 0.09, 0.32, _mat(Color8(0xcc, 0x2b, 0x2b)), 12)
@@ -606,6 +620,25 @@ func _add_model_prop() -> void:
 	var cone_deco := _cone(w * 0.3, 0.04, _mat(Color8(0x1b, 0x1c, 0x1f), 0.7), 12, models_group)
 	cone_deco.rotation.x = PI / 2.0
 	cone_deco.position = speaker.position + Vector3(0.0, 0.0, w * 0.46)
+
+
+## ---------------- decorado de la entrada ----------------
+
+## Radios viejas apiladas cerca de la puerta (guiño temático): tres
+## cuerpos de madera con su altavoz circular y un botón, apilados en
+## una pequeña escalera para que no se vean clavadas en el suelo.
+func _build_entrance_decor() -> void:
+	for rd in range(3):
+		var x: float = -3.0 + rd * 0.05
+		var y: float = 0.08 + rd * 0.15
+		var z: float = 3.6 - rd * 0.02
+		var radio_body := _box(0.22, 0.14, 0.12, _mat(Color8(0x6b, 0x4a, 0x2f), 0.7))
+		radio_body.position = Vector3(x, y, z)
+		var radio_spk := _cyl(0.045, 0.045, 0.02, _mat(Color8(0x1b, 0x1c, 0x1f)), 16)
+		radio_spk.rotation.x = PI / 2.0
+		radio_spk.position = Vector3(x - 0.05, y + 0.01, z + 0.06)
+		var radio_knob := _cyl(0.015, 0.015, 0.02, MAT_METAL, 8)
+		radio_knob.position = Vector3(x + 0.06, y + 0.01, z + 0.06)
 
 
 ## ---------------- marcadores de teletransporte ----------------
