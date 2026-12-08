@@ -1,4 +1,6 @@
 extends Node3D
+const WorldData = preload("res://scripts/world_data.gd")
+const Interactable = preload("res://scripts/interactable.gd")
 ## WorldBuilder — puerto de la escena 3D del prototipo (sección
 ## "ESCENA 3D" del HTML). Construye el taller, el patio y las tres
 ## estaciones (dinamo, estantería de mejoras, mesa de diseño) como
@@ -107,7 +109,7 @@ func _plane(w: float, h: float, mat: Material, parent: Node3D = self) -> MeshIns
 	return mi
 
 
-func _bulb_light(pos: Vector3, color: Color = Color(1.0, 0.79, 0.54), energy: float = 0.9, range_: float = 9.0) -> void:
+func _bulb_light(pos: Vector3, color: Color = Color(1.0, 0.79, 0.54), energy: float = 0.4, range_: float = 9.0) -> void:
 	var l := OmniLight3D.new()
 	l.light_color = color
 	l.light_energy = energy
@@ -226,12 +228,14 @@ func _build_room() -> void:
 	for p in [[-2.2, -2.8], [0.0, -2.6], [2.2, -0.2], [-1.4, 2.4]]:
 		var shade := _cone(0.22, 0.18, MAT_METAL_DARK, 16)
 		shade.position = Vector3(p[0], room.h - 0.62, p[1])
-		_bulb_light(Vector3(p[0], room.h - 0.72, p[1]), Color8(0xff, 0xe3, 0xb0), 0.7, 7.0)
+		_bulb_light(Vector3(p[0], room.h - 0.72, p[1]), Color8(0xff, 0xe3, 0xb0), 0.35, 7.0)
 
-	# luz ambiental principal
+	# luz ambiental principal — energías recalibradas a la escala de
+	# Godot (los valores del Three.js original sobreexponían la sala:
+	# allí 0.9-1.1 es moderado, aquí ya es luz muy intensa)
 	var key := DirectionalLight3D.new()
 	key.light_color = Color8(0xff, 0xf6, 0xdf)
-	key.light_energy = 1.1
+	key.light_energy = 0.55
 	key.rotation_degrees = Vector3(-55.0, -35.0, 0.0)
 	add_child(key)
 	var env := WorldEnvironment.new()
@@ -240,10 +244,11 @@ func _build_room() -> void:
 	e.background_color = Color8(0xbf, 0xe6, 0xf5)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color8(0xff, 0xd9, 0xa0)
-	e.ambient_light_energy = 0.5
+	e.ambient_light_energy = 0.18
 	e.fog_enabled = true
 	e.fog_light_color = Color8(0xbf, 0xe6, 0xf5)
 	e.fog_density = 0.03
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.environment = e
 	add_child(env)
 
@@ -294,7 +299,7 @@ func _build_yard() -> void:
 	# farola
 	var lamp_post := _cyl(0.04, 0.06, 2.4, MAT_METAL_DARK, 10)
 	lamp_post.position = Vector3(2.4, 1.2, yard_z0 + 1.6)
-	_bulb_light(Vector3(2.85, 2.3, yard_z0 + 1.6), Color8(0xff, 0xf0, 0xc2), 0.9, 7.0)
+	_bulb_light(Vector3(2.85, 2.3, yard_z0 + 1.6), Color8(0xff, 0xf0, 0xc2), 0.45, 7.0)
 
 	# contenedor + bidones
 	var bin_out := _box(0.7, 0.7, 0.6, _mat(Color8(0x2b, 0x6b, 0xcc), 0.6))
@@ -384,13 +389,17 @@ func _build_bench_station() -> void:
 	dynamo_stripe.rotation.y = PI / 2.0
 	dynamo_stripe.position = Vector3(-0.45, 1.1, bench_z + 0.07)
 
+	# la manivela se monta en el extremo del eje del dinamo (eje X), no
+	# desplazada en Z: así gira coaxial con la bobina en vez de flotar
+	# delante de ella
 	crank_pivot = Node3D.new()
 	add_child(crank_pivot)
-	crank_pivot.position = Vector3(-0.45, 1.1, bench_z - 0.16)
-	var crank_arm := _box(0.17, 0.025, 0.025, MAT_METAL, crank_pivot)
+	crank_pivot.position = Vector3(-0.61, 1.1, bench_z)
+	var crank_arm := _box(0.025, 0.17, 0.025, MAT_METAL, crank_pivot)
 	crank_arm.position = Vector3(0.0, 0.085, 0.0)
 	var crank_handle := _cyl(0.025, 0.025, 0.07, _mat(Color8(0x2b, 0x2d, 0x33)), 12, crank_pivot)
 	crank_handle.position = Vector3(0.0, 0.17, 0.0)
+	crank_handle.rotation.z = PI / 2.0
 
 	# multímetro
 	var multi_body := _box(0.14, 0.04, 0.2, _mat(Color8(0xff, 0xcf, 0x3b)))
@@ -415,7 +424,7 @@ func _build_bench_station() -> void:
 	var lamp_head := _cone(0.09, 0.12, MAT_METAL_DARK, 16)
 	lamp_head.rotation.z = PI * 0.65
 	lamp_head.position = Vector3(-0.6, 1.42, bench_z + 0.6)
-	_bulb_light(Vector3(-0.6, 1.37, bench_z + 0.6), Color8(0xff, 0xd9, 0xa0), 0.8, 4.0)
+	_bulb_light(Vector3(-0.6, 1.37, bench_z + 0.6), Color8(0xff, 0xd9, 0xa0), 0.4, 4.0)
 
 	# taburete
 	var stool_seat := _cyl(0.22, 0.22, 0.05, MAT_RUBBER, 16)
@@ -472,7 +481,7 @@ func _build_shelf_station() -> void:
 		res_body.rotation.z = PI / 2.0
 		res_body.position = Vector3(shelf_x + 0.05, 0.6, rz)
 	for mi in range(3):
-		var mag_arc := _torus(0.06, 0.02, _mat(Color8(0xb2, 0x3b, 0x3b), 0.4, 0.3), 16, 12)
+		var mag_arc := _torus(0.06, 0.02, _mat(Color8(0xb2, 0x3b, 0x3b), 0.4, 0.3), 16)
 		mag_arc.rotation.x = PI / 2.0
 		mag_arc.position = Vector3(shelf_x + 0.05, 0.63, 0.15 + mi * 0.28)
 	var crate_low := _box(0.26, 0.2, 0.22, MAT_CARDBOARD)
@@ -593,7 +602,7 @@ func _build_table_station() -> void:
 	var lamp_head := _cone(0.09, 0.11, MAT_METAL_DARK, 16)
 	lamp_head.rotation.z = PI * 0.6
 	lamp_head.position = Vector3(table_x + 0.55, 1.3, -0.65)
-	_bulb_light(Vector3(table_x + 0.5, 1.26, -0.65), Color8(0xbf, 0xe9, 0xff), 0.7, 4.0)
+	_bulb_light(Vector3(table_x + 0.5, 1.26, -0.65), Color8(0xbf, 0xe9, 0xff), 0.35, 4.0)
 
 	var display_shelf := _box(1.0, 0.04, 0.3, MAT_METAL_DARK)
 	display_shelf.position = Vector3(table_x + 0.3, 1.0, 0.0)

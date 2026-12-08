@@ -1,4 +1,5 @@
 extends Node3D
+const Interactable = preload("res://scripts/interactable.gd")
 ## Main — puerto del cierre del IIFE principal del prototipo web: conecta
 ## Player (mira/toques/movimiento), WorldBuilder (geometría + estaciones)
 ## y UI (HUD + sheets), y traduce "userData.type" en acciones de juego,

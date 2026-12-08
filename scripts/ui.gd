@@ -714,7 +714,7 @@ func _section_label(text: String) -> Label:
 
 
 func _liters_from_slider(v: float) -> float:
-	var l := round(pow(v / 100.0, 1.6) * 490.0 + 0.5 * 10.0) / 10.0
+	var l: float = round(pow(v / 100.0, 1.6) * 490.0 + 0.5 * 10.0) / 10.0
 	return l if l > 0.0 else 0.5
 
 

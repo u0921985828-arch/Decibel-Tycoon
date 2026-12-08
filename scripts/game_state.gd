@@ -85,7 +85,7 @@ func _fresh_state() -> void:
 	total_earned = 0.0
 	upgrades = []
 	for u in UPGRADES_DEF:
-		var d := u.duplicate(true)
+		var d: Dictionary = u.duplicate(true)
 		d["level"] = 0
 		upgrades.append(d)
 	pieces = {"conos": 0.0, "imanes": 0.0, "bobinas": 0.0, "paneles": 0.0}

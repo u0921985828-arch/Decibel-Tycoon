@@ -1,4 +1,5 @@
 extends CharacterBody3D
+const WorldData = preload("res://scripts/world_data.gd")
 ## Player — puerto del movimiento "estilo paseo" del prototipo web:
 ## aceleración/fricción suaves, sprint por doble-toque en el joystick
 ## o Shift, head-bob, y mira contextual (raycast) hacia objetos
