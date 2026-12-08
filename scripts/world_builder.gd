@@ -1,0 +1,645 @@
+extends Node3D
+## WorldBuilder — puerto de la escena 3D del prototipo (sección
+## "ESCENA 3D" del HTML). Construye el taller, el patio y las tres
+## estaciones (dinamo, estantería de mejoras, mesa de diseño) como
+## primitivas, igual que hacía THREE.js, y registra cada objeto
+## tocable como un Interactable con su "type" (mismo concepto que
+## userData allí). La lógica de juego no se toca desde aquí: solo se
+## lee GameState para decidir qué pieza mostrar bloqueada o no.
+
+@export var player_path: NodePath
+var player: Node3D
+
+var upgrade_meshes: Array = []
+var models_group: Node3D
+var crank_pivot: Node3D
+var crank_target: float = 0.0
+
+const UPGRADE_COLORS := [Color(1.0, 0.54, 0.24), Color(0.24, 0.76, 1.0), Color(0.29, 0.87, 0.5), Color(0.71, 0.48, 1.0)]
+const UPGRADE_Z_SLOTS := [-0.68, -0.22, 0.24, 0.70]
+
+
+func _ready() -> void:
+	player = get_node(player_path)
+	_build_room()
+	_build_yard()
+	_build_pegboard()
+	_build_bench_station()
+	_build_shelf_station()
+	_build_table_station()
+	_build_waypoints()
+	GameState.upgrade_bought.connect(func(idx): _refresh_upgrade_mesh(idx))
+	GameState.model_built.connect(func(_m): _add_model_prop())
+	for _i in GameState.models.size():
+		_add_model_prop()
+
+
+## ---------------- helpers de primitivas ----------------
+
+func _mat(color: Color, rough: float = 0.6, metal: float = 0.0, emissive: Color = Color.BLACK, emissive_energy: float = 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = rough
+	m.metallic = metal
+	if emissive_energy > 0.0:
+		m.emission_enabled = true
+		m.emission = emissive
+		m.emission_energy_multiplier = emissive_energy
+	return m
+
+
+func _glow_mat(color: Color, intensity: float = 0.55) -> StandardMaterial3D:
+	return _mat(color, 0.4, 0.0, color, intensity)
+
+
+func _mesh_instance(mesh: Mesh, mat: Material, parent: Node3D = self) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	parent.add_child(mi)
+	return mi
+
+
+func _box(w: float, h: float, d: float, mat: Material, parent: Node3D = self) -> MeshInstance3D:
+	var bm := BoxMesh.new()
+	bm.size = Vector3(w, h, d)
+	return _mesh_instance(bm, mat, parent)
+
+
+func _cyl(top_r: float, bottom_r: float, h: float, mat: Material, segs: int = 12, parent: Node3D = self) -> MeshInstance3D:
+	var cm := CylinderMesh.new()
+	cm.top_radius = top_r
+	cm.bottom_radius = bottom_r
+	cm.height = h
+	cm.radial_segments = segs
+	return _mesh_instance(cm, mat, parent)
+
+
+func _cone(r: float, h: float, mat: Material, segs: int = 14, parent: Node3D = self) -> MeshInstance3D:
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.0
+	cm.bottom_radius = r
+	cm.height = h
+	cm.radial_segments = segs
+	return _mesh_instance(cm, mat, parent)
+
+
+func _sphere(r: float, mat: Material, parent: Node3D = self) -> MeshInstance3D:
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 2.0
+	return _mesh_instance(sm, mat, parent)
+
+
+func _torus(r: float, tube: float, mat: Material, segs: int = 16, parent: Node3D = self) -> MeshInstance3D:
+	var tm := TorusMesh.new()
+	tm.inner_radius = max(0.001, r - tube)
+	tm.outer_radius = r + tube
+	tm.rings = segs
+	return _mesh_instance(tm, mat, parent)
+
+
+func _plane(w: float, h: float, mat: Material, parent: Node3D = self) -> MeshInstance3D:
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(w, h)
+	var mi := _mesh_instance(pm, mat, parent)
+	return mi
+
+
+func _bulb_light(pos: Vector3, color: Color = Color(1.0, 0.79, 0.54), energy: float = 0.9, range_: float = 9.0) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = color
+	l.light_energy = energy
+	l.omni_range = range_
+	l.position = pos
+	add_child(l)
+	var bulb := _sphere(0.06, _mat(Color(1, 0.95, 0.8), 0.4, 0.0, Color(1.0, 0.87, 0.53), 1.0))
+	bulb.position = pos
+
+
+func _interactable(mesh_inst: Node3D, type: String, label: String, extra: Dictionary = {}) -> Interactable:
+	var area := Interactable.new()
+	area.interact_type = type
+	area.label = label
+	if extra.has("upgrade_idx"):
+		area.upgrade_idx = extra["upgrade_idx"]
+	if extra.has("waypoint_key"):
+		area.waypoint_key = extra["waypoint_key"]
+	add_child(area)
+	area.global_position = mesh_inst.global_position if mesh_inst is Node3D else Vector3.ZERO
+	mesh_inst.get_parent().remove_child(mesh_inst)
+	area.add_child(mesh_inst)
+	mesh_inst.position = Vector3.ZERO
+	area.visual = mesh_inst
+	var shape := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = extra.get("shape_size", Vector3(0.36, 0.36, 0.36))
+	shape.shape = box_shape
+	area.add_child(shape)
+	return area
+
+
+## ---------------- materiales reutilizables ----------------
+
+var MAT_WOOD: StandardMaterial3D
+var MAT_METAL: StandardMaterial3D
+var MAT_METAL_DARK: StandardMaterial3D
+var MAT_PLASTIC: StandardMaterial3D
+var MAT_RUBBER: StandardMaterial3D
+var MAT_COPPER: StandardMaterial3D
+var MAT_CARDBOARD: StandardMaterial3D
+var MAT_GLASS: StandardMaterial3D
+var MAT_WALL: StandardMaterial3D
+var MAT_FLOOR: StandardMaterial3D
+var MAT_CEIL: StandardMaterial3D
+
+func _ensure_mats() -> void:
+	if MAT_WOOD:
+		return
+	MAT_WOOD = _mat(Color8(0xb9, 0x7a, 0x3f), 0.75)
+	MAT_METAL = _mat(Color8(0xc7, 0xcc, 0xd6), 0.3, 0.5)
+	MAT_METAL_DARK = _mat(Color8(0x6b, 0x76, 0x86), 0.35, 0.45)
+	MAT_PLASTIC = _mat(Color8(0x3b, 0x3f, 0x48), 0.55)
+	MAT_RUBBER = _mat(Color8(0x2a, 0x2b, 0x30), 0.9)
+	MAT_COPPER = _mat(Color8(0xe0, 0x8a, 0x3a), 0.28, 0.55)
+	MAT_CARDBOARD = _mat(Color8(0xd9, 0xab, 0x6e), 0.9)
+	MAT_GLASS = _mat(Color(0.875, 0.961, 1.0, 0.35), 0.3)
+	MAT_GLASS.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	MAT_WALL = _mat(Color8(0xff, 0xf0, 0xd6), 0.95)
+	MAT_FLOOR = _mat(Color8(0xe7, 0xc0, 0x8a), 0.8)
+	MAT_CEIL = _mat(Color8(0xff, 0xff, 0xff), 0.9)
+
+
+## ---------------- sala base ----------------
+
+func _build_room() -> void:
+	_ensure_mats()
+	var room: Dictionary = WorldData.ROOM
+
+	var floor_mesh := _plane(room.w, room.d, MAT_FLOOR)
+	floor_mesh.rotation.x = -PI / 2.0
+
+	var ceil_mesh := _plane(room.w, room.d, MAT_CEIL)
+	ceil_mesh.rotation.x = PI / 2.0
+	ceil_mesh.position.y = room.h
+
+	_wall(room.w, room.h, Vector3(0.0, room.h / 2.0, -room.d / 2.0), 0.0)
+	_wall(room.d, room.h, Vector3(-room.w / 2.0, room.h / 2.0, 0.0), PI / 2.0)
+	_wall(room.d, room.h, Vector3(room.w / 2.0, room.h / 2.0, 0.0), -PI / 2.0)
+
+	for cx in [-room.w / 2.0, room.w / 2.0]:
+		for cz in [-room.d / 2.0, room.d / 2.0]:
+			var beam := _box(0.12, room.h, 0.12, MAT_METAL_DARK)
+			beam.position = Vector3(cx * 0.985, room.h / 2.0, cz * 0.985)
+
+	var door_w: float = WorldData.DOOR_W
+	var door_h: float = WorldData.DOOR_H
+	var side_seg_w: float = (room.w - door_w) / 2.0
+	var side_seg_x: float = (door_w + side_seg_w) / 2.0
+	_wall(side_seg_w, room.h, Vector3(-side_seg_x, room.h / 2.0, room.d / 2.0), PI)
+	_wall(side_seg_w, room.h, Vector3(side_seg_x, room.h / 2.0, room.d / 2.0), PI)
+	var lintel := _box(door_w, room.h - door_h, 0.25, MAT_WALL)
+	lintel.position = Vector3(0.0, door_h + (room.h - door_h) / 2.0, room.d / 2.0)
+	var frame_l := _box(0.1, door_h, 0.3, MAT_METAL_DARK)
+	frame_l.position = Vector3(-door_w / 2.0, door_h / 2.0, room.d / 2.0)
+	var frame_r := _box(0.1, door_h, 0.3, MAT_METAL_DARK)
+	frame_r.position = Vector3(door_w / 2.0, door_h / 2.0, room.d / 2.0)
+
+	var sign_ring := _torus(0.55, 0.08, _glow_mat(Color8(0xff, 0x6a, 0x3d), 0.4), 20)
+	sign_ring.position = Vector3(0.0, door_h + 0.55, room.d / 2.0 - 0.05)
+	var sign_cone := _cone(0.5, 0.35, _mat(Color8(0x2b, 0x2d, 0x33), 0.5), 20)
+	sign_cone.rotation.x = PI / 2.0
+	sign_cone.position = Vector3(0.0, door_h + 0.55, room.d / 2.0 - 0.02)
+
+	# ventana lateral
+	var win_frame := _box(1.6, 1.1, 0.06, MAT_METAL_DARK)
+	win_frame.position = Vector3(3.1, 1.9, -room.d / 2.0 + 0.03)
+	var win_glass := _plane(1.4, 0.9, MAT_GLASS)
+	win_glass.position = Vector3(3.1, 1.9, -room.d / 2.0 + 0.065)
+
+	# conducto de ventilación
+	var duct := _box(0.5, 0.4, room.d - 1.0, MAT_METAL)
+	duct.position = Vector3(-1.5, room.h - 0.3, 0.0)
+
+	# lámparas colgantes
+	for p in [[-2.2, -2.8], [0.0, -2.6], [2.2, -0.2], [-1.4, 2.4]]:
+		var shade := _cone(0.22, 0.18, MAT_METAL_DARK, 16)
+		shade.position = Vector3(p[0], room.h - 0.62, p[1])
+		_bulb_light(Vector3(p[0], room.h - 0.72, p[1]), Color8(0xff, 0xe3, 0xb0), 0.7, 7.0)
+
+	# luz ambiental principal
+	var key := DirectionalLight3D.new()
+	key.light_color = Color8(0xff, 0xf6, 0xdf)
+	key.light_energy = 1.1
+	key.rotation_degrees = Vector3(-55.0, -35.0, 0.0)
+	add_child(key)
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color8(0xbf, 0xe6, 0xf5)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color8(0xff, 0xd9, 0xa0)
+	e.ambient_light_energy = 0.5
+	e.fog_enabled = true
+	e.fog_light_color = Color8(0xbf, 0xe6, 0xf5)
+	e.fog_density = 0.03
+	env.environment = e
+	add_child(env)
+
+
+func _wall(w: float, h: float, pos: Vector3, ry: float) -> void:
+	var seg := _plane(w, h, MAT_WALL)
+	seg.rotation.y = ry
+	seg.position = pos
+	var base := _box(w, 0.12, 0.035, MAT_METAL_DARK)
+	base.rotation.y = ry
+	base.position = pos + Vector3(0.0, -h / 2.0 + 0.06, 0.0)
+
+
+## ---------------- patio exterior ----------------
+
+func _build_yard() -> void:
+	var yard_z0: float = WorldData.YARD_Z0
+	var yard_z1: float = WorldData.YARD_Z1
+	var yard_w: float = WorldData.YARD_W
+
+	var ground := _plane(yard_w, yard_z1 - yard_z0, _mat(Color8(0x8a, 0x8f, 0x96), 0.95))
+	ground.rotation.x = -PI / 2.0
+	ground.position = Vector3(0.0, 0.0, yard_z0 + (yard_z1 - yard_z0) / 2.0)
+
+	for p in [[-yard_w / 2.0, 0.0], [yard_w / 2.0, 0.0]]:
+		var rail := _box(0.04, 0.06, yard_z1 - yard_z0, MAT_METAL_DARK)
+		rail.position = Vector3(p[0], 0.95, yard_z0 + (yard_z1 - yard_z0) / 2.0)
+		var fz := yard_z0
+		while fz < yard_z1:
+			var post := _box(0.05, 1.1, 0.05, MAT_METAL_DARK)
+			post.position = Vector3(p[0], 0.55, fz)
+			fz += 1.2
+
+	# furgoneta de reparto
+	var van := Node3D.new()
+	add_child(van)
+	var van_body := _box(1.7, 0.85, 0.9, _mat(Color8(0x3e, 0xc1, 0xff), 0.5), van)
+	van_body.position = Vector3(0.0, 0.55, 0.0)
+	var van_cab := _box(0.55, 0.6, 0.86, _mat(Color8(0xdf, 0xef, 0xfa), 0.5), van)
+	van_cab.position = Vector3(1.0, 0.42, 0.0)
+	for wp in [[-0.55, 0.4], [-0.55, -0.4], [0.6, 0.4], [0.6, -0.4]]:
+		var wheel := _cyl(0.18, 0.18, 0.1, _mat(Color8(0x1b, 0x1c, 0x1f), 0.9), 16, van)
+		wheel.rotation.z = PI / 2.0
+		wheel.position = Vector3(wp[0], 0.18, wp[1])
+	van.position = Vector3(-1.8, 0.0, yard_z0 + 2.2)
+	van.rotation.y = 0.1
+
+	# farola
+	var lamp_post := _cyl(0.04, 0.06, 2.4, MAT_METAL_DARK, 10)
+	lamp_post.position = Vector3(2.4, 1.2, yard_z0 + 1.6)
+	_bulb_light(Vector3(2.85, 2.3, yard_z0 + 1.6), Color8(0xff, 0xf0, 0xc2), 0.9, 7.0)
+
+	# contenedor + bidones
+	var bin_out := _box(0.7, 0.7, 0.6, _mat(Color8(0x2b, 0x6b, 0xcc), 0.6))
+	bin_out.position = Vector3(2.0, 0.35, yard_z0 + 0.9)
+	for bo in range(2):
+		var color: Color = [Color8(0xcc, 0x2b, 0x2b), Color8(0x4a, 0xde, 0x80)][bo]
+		var drum := _cyl(0.22, 0.22, 0.6, _mat(color, 0.6), 16)
+		drum.position = Vector3(2.3 - bo * 0.1, 0.3, yard_z0 + 3.0 + bo * 0.5)
+
+
+## ---------------- pegboard de herramientas ----------------
+
+func _build_pegboard() -> void:
+	var room: Dictionary = WorldData.ROOM
+	var pegboard := _plane(3.4, 2.0, _mat(Color8(0x4a, 0x7f, 0xc9)))
+	pegboard.position = Vector3(0.0, 2.05, -room.d / 2.0 + 0.02)
+
+	var tool_kit := ["hammer", "screwdriver", "wrench", "pliers", "tape", "saw"]
+	for hi in tool_kit.size():
+		_hang_tool(-1.3 + fmod(hi, 3) * 0.9, 2.6 - floor(hi / 3.0) * 0.6, tool_kit[hi])
+
+
+func _hang_tool(x: float, y: float, type: String) -> void:
+	var room: Dictionary = WorldData.ROOM
+	var g := Node3D.new()
+	add_child(g)
+	g.position = Vector3(x, y, -room.d / 2.0 + 0.08)
+	match type:
+		"hammer":
+			var handle := _cyl(0.025, 0.025, 0.42, MAT_WOOD, 8, g)
+			handle.rotation.z = PI / 2.0
+			var head := _box(0.16, 0.07, 0.07, MAT_METAL_DARK, g)
+			head.position.x = 0.22
+		"screwdriver":
+			var h2 := _cyl(0.03, 0.035, 0.14, _mat(Color8(0xd0, 0x39, 0x3a)), 8, g)
+			h2.rotation.z = PI / 2.0
+			h2.position.x = -0.16
+			var shaft := _cyl(0.012, 0.012, 0.3, MAT_METAL, 8, g)
+			shaft.rotation.z = PI / 2.0
+			shaft.position.x = 0.02
+		"wrench":
+			_box(0.3, 0.035, 0.015, MAT_METAL, g)
+			var ring_a := _torus(0.05, 0.015, MAT_METAL, 12, g)
+			ring_a.position.x = -0.17
+			var ring_b := _torus(0.04, 0.015, MAT_METAL, 12, g)
+			ring_b.position.x = 0.17
+		"pliers":
+			var arm_a := _box(0.03, 0.26, 0.02, MAT_METAL_DARK, g)
+			arm_a.rotation.z = 0.18
+			arm_a.position.x = -0.02
+			var arm_b := _box(0.03, 0.26, 0.02, MAT_METAL_DARK, g)
+			arm_b.rotation.z = -0.18
+			arm_b.position.x = 0.02
+		"tape":
+			var body := _cyl(0.09, 0.09, 0.06, _mat(Color8(0xf2, 0xc2, 0x00)), 16, g)
+			body.rotation.x = PI / 2.0
+			var hole := _cyl(0.03, 0.03, 0.07, MAT_PLASTIC, 16, g)
+			hole.rotation.x = PI / 2.0
+		"saw":
+			_box(0.3, 0.1, 0.01, MAT_METAL, g)
+			var handle_s := _box(0.1, 0.06, 0.03, MAT_PLASTIC, g)
+			handle_s.position.x = -0.18
+
+
+## ---------------- estación A: banco de soldar / dinamo ----------------
+
+func _build_bench_station() -> void:
+	var bench_z: float = WorldData.BENCH_Z
+	var bench := _box(2.1, 0.9, 0.85, MAT_WOOD)
+	bench.position = Vector3(0.0, 0.45, bench_z)
+	for p in [[-0.95, -0.38], [0.95, -0.38], [-0.95, 0.38], [0.95, 0.38]]:
+		var leg := _box(0.08, 0.9, 0.08, MAT_METAL_DARK)
+		leg.position = Vector3(p[0], 0.45, bench_z + p[1])
+
+	var rug := _cyl(1.1, 1.1, 0.01, _mat(Color8(0x5c, 0x3a, 0x21), 0.9), 24)
+	rug.position = Vector3(0.0, 0.005, bench_z + 0.4)
+
+	# DINAMO interactiva
+	var dynamo_mount := _box(0.2, 0.06, 0.2, MAT_METAL_DARK)
+	dynamo_mount.position = Vector3(-0.45, 0.93, bench_z)
+	var iron_body := _cyl(0.12, 0.12, 0.3, _glow_mat(Color8(0xff, 0xb0, 0x20), 0.45), 20)
+	iron_body.rotation.z = PI / 2.0
+	iron_body.position = Vector3(-0.45, 1.1, bench_z)
+	_interactable(iron_body, "click_station", "Girar dinamo")
+
+	var dynamo_stripe := _torus(0.122, 0.012, _mat(Color8(0x2b, 0x2d, 0x33)), 16)
+	dynamo_stripe.rotation.y = PI / 2.0
+	dynamo_stripe.position = Vector3(-0.45, 1.1, bench_z + 0.07)
+
+	crank_pivot = Node3D.new()
+	add_child(crank_pivot)
+	crank_pivot.position = Vector3(-0.45, 1.1, bench_z - 0.16)
+	var crank_arm := _box(0.17, 0.025, 0.025, MAT_METAL, crank_pivot)
+	crank_arm.position = Vector3(0.0, 0.085, 0.0)
+	var crank_handle := _cyl(0.025, 0.025, 0.07, _mat(Color8(0x2b, 0x2d, 0x33)), 12, crank_pivot)
+	crank_handle.position = Vector3(0.0, 0.17, 0.0)
+
+	# multímetro
+	var multi_body := _box(0.14, 0.04, 0.2, _mat(Color8(0xff, 0xcf, 0x3b)))
+	multi_body.position = Vector3(0.3, 0.92, bench_z)
+	var multi_screen := _plane(0.08, 0.05, _glow_mat(Color8(0x7c, 0xff, 0xb0), 0.5))
+	multi_screen.rotation.x = -PI / 2.0
+	multi_screen.position = Vector3(0.3, 0.945, bench_z - 0.03)
+
+	# monitor de pruebas
+	var mon_body := _box(0.26, 0.2, 0.05, MAT_PLASTIC)
+	mon_body.position = Vector3(0.85, 0.75, bench_z - 0.15)
+	var mon_screen := _plane(0.22, 0.15, _glow_mat(Color8(0x3e, 0xc1, 0xff), 0.5))
+	mon_screen.position = Vector3(0.85, 0.75, bench_z - 0.12)
+	var mon_stand := _box(0.04, 0.15, 0.04, MAT_METAL_DARK)
+	mon_stand.position = Vector3(0.85, 0.58, bench_z - 0.15)
+
+	# lámpara de brazo
+	var lamp_base := _cyl(0.09, 0.09, 0.03, MAT_METAL_DARK, 16)
+	lamp_base.position = Vector3(-0.9, 0.91, bench_z + 0.35)
+	var lamp_head := _cone(0.09, 0.12, MAT_METAL_DARK, 16)
+	lamp_head.rotation.z = PI * 0.65
+	lamp_head.position = Vector3(-0.6, 1.42, bench_z + 0.6)
+	_bulb_light(Vector3(-0.6, 1.37, bench_z + 0.6), Color8(0xff, 0xd9, 0xa0), 0.8, 4.0)
+
+	# taburete
+	var stool_seat := _cyl(0.22, 0.22, 0.05, MAT_RUBBER, 16)
+	stool_seat.position = Vector3(0.6, 0.5, bench_z + 1.0)
+	var stool_pole := _cyl(0.03, 0.03, 0.42, MAT_METAL_DARK, 10)
+	stool_pole.position = Vector3(0.6, 0.27, bench_z + 1.0)
+
+	# cubo de basura
+	var bin_body := _cyl(0.18, 0.14, 0.32, MAT_METAL_DARK, 16)
+	bin_body.position = Vector3(1.3, 0.16, bench_z + 0.8)
+
+	# extintor
+	var ext := _cyl(0.07, 0.09, 0.32, _mat(Color8(0xcc, 0x2b, 0x2b)), 12)
+	ext.position = Vector3(-WorldData.ROOM.w / 2.0 + 0.15, 1.1, bench_z + 0.8)
+	var ext_cap := _cone(0.05, 0.08, MAT_METAL_DARK, 10)
+	ext_cap.position = Vector3(-WorldData.ROOM.w / 2.0 + 0.15, 1.3, bench_z + 0.8)
+
+
+func spin_crank() -> void:
+	crank_target += TAU
+
+
+func _process(_delta: float) -> void:
+	if crank_pivot:
+		crank_pivot.rotation.x += (crank_target - crank_pivot.rotation.x) * 0.15
+
+
+## ---------------- estación B: estantería de piezas y mejoras ----------------
+
+func _build_shelf_station() -> void:
+	var shelf_x: float = WorldData.SHELF_X
+	for zp in [-0.95, 0.95]:
+		var upright := _box(0.06, 2.3, 0.06, MAT_METAL_DARK)
+		upright.position = Vector3(shelf_x, 1.15, zp)
+	for s in range(3):
+		var plank := _box(0.62, 0.05, 2.1, MAT_METAL_DARK)
+		plank.position = Vector3(shelf_x, 0.55 + s * 0.75, 0.0)
+
+	# balda inferior: resistencias + imanes decorativos
+	for ri in range(5):
+		var rz: float = -0.85 + ri * 0.1
+		var res_body := _cyl(0.025, 0.025, 0.1, _mat(Color8(0xd8, 0xc9, 0xa3), 0.6), 10)
+		res_body.rotation.z = PI / 2.0
+		res_body.position = Vector3(shelf_x + 0.05, 0.6, rz)
+	for mi in range(3):
+		var mag_arc := _torus(0.06, 0.02, _mat(Color8(0xb2, 0x3b, 0x3b), 0.4, 0.3), 16, 12)
+		mag_arc.rotation.x = PI / 2.0
+		mag_arc.position = Vector3(shelf_x + 0.05, 0.63, 0.15 + mi * 0.28)
+	var crate_low := _box(0.26, 0.2, 0.22, MAT_CARDBOARD)
+	crate_low.position = Vector3(shelf_x - 0.04, 0.68, 0.82)
+
+	# balda media: las 4 mejoras interactivas
+	for i in GameState.upgrades.size():
+		_make_upgrade_mesh(i, shelf_x)
+
+	# balda superior: conos + bobinas de cobre decorativas
+	for coi in range(4):
+		var cone_mesh := _cone(0.11 - coi * 0.01, 0.06, _mat(Color8(0x3a, 0x3a, 0x3a), 0.7), 16)
+		cone_mesh.rotation.x = PI / 2.0
+		cone_mesh.position = Vector3(shelf_x + 0.08, 2.08, -0.85 + coi * 0.2)
+	for spi in range(3):
+		var spz: float = 0.15 + spi * 0.3
+		var spool_wire := _torus(0.05, 0.018, MAT_COPPER, 12)
+		spool_wire.rotation.y = PI / 2.0
+		spool_wire.position = Vector3(shelf_x + 0.07, 2.08, spz)
+	var crate_top := _box(0.24, 0.18, 0.2, MAT_CARDBOARD)
+	crate_top.position = Vector3(shelf_x - 0.04, 2.14, 0.82)
+
+	# cajas de cartón apiladas
+	for cb in range(4):
+		var cbox := _box(0.32, 0.28, 0.32, MAT_CARDBOARD)
+		cbox.position = Vector3(shelf_x - 0.55, 0.14 + floor(cb / 2.0) * 0.3, -3.3 + fmod(cb, 2) * 0.38)
+		cbox.rotation.y = fmod(cb, 2) * 0.12
+
+
+func _box_mesh(w: float, h: float, d: float) -> BoxMesh:
+	var bm := BoxMesh.new()
+	bm.size = Vector3(w, h, d)
+	return bm
+
+
+func _make_upgrade_mesh(i: int, shelf_x: float) -> void:
+	var u: Dictionary = GameState.upgrades[i]
+	var locked: bool = u["level"] <= 0
+	var color: Color = UPGRADE_COLORS[i]
+	var mat: Material = _locked_mat(color) if locked else _glow_mat(color)
+	var mesh: Mesh
+	match i:
+		0: mesh = _box_mesh(0.16, 0.16, 0.3)
+		1: mesh = _box_mesh(0.3, 0.08, 0.14)
+		2: mesh = _box_mesh(0.22, 0.06, 0.22)
+		_:
+			var tm := TorusMesh.new()
+			tm.inner_radius = 0.08
+			tm.outer_radius = 0.16
+			mesh = tm
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	var area := Interactable.new()
+	area.interact_type = "upgrade"
+	area.upgrade_idx = i
+	area.label = ("Comprar: " if locked else "Mejorar: ") + str(u["name"])
+	add_child(area)
+	area.position = Vector3(shelf_x + 0.06, 1.33, UPGRADE_Z_SLOTS[i])
+	area.add_child(mi)
+	area.visual = mi
+	var shape := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = Vector3(0.36, 0.36, 0.36)
+	shape.shape = box_shape
+	area.add_child(shape)
+	upgrade_meshes.append(mi)
+
+
+func _locked_mat(color: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(color.r, color.g, color.b, 0.22)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
+func _refresh_upgrade_mesh(i: int) -> void:
+	if i < 0 or i >= upgrade_meshes.size():
+		return
+	var mi: MeshInstance3D = upgrade_meshes[i]
+	var u: Dictionary = GameState.upgrades[i]
+	var locked: bool = u["level"] <= 0
+	var color: Color = UPGRADE_COLORS[i]
+	mi.material_override = _locked_mat(color) if locked else _glow_mat(color)
+	var area := mi.get_parent() as Interactable
+	if area:
+		area.label = ("Comprar: " if locked else "Mejorar: ") + str(u["name"])
+
+
+## ---------------- estación C: mesa de diseño ----------------
+
+func _build_table_station() -> void:
+	var table_x: float = WorldData.TABLE_X
+	var table := _box(0.95, 0.85, 1.9, _mat(Color8(0x39, 0x41, 0x50), 0.7))
+	table.position = Vector3(table_x - 0.3, 0.42, 0.0)
+	for p in [[-0.4, -0.85], [0.4, -0.85], [-0.4, 0.85], [0.4, 0.85]]:
+		var leg := _box(0.06, 0.85, 0.06, MAT_METAL_DARK)
+		leg.position = Vector3(table_x - 0.3 + p[0], 0.42, p[1])
+
+	var drafting := _box(0.75, 0.04, 1.4, _glow_mat(Color8(0x3e, 0xc1, 0xff), 0.45))
+	drafting.rotation.x = -0.12
+	drafting.position = Vector3(table_x - 0.3, 0.86, 0.0)
+	_interactable(drafting, "editor_station", "Mesa de diseño", {"shape_size": Vector3(0.8, 0.3, 1.5)})
+
+	for pr in range(3):
+		var roll_mesh := _cyl(0.025, 0.025, 0.5, _mat(Color8(0xf5, 0xef, 0xe0), 0.9), 10)
+		roll_mesh.rotation.z = PI / 2.0 + 0.08
+		roll_mesh.position = Vector3(table_x - 0.72, 0.65, -0.75 + pr * 0.06)
+
+	var ruler := _box(0.4, 0.01, 0.04, _mat(Color8(0xe8, 0xc1, 0x5a), 0.5))
+	ruler.rotation.x = -0.12
+	ruler.rotation.y = 0.3
+	ruler.position = Vector3(table_x + 0.1, 0.885, 0.5)
+
+	var lamp_base := _cyl(0.08, 0.08, 0.03, MAT_METAL_DARK, 16)
+	lamp_base.position = Vector3(table_x + 0.35, 0.87, -0.8)
+	var lamp_head := _cone(0.09, 0.11, MAT_METAL_DARK, 16)
+	lamp_head.rotation.z = PI * 0.6
+	lamp_head.position = Vector3(table_x + 0.55, 1.3, -0.65)
+	_bulb_light(Vector3(table_x + 0.5, 1.26, -0.65), Color8(0xbf, 0xe9, 0xff), 0.7, 4.0)
+
+	var display_shelf := _box(1.0, 0.04, 0.3, MAT_METAL_DARK)
+	display_shelf.position = Vector3(table_x + 0.3, 1.0, 0.0)
+
+	models_group = Node3D.new()
+	add_child(models_group)
+
+	var poster := _plane(0.7, 0.5, _mat(Color8(0x4a, 0x7f, 0xc9)))
+	poster.rotation.y = -PI / 2.0
+	poster.position = Vector3(table_x - 0.02, 1.9, 1.3)
+
+
+func _add_model_prop() -> void:
+	if models_group == null:
+		return
+	var n := models_group.get_child_count() / 2
+	if n >= 10:
+		return
+	var table_x: float = WorldData.TABLE_X
+	var w: float = 0.14 + randf() * 0.07
+	var h: float = 0.14 + randf() * 0.07
+	var speaker := _box(w, h, w * 0.9, _mat(Color8(0x6b, 0x44, 0x23), 0.8), models_group)
+	speaker.position = Vector3(table_x - 0.1 + fmod(n, 3) * 0.24, 1.02 + floor(n / 3.0) * 0.17, -0.4 + fmod(n, 3) * 0.13)
+	var cone_deco := _cone(w * 0.3, 0.04, _mat(Color8(0x1b, 0x1c, 0x1f), 0.7), 12, models_group)
+	cone_deco.rotation.x = PI / 2.0
+	cone_deco.position = speaker.position + Vector3(0.0, 0.0, w * 0.46)
+
+
+## ---------------- marcadores de teletransporte ----------------
+
+func _build_waypoints() -> void:
+	var shelf_x: float = WorldData.SHELF_X
+	var table_x: float = WorldData.TABLE_X
+	_add_marker("workbench", Vector3(0.0, 0.0, -2.0), "Dinamo")
+	_add_marker("shelf", Vector3(shelf_x + 1.3, 0.0, 0.0), "Estantería")
+	_add_marker("table", Vector3(table_x - 1.3, 0.0, 0.0), "Mesa de diseño")
+	_add_marker("overview", Vector3(0.0, 0.0, 2.4), "Entrada")
+
+
+func _add_marker(key: String, pos: Vector3, label: String) -> void:
+	var cyl_mesh := CylinderMesh.new()
+	cyl_mesh.top_radius = 0.3
+	cyl_mesh.bottom_radius = 0.3
+	cyl_mesh.height = 0.01
+	var mi := MeshInstance3D.new()
+	mi.mesh = cyl_mesh
+	var mat := _glow_mat(Color8(0xff, 0xb0, 0x20), 0.5)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mi.material_override = mat
+	var area := Interactable.new()
+	area.interact_type = "waypoint"
+	area.waypoint_key = key
+	area.label = "Ir a: " + label
+	add_child(area)
+	area.position = pos + Vector3(0.0, 0.02, 0.0)
+	area.add_child(mi)
+	area.visual = mi
+	var shape := CollisionShape3D.new()
+	var cshape := CylinderShape3D.new()
+	cshape.radius = 0.3
+	cshape.height = 0.2
+	shape.shape = cshape
+	area.add_child(shape)

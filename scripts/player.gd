@@ -1,0 +1,183 @@
+extends CharacterBody3D
+## Player — puerto del movimiento "estilo paseo" del prototipo web:
+## aceleración/fricción suaves, sprint por doble-toque en el joystick
+## o Shift, head-bob, y mira contextual (raycast) hacia objetos
+## interactivos. La cámara (Head) vive en un hijo separado para
+## poder aplicar pitch + bob + tilt sin tocar el yaw del cuerpo.
+
+signal look_target_changed(node: Node3D)
+signal interacted(node: Node3D)
+
+const WALK_SPEED := 2.35
+const SPRINT_SPEED := 4.1
+const ACCEL := 16.0
+const FRICTION := 13.0
+const PITCH_MIN := -0.55
+const PITCH_MAX := 0.45
+const LOOK_RANGE := 3.4
+const TRAVEL_DUR := 0.65
+
+@onready var head: Node3D = $Head
+@onready var camera: Camera3D = $Head/Camera3D
+@onready var ray: RayCast3D = $Head/Camera3D/InteractRay
+
+var yaw: float = 0.0
+var pitch: float = -0.05
+var planar_vel: Vector2 = Vector2.ZERO
+var bob_phase: float = 0.0
+var bob_amt: float = 0.0
+var tilt_amt: float = 0.0
+
+const INTERACTIVE_MASK := 2
+
+var current_look_target: Node3D = null
+
+var _travel: Dictionary = {}
+
+
+func _ready() -> void:
+	top_level = false
+	var wp: Dictionary = WorldData.waypoints()["overview"]
+	global_position = wp["pos"]
+	yaw = wp["yaw"]
+	pitch = wp["pitch"]
+	_apply_yaw_pitch()
+
+	InputState.look_delta.connect(_on_look_delta)
+	InputState.tapped.connect(_on_tapped)
+
+
+func teleport_to(key: String) -> void:
+	var wps: Dictionary = WorldData.waypoints()
+	if not wps.has(key):
+		return
+	var wp: Dictionary = wps[key]
+	_travel = {
+		"from_pos": global_position, "to_pos": wp["pos"],
+		"from_yaw": yaw, "to_yaw": wp["yaw"],
+		"from_pitch": pitch, "to_pitch": wp["pitch"],
+		"t": 0.0,
+	}
+
+
+func _on_look_delta(delta: Vector2) -> void:
+	if not _travel.is_empty():
+		return
+	yaw -= delta.x
+	pitch -= delta.y
+	pitch = clampf(pitch, PITCH_MIN, PITCH_MAX)
+
+
+func _on_tapped(screen_pos: Vector2) -> void:
+	var from := camera.project_ray_origin(screen_pos)
+	var dir := camera.project_ray_normal(screen_pos)
+	var space := get_world_3d().direct_space_state
+	var params := PhysicsRayQueryParameters3D.create(from, from + dir * 12.0)
+	params.collide_with_areas = true
+	params.collide_with_bodies = false
+	params.collision_mask = INTERACTIVE_MASK
+	var hit := space.intersect_ray(params)
+	if hit.is_empty():
+		return
+	var node: Node3D = hit.collider
+	interacted.emit(node)
+
+
+func _physics_process(delta: float) -> void:
+	if not _travel.is_empty():
+		_update_travel(delta)
+	else:
+		_update_movement(delta)
+	_apply_yaw_pitch()
+	_update_look_prompt()
+
+
+func _update_travel(delta: float) -> void:
+	_travel["t"] = min(1.0, _travel["t"] + delta / TRAVEL_DUR)
+	var k: float = _travel["t"]
+	var ek: float = 1.0 - pow(1.0 - k, 3.0)
+	global_position = (_travel["from_pos"] as Vector3).lerp(_travel["to_pos"], ek)
+	yaw = _shortest_angle_lerp(_travel["from_yaw"], _travel["to_yaw"], ek)
+	pitch = lerpf(_travel["from_pitch"], _travel["to_pitch"], ek)
+	if k >= 1.0:
+		_travel = {}
+
+
+func _shortest_angle_lerp(a: float, b: float, t: float) -> float:
+	var d := fmod(b - a, TAU)
+	if d > PI:
+		d -= TAU
+	if d < -PI:
+		d += TAU
+	return a + d * t
+
+
+func _update_movement(delta: float) -> void:
+	var joy: Vector2 = InputState.joystick_fraction()
+	var ix: float = joy.x
+	var iz: float = -joy.y
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		iz += 1.0
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		iz -= 1.0
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		ix -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		ix += 1.0
+
+	var mag := Vector2(ix, iz).length()
+	var moving := mag > 0.08
+	if moving and mag > 1.0:
+		ix /= mag
+		iz /= mag
+	var run_now := InputState.sprinting or InputState.is_sprint_key_down()
+	var target_speed := (SPRINT_SPEED if run_now else WALK_SPEED) if moving else 0.0
+
+	var fwd := Vector3(-sin(yaw), 0.0, -cos(yaw))
+	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
+	var wish := (fwd * iz + right * ix) * target_speed
+
+	var rate := ACCEL if moving else FRICTION
+	var rate_t: float = min(1.0, rate * delta)
+	planar_vel.x += (wish.x - planar_vel.x) * rate_t
+	planar_vel.y += (wish.z - planar_vel.y) * rate_t
+	var speed := planar_vel.length()
+
+	if speed > 0.01:
+		var next := global_position
+		next.x += planar_vel.x * delta
+		next.z += planar_vel.y * delta
+		next = WorldData.clamp_player(next)
+		global_position.x = next.x
+		global_position.z = next.z
+		bob_phase += delta * (11.0 if run_now else 7.4) * min(1.0, speed / WALK_SPEED)
+	else:
+		bob_phase += delta * 2.0
+
+	var bob_target: float = min(1.0, speed / (SPRINT_SPEED if run_now else WALK_SPEED))
+	bob_amt += (bob_target - bob_amt) * min(1.0, 10.0 * delta)
+	var sway_target: float = (ix * (0.03 if run_now else 0.016)) if moving else 0.0
+	tilt_amt += (sway_target - tilt_amt) * min(1.0, 8.0 * delta)
+
+
+func _apply_yaw_pitch() -> void:
+	rotation.y = yaw
+	head.rotation.x = pitch
+	if _travel.is_empty():
+		global_position.y = WorldData.EYE_Y + sin(bob_phase) * 0.028 * bob_amt
+		head.rotation.z = -tilt_amt - sin(bob_phase * 2.0) * 0.006 * bob_amt
+	else:
+		global_position.y = WorldData.EYE_Y
+		head.rotation.z = 0.0
+
+
+func _update_look_prompt() -> void:
+	ray.force_raycast_update()
+	var target: Node3D = null
+	if ray.is_colliding():
+		var col := ray.get_collider()
+		if col is Node3D and ray.get_collision_point().distance_to(camera.global_position) < LOOK_RANGE:
+			target = col
+	if target != current_look_target:
+		current_look_target = target
+		look_target_changed.emit(target)

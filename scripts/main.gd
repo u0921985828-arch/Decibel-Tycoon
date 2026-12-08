@@ -1,0 +1,40 @@
+extends Node3D
+## Main — puerto del cierre del IIFE principal del prototipo web: conecta
+## Player (mira/toques/movimiento), WorldBuilder (geometría + estaciones)
+## y UI (HUD + sheets), y traduce "userData.type" en acciones de juego,
+## igual que hacía handleTap() en el original.
+
+@onready var player: CharacterBody3D = $Player
+@onready var world_builder: Node3D = $WorldBuilder
+@onready var ui: CanvasLayer = $UI
+
+
+func _ready() -> void:
+	player.look_target_changed.connect(_on_look_target_changed)
+	player.interacted.connect(_on_interacted)
+
+
+func _on_look_target_changed(node: Node3D) -> void:
+	if node and node is Interactable and (node as Interactable).label != "":
+		ui.show_look_prompt((node as Interactable).label)
+	else:
+		ui.hide_look_prompt()
+
+
+func _on_interacted(node: Node3D) -> void:
+	if not (node is Interactable):
+		return
+	var it: Interactable = node
+	match it.interact_type:
+		"waypoint":
+			player.teleport_to(it.waypoint_key)
+			ui.hide_walk_hint()
+		"click_station":
+			GameState.gain_watts(GameState.click_value)
+			ui.toast("+" + ui.fmt(GameState.click_value) + " ⚡")
+			it.pulse()
+			world_builder.spin_crank()
+		"upgrade":
+			ui.open_sheet("upgrades")
+		"editor_station":
+			ui.open_sheet("editor")

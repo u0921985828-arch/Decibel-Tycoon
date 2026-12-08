@@ -1,0 +1,855 @@
+extends CanvasLayer
+## UI — puerto de toda la capa DOM del prototipo (HUD, hint, joystick,
+## crosshair/prompt, toast, y las dos "sheets": banco de trabajo y
+## mesa de diseño). Construida por código, igual que GameLogic: lee
+## GameState y reacciona a sus señales, y traduce los taps de
+## InputState sobre el joystick visual.
+
+const ACCENT := Color8(0xff, 0xb0, 0x20)
+const ACCENT2 := Color8(0x3e, 0xc1, 0xff)
+const GOOD := Color8(0x4a, 0xde, 0x80)
+const BAD := Color8(0xff, 0x6b, 0x6b)
+const MUTED := Color8(0x8a, 0x8f, 0xa3)
+const PANEL := Color8(0x17, 0x19, 0x22)
+const PANEL2 := Color8(0x1f, 0x22, 0x30)
+
+var box_type := "sellada"
+var material := "carton"
+var driver_size_id := "2"
+var driver_count := 1
+var last_stats := {"spl": 0, "bass": 0, "pure": 0, "eff": 0}
+
+@onready var root: Control = $Root
+var watts_label: Label
+var wps_label: Label
+var rep_label: Label
+var phase_label: Label
+var piece_row_labels: Dictionary = {}
+var offline_banner: Label
+var hint_label: Label
+var prompt_label: Label
+var crosshair: ColorRect
+var toast_label: Label
+var joy_bg: Control
+var joy_knob: Control
+var sprint_hint: Label
+var loading_screen: Control
+
+var sheet_upgrades: Control
+var sheet_editor: Control
+var overlay_bg: ColorRect
+var piece_grid_box: HBoxContainer
+var upgrade_list_box: VBoxContainer
+
+var vol_slider: HSlider
+var thick_slider: HSlider
+var vol_val_label: Label
+var thick_val_label: Label
+var box_type_chips: HBoxContainer
+var material_chips: HBoxContainer
+var driver_size_chips: HBoxContainer
+var driver_count_label: Label
+var driver_cap_label: Label
+var stat_bars: Dictionary = {}
+var stat_labels: Dictionary = {}
+var req_box: VBoxContainer
+var build_btn: Button
+var build_cost_label: Label
+var models_list_box: VBoxContainer
+
+var _toast_timer: Timer
+
+
+func fmt(n: float) -> String:
+	if n < 1000.0:
+		return str(floor(n * 10.0) / 10.0)
+	var units := ["K", "M", "B", "T", "Qa", "Qi"]
+	var u := -1
+	var v := n
+	while v >= 1000.0 and u < units.size() - 1:
+		v /= 1000.0
+		u += 1
+	return "%.2f%s" % [v, units[u]]
+
+
+func _ready() -> void:
+	_build_hud()
+	_build_hint_and_look_layer()
+	_build_joystick()
+	_build_toast()
+	_build_loading_screen()
+	_build_sheet_upgrades()
+	_build_sheet_editor()
+
+	GameState.state_changed.connect(_render_hud)
+	GameState.offline_progress.connect(_on_offline_progress)
+	InputState.joystick_changed.connect(_on_joystick_changed)
+	InputState.sprint_toggled.connect(_on_sprint_toggled)
+
+	_render_hud()
+	_update_slider_labels()
+	_render_driver_size_chips()
+	_clamp_driver_count()
+	_recompute_stats()
+
+	var t := Timer.new()
+	t.wait_time = 0.1
+	t.autostart = true
+	add_child(t)
+	t.timeout.connect(func():
+		GameState.tick_passive(0.1)
+		_render_hud()
+		if sheet_upgrades.visible:
+			_render_pieces()
+	)
+
+	var save_t := Timer.new()
+	save_t.wait_time = 5.0
+	save_t.autostart = true
+	add_child(save_t)
+	save_t.timeout.connect(func(): GameState.save_game())
+
+	get_tree().create_timer(5.0).timeout.connect(func(): hint_label.visible = false)
+	get_tree().create_timer(7.0).timeout.connect(func():
+		if not InputState.sprinting:
+			sprint_hint.modulate.a = 0.0
+	)
+
+	call_deferred("_hide_loading")
+
+
+func _hide_loading() -> void:
+	await get_tree().create_timer(0.3).timeout
+	loading_screen.visible = false
+
+
+## ---------------- HUD ----------------
+
+func _build_hud() -> void:
+	var hud := VBoxContainer.new()
+	hud.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	hud.add_theme_constant_override("separation", 2)
+	root.add_child(hud)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_top", 28)
+	hud.add_child(margin)
+	var col := VBoxContainer.new()
+	margin.add_child(col)
+
+	var row1 := HBoxContainer.new()
+	col.add_child(row1)
+	watts_label = Label.new()
+	watts_label.add_theme_font_size_override("font_size", 24)
+	watts_label.add_theme_color_override("font_color", ACCENT)
+	row1.add_child(watts_label)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row1.add_child(spacer)
+	rep_label = Label.new()
+	rep_label.add_theme_color_override("font_color", ACCENT2)
+	row1.add_child(rep_label)
+
+	wps_label = Label.new()
+	wps_label.add_theme_color_override("font_color", MUTED)
+	wps_label.add_theme_font_size_override("font_size", 13)
+	col.add_child(wps_label)
+
+	phase_label = Label.new()
+	phase_label.add_theme_color_override("font_color", MUTED)
+	phase_label.add_theme_font_size_override("font_size", 11)
+	col.add_child(phase_label)
+
+	var piece_row := HBoxContainer.new()
+	piece_row.add_theme_constant_override("separation", 12)
+	col.add_child(piece_row)
+	for entry in [["imanes", "🧲"], ["conos", "🔘"], ["bobinas", "🌀"], ["paneles", "🪵"]]:
+		var l := Label.new()
+		l.add_theme_color_override("font_color", MUTED)
+		l.add_theme_font_size_override("font_size", 11)
+		piece_row.add_child(l)
+		piece_row_labels[entry[0]] = l
+
+	offline_banner = Label.new()
+	offline_banner.add_theme_color_override("font_color", ACCENT2)
+	offline_banner.visible = false
+	col.add_child(offline_banner)
+
+
+func _render_hud() -> void:
+	watts_label.text = fmt(GameState.watts) + " ⚡"
+	wps_label.text = "+" + fmt(GameState.watts_per_sec) + "/s"
+	rep_label.text = "🏅 " + fmt(GameState.rep)
+	phase_label.text = GameState.phase_name()
+	for k in piece_row_labels:
+		var icon: String = GameState.PIECE_TYPES[k]["icon"]
+		(piece_row_labels[k] as Label).text = "%s %d" % [icon, int(floor(GameState.pieces[k]))]
+
+
+func _on_offline_progress(seconds: float) -> void:
+	offline_banner.text = "Mientras no estabas: producción acumulada (%d min)" % int(round(seconds / 60.0))
+	offline_banner.visible = true
+	get_tree().create_timer(6.0).timeout.connect(func(): offline_banner.visible = false)
+
+
+## ---------------- hint / crosshair / prompt ----------------
+
+func _build_hint_and_look_layer() -> void:
+	hint_label = Label.new()
+	hint_label.text = "Joystick para andar · desliza a la derecha para mirar · toca la dinamo o las estanterías"
+	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint_label.add_theme_font_size_override("font_size", 12)
+	hint_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	hint_label.position.y = -70
+	hint_label.custom_minimum_size = Vector2(get_viewport().size.x, 0)
+	root.add_child(hint_label)
+
+	crosshair = ColorRect.new()
+	crosshair.color = Color(1, 1, 1, 0.55)
+	crosshair.size = Vector2(6, 6)
+	crosshair.set_anchors_preset(Control.PRESET_CENTER)
+	crosshair.position = -crosshair.size / 2.0
+	crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(crosshair)
+
+	prompt_label = Label.new()
+	prompt_label.add_theme_font_size_override("font_size", 13)
+	prompt_label.add_theme_color_override("font_color", Color.WHITE)
+	prompt_label.set_anchors_preset(Control.PRESET_CENTER)
+	prompt_label.position.y = 24
+	prompt_label.visible = false
+	prompt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(prompt_label)
+
+	sprint_hint = Label.new()
+	sprint_hint.text = "doble toque en el joystick: correr"
+	sprint_hint.add_theme_font_size_override("font_size", 10)
+	sprint_hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
+	sprint_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	sprint_hint.position = Vector2(22, -170)
+	sprint_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(sprint_hint)
+
+	var look_hint := Label.new()
+	look_hint.text = "deslizar aquí\npara mirar"
+	look_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	look_hint.add_theme_font_size_override("font_size", 10)
+	look_hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.65))
+	look_hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	look_hint.position = Vector2(-88, -120)
+	look_hint.custom_minimum_size = Vector2(70, 0)
+	look_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(look_hint)
+
+
+func show_look_prompt(label: String) -> void:
+	prompt_label.text = label
+	prompt_label.visible = true
+	crosshair.color = ACCENT
+
+
+func hide_look_prompt() -> void:
+	prompt_label.visible = false
+	crosshair.color = Color(1, 1, 1, 0.55)
+
+
+func hide_walk_hint() -> void:
+	hint_label.visible = false
+
+
+## ---------------- joystick visual ----------------
+
+func _build_joystick() -> void:
+	joy_bg = Control.new()
+	joy_bg.size = Vector2(116, 116)
+	joy_bg.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	joy_bg.position = Vector2(22, -142)
+	joy_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(joy_bg)
+	var bg_circle := ColorRect.new()
+	bg_circle.color = Color(1, 1, 1, 0.14)
+	bg_circle.size = joy_bg.size
+	bg_circle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	joy_bg.add_child(bg_circle)
+	joy_knob = Control.new()
+	joy_knob.size = Vector2(52, 52)
+	joy_knob.position = joy_bg.size / 2.0 - joy_knob.size / 2.0
+	joy_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	joy_bg.add_child(joy_knob)
+	var knob_circle := ColorRect.new()
+	knob_circle.color = Color(1.0, 0.69, 0.13, 0.85)
+	knob_circle.size = joy_knob.size
+	knob_circle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	joy_knob.add_child(knob_circle)
+
+
+func _on_joystick_changed(vec: Vector2) -> void:
+	joy_knob.position = joy_bg.size / 2.0 - joy_knob.size / 2.0 + vec
+
+
+func _on_sprint_toggled(sprinting: bool) -> void:
+	sprint_hint.modulate.a = 1.0 if sprinting else 0.55
+
+
+## ---------------- toast ----------------
+
+func _build_toast() -> void:
+	toast_label = Label.new()
+	toast_label.add_theme_font_size_override("font_size", 13)
+	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	toast_label.position.y = 14
+	toast_label.visible = false
+	toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(toast_label)
+	_toast_timer = Timer.new()
+	_toast_timer.one_shot = true
+	_toast_timer.wait_time = 1.7
+	add_child(_toast_timer)
+	_toast_timer.timeout.connect(func(): toast_label.visible = false)
+
+
+func toast(msg: String, bad: bool = false) -> void:
+	toast_label.text = msg
+	toast_label.add_theme_color_override("font_color", BAD if bad else GOOD)
+	toast_label.visible = true
+	_toast_timer.start()
+
+
+## ---------------- loading ----------------
+
+func _build_loading_screen() -> void:
+	loading_screen = ColorRect.new()
+	loading_screen.color = Color8(0x0b, 0x0c, 0x10)
+	loading_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(loading_screen)
+	var label := Label.new()
+	label.text = "Montando el taller…"
+	label.add_theme_color_override("font_color", MUTED)
+	label.set_anchors_preset(Control.PRESET_CENTER)
+	loading_screen.add_child(label)
+
+
+## ---------------- sheets: comunes ----------------
+
+func _build_overlay_once() -> void:
+	if overlay_bg:
+		return
+	overlay_bg = ColorRect.new()
+	overlay_bg.color = Color(0, 0, 0, 0.5)
+	overlay_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay_bg.visible = false
+	root.add_child(overlay_bg)
+	overlay_bg.gui_input.connect(func(e):
+		if (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed):
+			close_sheets()
+	)
+
+
+func _sheet_panel(title: String) -> Panel:
+	_build_overlay_once()
+	var panel := Panel.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = PANEL
+	sb.corner_radius_top_left = 18
+	sb.corner_radius_top_right = 18
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 14
+	sb.content_margin_bottom = 20
+	panel.add_theme_stylebox_override("panel", sb)
+	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	panel.anchor_top = 0.16
+	panel.offset_top = 0
+	panel.offset_bottom = 0
+	panel.visible = false
+	root.add_child(panel)
+
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	panel.add_child(scroll)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(vb)
+
+	var header := HBoxContainer.new()
+	vb.add_child(header)
+	var title_label := Label.new()
+	title_label.text = title
+	title_label.add_theme_font_size_override("font_size", 16)
+	header.add_child(title_label)
+	var hspacer := Control.new()
+	hspacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(hspacer)
+	var close_btn := Button.new()
+	close_btn.text = "✕"
+	close_btn.custom_minimum_size = Vector2(32, 32)
+	close_btn.pressed.connect(close_sheets)
+	header.add_child(close_btn)
+
+	panel.set_meta("content", vb)
+	return panel
+
+
+func open_sheet(name: String) -> void:
+	close_sheets()
+	overlay_bg.visible = true
+	if name == "upgrades":
+		sheet_upgrades.visible = true
+		_render_pieces()
+		_render_upgrades()
+	elif name == "editor":
+		sheet_editor.visible = true
+		_render_driver_size_chips()
+		_recompute_stats()
+		_render_models_list()
+
+
+func close_sheets() -> void:
+	sheet_upgrades.visible = false
+	sheet_editor.visible = false
+	if overlay_bg:
+		overlay_bg.visible = false
+
+
+func any_sheet_open() -> bool:
+	return sheet_upgrades.visible or sheet_editor.visible
+
+
+## ---------------- sheet: banco de trabajo ----------------
+
+func _build_sheet_upgrades() -> void:
+	sheet_upgrades = _sheet_panel("🔧 Banco de trabajo")
+	var vb: VBoxContainer = sheet_upgrades.get_meta("content")
+
+	piece_grid_box = HBoxContainer.new()
+	piece_grid_box.add_theme_constant_override("separation", 8)
+	vb.add_child(piece_grid_box)
+
+	upgrade_list_box = VBoxContainer.new()
+	upgrade_list_box.add_theme_constant_override("separation", 8)
+	vb.add_child(upgrade_list_box)
+
+
+func _render_pieces() -> void:
+	for c in piece_grid_box.get_children():
+		c.queue_free()
+	for k in GameState.PIECE_ORDER:
+		var def: Dictionary = GameState.PIECE_TYPES[k]
+		var cur: int = int(floor(GameState.pieces[k]))
+		var cost := GameState.craft_cost_for(k)
+		var full: bool = cur >= def["cap"]
+		var card := VBoxContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var panel := PanelContainer.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = PANEL2
+		sb.corner_radius_top_left = 12
+		sb.corner_radius_top_right = 12
+		sb.corner_radius_bottom_left = 12
+		sb.corner_radius_bottom_right = 12
+		sb.content_margin_left = 8
+		sb.content_margin_right = 8
+		sb.content_margin_top = 8
+		sb.content_margin_bottom = 8
+		panel.add_theme_stylebox_override("panel", sb)
+		var inner := VBoxContainer.new()
+		panel.add_child(inner)
+		var icon_label := Label.new()
+		icon_label.text = "%s %s" % [def["icon"], def["name"]]
+		icon_label.add_theme_font_size_override("font_size", 12)
+		inner.add_child(icon_label)
+		var cnt_label := Label.new()
+		cnt_label.text = "%d / %d" % [cur, def["cap"]]
+		cnt_label.add_theme_font_size_override("font_size", 15)
+		inner.add_child(cnt_label)
+		var btn := Button.new()
+		btn.text = "Completo" if full else ("Forjar +%d · %s ⚡" % [GameState.PIECE_CRAFT_BATCH, fmt(cost)])
+		btn.disabled = full
+		btn.pressed.connect(func():
+			if GameState.craft_piece(k):
+				_render_pieces()
+		)
+		inner.add_child(btn)
+		card.add_child(panel)
+		piece_grid_box.add_child(card)
+
+
+func _render_upgrades() -> void:
+	for c in upgrade_list_box.get_children():
+		c.queue_free()
+	var ph := GameState.phase_index()
+	for i in GameState.upgrades.size():
+		var u: Dictionary = GameState.upgrades[i]
+		var locked: bool = u.get("minPhase", 0) > 0 and ph < u["minPhase"]
+		var cost := GameState.upgrade_cost(u)
+		var panel := PanelContainer.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = PANEL2
+		sb.corner_radius_top_left = 14
+		sb.corner_radius_top_right = 14
+		sb.corner_radius_bottom_left = 14
+		sb.corner_radius_bottom_right = 14
+		sb.content_margin_left = 14
+		sb.content_margin_right = 14
+		sb.content_margin_top = 12
+		sb.content_margin_bottom = 12
+		panel.add_theme_stylebox_override("panel", sb)
+		panel.modulate = Color(1, 1, 1, 0.45) if locked else Color.WHITE
+		var row := HBoxContainer.new()
+		panel.add_child(row)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info)
+		var title_l := Label.new()
+		title_l.text = u["name"] + (" 🔒" if locked else "")
+		title_l.add_theme_font_size_override("font_size", 14)
+		info.add_child(title_l)
+		var desc_l := Label.new()
+		desc_l.text = u["desc"]
+		desc_l.add_theme_font_size_override("font_size", 11)
+		desc_l.add_theme_color_override("font_color", MUTED)
+		info.add_child(desc_l)
+		var level_l := Label.new()
+		level_l.text = "Nivel %d" % int(u["level"])
+		level_l.add_theme_font_size_override("font_size", 11)
+		level_l.add_theme_color_override("font_color", ACCENT2)
+		info.add_child(level_l)
+		var buy_btn := Button.new()
+		buy_btn.text = "Bloqueado" if locked else (fmt(cost) + " ⚡")
+		buy_btn.disabled = locked
+		buy_btn.custom_minimum_size = Vector2(90, 0)
+		buy_btn.pressed.connect(func():
+			if GameState.buy_upgrade(i):
+				_render_upgrades()
+				toast("¡Pieza montada en el taller!")
+		)
+		row.add_child(buy_btn)
+		upgrade_list_box.add_child(panel)
+
+
+## ---------------- sheet: mesa de diseño ----------------
+
+func _chip_row(options: Array, selected: String, on_pick: Callable) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	for opt in options:
+		var id: String = opt[0]
+		var label: String = opt[1]
+		var locked: bool = opt.size() > 2 and opt[2]
+		var btn := Button.new()
+		btn.text = label + (" 🔒" if locked else "")
+		btn.toggle_mode = true
+		btn.button_pressed = id == selected
+		btn.disabled = locked
+		btn.set_meta("id", id)
+		btn.pressed.connect(func():
+			for c in row.get_children():
+				c.button_pressed = (c == btn)
+			on_pick.call(id)
+		)
+		row.add_child(btn)
+	return row
+
+
+func _build_sheet_editor() -> void:
+	sheet_editor = _sheet_panel("📐 Mesa de diseño")
+	var vb: VBoxContainer = sheet_editor.get_meta("content")
+
+	vb.add_child(_field_label("Volumen interno", "vol"))
+	vol_val_label = vb.get_child(vb.get_child_count() - 1).get_node("Value")
+	vol_slider = HSlider.new()
+	vol_slider.min_value = 1
+	vol_slider.max_value = 100
+	vol_slider.step = 1
+	vol_slider.value = 20
+	vol_slider.value_changed.connect(func(_v):
+		_update_slider_labels()
+		_clamp_driver_count()
+		_recompute_stats()
+	)
+	vb.add_child(vol_slider)
+
+	vb.add_child(_field_label("Grosor de pared", "thick"))
+	thick_val_label = vb.get_child(vb.get_child_count() - 1).get_node("Value")
+	thick_slider = HSlider.new()
+	thick_slider.min_value = 2
+	thick_slider.max_value = 30
+	thick_slider.step = 1
+	thick_slider.value = 8
+	thick_slider.value_changed.connect(func(_v):
+		_update_slider_labels()
+		_clamp_driver_count()
+		_recompute_stats()
+	)
+	vb.add_child(thick_slider)
+
+	vb.add_child(_section_label("Tipo de caja"))
+	box_type_chips = _chip_row([
+		["sellada", "Sellada"], ["bassreflex", "Bass-reflex"], ["bandpass", "Bandpass"]
+	], box_type, func(id):
+		box_type = id
+		_recompute_stats()
+	)
+	vb.add_child(box_type_chips)
+
+	vb.add_child(_section_label("Material"))
+	material_chips = _chip_row([
+		["carton", "Cartón"], ["mdf", "MDF"], ["contrachapado", "Contrachapado"], ["carbono", "Fibra de carbono"]
+	], material, func(id):
+		material = id
+		_recompute_stats()
+	)
+	vb.add_child(material_chips)
+
+	vb.add_child(_section_label("Tamaño de driver"))
+	driver_size_chips = HBoxContainer.new()
+	driver_size_chips.add_theme_constant_override("separation", 6)
+	vb.add_child(driver_size_chips)
+
+	vb.add_child(_section_label("Número de drivers"))
+	var stepper := HBoxContainer.new()
+	stepper.add_theme_constant_override("separation", 14)
+	vb.add_child(stepper)
+	var minus_btn := Button.new()
+	minus_btn.text = "−"
+	minus_btn.custom_minimum_size = Vector2(38, 38)
+	minus_btn.pressed.connect(func():
+		if driver_count > 1:
+			driver_count -= 1
+			_clamp_driver_count()
+			_recompute_stats()
+	)
+	stepper.add_child(minus_btn)
+	driver_count_label = Label.new()
+	driver_count_label.text = "1"
+	driver_count_label.add_theme_font_size_override("font_size", 18)
+	stepper.add_child(driver_count_label)
+	var plus_btn := Button.new()
+	plus_btn.text = "+"
+	plus_btn.custom_minimum_size = Vector2(38, 38)
+	plus_btn.pressed.connect(func():
+		var max_allowed := GameState.max_drivers_for(_liters_from_slider(vol_slider.value), driver_size_id)
+		if driver_count < max_allowed:
+			driver_count += 1
+			_clamp_driver_count()
+			_recompute_stats()
+	)
+	stepper.add_child(plus_btn)
+	driver_cap_label = Label.new()
+	driver_cap_label.add_theme_font_size_override("font_size", 11)
+	driver_cap_label.add_theme_color_override("font_color", MUTED)
+	vb.add_child(driver_cap_label)
+
+	for stat_def in [["spl", "SPL (potencia)"], ["bass", "Graves"], ["pure", "Pureza"], ["eff", "Eficiencia"]]:
+		var key: String = stat_def[0]
+		var label: String = stat_def[1]
+		var row := HBoxContainer.new()
+		var l := Label.new()
+		l.text = label
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		var n := Label.new()
+		n.text = "0"
+		row.add_child(n)
+		vb.add_child(row)
+		var bar := ProgressBar.new()
+		bar.min_value = 0
+		bar.max_value = 100
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(0, 9)
+		vb.add_child(bar)
+		stat_bars[key] = bar
+		stat_labels[key] = n
+
+	req_box = VBoxContainer.new()
+	vb.add_child(req_box)
+
+	build_btn = Button.new()
+	build_btn.custom_minimum_size = Vector2(0, 48)
+	build_btn.pressed.connect(_on_build_pressed)
+	vb.add_child(build_btn)
+	build_cost_label = Label.new()
+	build_cost_label.visible = false
+	vb.add_child(build_cost_label)
+
+	var hint_l := Label.new()
+	hint_l.text = "El volumen de la caja limita cuántos drivers caben. Cada modelo consume piezas del banco de soldar."
+	hint_l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	hint_l.add_theme_font_size_override("font_size", 11)
+	hint_l.add_theme_color_override("font_color", MUTED)
+	vb.add_child(hint_l)
+
+	var models_title := Label.new()
+	models_title.text = "Modelos fabricados"
+	models_title.add_theme_font_size_override("font_size", 13)
+	vb.add_child(models_title)
+	models_list_box = VBoxContainer.new()
+	vb.add_child(models_list_box)
+
+
+func _field_label(text: String, _id: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var l := Label.new()
+	l.text = text
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.add_theme_color_override("font_color", MUTED)
+	l.add_theme_font_size_override("font_size", 12)
+	row.add_child(l)
+	var v := Label.new()
+	v.name = "Value"
+	v.add_theme_font_size_override("font_size", 12)
+	row.add_child(v)
+	return row
+
+
+func _section_label(text: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_color_override("font_color", MUTED)
+	l.add_theme_font_size_override("font_size", 12)
+	return l
+
+
+func _liters_from_slider(v: float) -> float:
+	var l := round(pow(v / 100.0, 1.6) * 490.0 + 0.5 * 10.0) / 10.0
+	return l if l > 0.0 else 0.5
+
+
+func _update_slider_labels() -> void:
+	vol_val_label.text = str(_liters_from_slider(vol_slider.value)) + " L"
+	thick_val_label.text = str(int(thick_slider.value)) + " mm"
+
+
+func _render_driver_size_chips() -> void:
+	var unlocked := GameState.unlocked_driver_sizes()
+	var unlocked_ids: Array = []
+	for d in unlocked:
+		unlocked_ids.append(d["id"])
+	if not unlocked_ids.has(driver_size_id):
+		driver_size_id = unlocked_ids[unlocked_ids.size() - 1]
+	for c in driver_size_chips.get_children():
+		c.queue_free()
+	for d in GameState.DRIVER_SIZES:
+		var locked: bool = not unlocked_ids.has(d["id"])
+		var btn := Button.new()
+		btn.text = d["label"] + (" 🔒" if locked else "")
+		btn.toggle_mode = true
+		btn.button_pressed = d["id"] == driver_size_id
+		btn.disabled = locked
+		var id: String = d["id"]
+		btn.pressed.connect(func():
+			for c in driver_size_chips.get_children():
+				c.button_pressed = false
+			btn.button_pressed = true
+			driver_size_id = id
+			_recompute_stats()
+		)
+		driver_size_chips.add_child(btn)
+
+
+func _clamp_driver_count() -> int:
+	var liters := _liters_from_slider(vol_slider.value)
+	var max_allowed := GameState.max_drivers_for(liters, driver_size_id)
+	if driver_count > max_allowed:
+		driver_count = max_allowed
+	if driver_count < 1:
+		driver_count = 1
+	driver_count_label.text = str(driver_count)
+	var size_label: String = GameState._driver_size_by_id(driver_size_id)["label"]
+	driver_cap_label.text = "Caben hasta %d driver(s) de %s en este volumen" % [max_allowed, size_label]
+	return max_allowed
+
+
+func _box_label(v: String) -> String:
+	return GameState.BOX_LABELS.get(v, v)
+
+
+func _mat_label(v: String) -> String:
+	return GameState.MATERIAL_LABELS.get(v, v)
+
+
+func _current_cfg() -> Dictionary:
+	var liters := _liters_from_slider(vol_slider.value)
+	return {
+		"liters": liters, "thick": int(thick_slider.value), "boxType": box_type, "material": material,
+		"driverCount": driver_count, "driverSizeId": driver_size_id,
+		"boxLabel": _box_label(box_type), "materialLabel": _mat_label(material),
+	}
+
+
+func _recompute_stats() -> void:
+	_clamp_driver_count()
+	var cfg := _current_cfg()
+	last_stats = GameState.compute_stats(cfg)
+	for k in last_stats:
+		if stat_bars.has(k):
+			(stat_bars[k] as ProgressBar).value = last_stats[k]
+			(stat_labels[k] as Label).text = str(last_stats[k])
+
+	var check := GameState.can_build(cfg)
+	build_btn.text = "Fabricar modelo (coste: %s ⚡)" % fmt(check["cost"]["watts"])
+	build_btn.disabled = not check["ok"]
+
+	for c in req_box.get_children():
+		c.queue_free()
+	var piece_names := {"conos": "Conos", "imanes": "Imanes", "bobinas": "Bobinas", "paneles": "Paneles"}
+	for k in check["cost"]["pieces"]:
+		var need: float = check["cost"]["pieces"][k]
+		var have: int = int(floor(GameState.pieces[k]))
+		var short: bool = have < need
+		var row := HBoxContainer.new()
+		var l := Label.new()
+		l.text = piece_names[k]
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.add_theme_font_size_override("font_size", 11)
+		l.add_theme_color_override("font_color", BAD if short else MUTED)
+		row.add_child(l)
+		var v := Label.new()
+		v.text = "%d / %d" % [have, int(need)]
+		v.add_theme_font_size_override("font_size", 11)
+		v.add_theme_color_override("font_color", BAD if short else Color.WHITE)
+		row.add_child(v)
+		req_box.add_child(row)
+
+
+func _on_build_pressed() -> void:
+	var cfg := _current_cfg()
+	var check := GameState.can_build(cfg)
+	if not check["ok"]:
+		toast("Faltan piezas o ⚡", true)
+		return
+	var model := GameState.build_model(cfg)
+	if model.is_empty():
+		return
+	_render_models_list()
+	toast("¡Modelo fabricado! +%s ⚡/s" % str(model["wps"]))
+	_recompute_stats()
+
+
+func _render_models_list() -> void:
+	for c in models_list_box.get_children():
+		c.queue_free()
+	if GameState.models.is_empty():
+		var l := Label.new()
+		l.text = "Aún no has fabricado ningún modelo."
+		l.add_theme_font_size_override("font_size", 11)
+		l.add_theme_color_override("font_color", MUTED)
+		models_list_box.add_child(l)
+		return
+	var rev: Array = GameState.models.duplicate()
+	rev.reverse()
+	for m in rev:
+		var row := HBoxContainer.new()
+		var name_l := Label.new()
+		name_l.text = m["name"]
+		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_l.add_theme_font_size_override("font_size", 12)
+		row.add_child(name_l)
+		var wps_l := Label.new()
+		wps_l.text = "+%s ⚡/s" % str(m["wps"])
+		wps_l.add_theme_font_size_override("font_size", 12)
+		row.add_child(wps_l)
+		models_list_box.add_child(row)

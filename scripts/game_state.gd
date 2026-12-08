@@ -1,0 +1,338 @@
+extends Node
+## GameState — puerto 1:1 del objeto "GameLogic" del prototipo HTML/JS.
+## Mismos datos (PIECE_TYPES, DRIVER_SIZES, UPGRADES_DEF, PHASES) y mismas
+## funciones (compute_stats, build_cost_for, can_build, buy_upgrade,
+## craft_piece, tick_passive) que en la versión web. La capa de render
+## (scripts/world_builder.gd, scripts/player.gd, scenes/ui.tscn) solo lee
+## este estado; nunca le toca los números directamente salvo por estas
+## funciones públicas.
+
+signal state_changed
+signal model_built(model: Dictionary)
+signal upgrade_bought(idx: int)
+signal offline_progress(seconds: float)
+
+const PIECE_TYPES := {
+	"conos":   {"name": "Conos",   "icon": "🔘", "cap": 16, "regen": 0.03},
+	"imanes":  {"name": "Imanes",  "icon": "🧲", "cap": 16, "regen": 0.03},
+	"bobinas": {"name": "Bobinas", "icon": "🌀", "cap": 16, "regen": 0.03},
+	"paneles": {"name": "Paneles", "icon": "🪵", "cap": 10, "regen": 0.015},
+}
+const PIECE_ORDER := ["imanes", "conos", "bobinas", "paneles"]
+
+const DRIVER_SIZES := [
+	{"id": "2",   "label": "2\"",   "minVol": 0.4, "factor": 0.15, "minPhase": 0},
+	{"id": "4",   "label": "4\"",   "minVol": 1.0, "factor": 0.30, "minPhase": 0},
+	{"id": "6.5", "label": "6.5\"", "minVol": 3.0, "factor": 0.50, "minPhase": 1},
+	{"id": "8",   "label": "8\"",   "minVol": 6.0, "factor": 0.65, "minPhase": 1},
+	{"id": "10",  "label": "10\"",  "minVol": 12.0, "factor": 0.80, "minPhase": 2},
+	{"id": "12",  "label": "12\"",  "minVol": 22.0, "factor": 0.95, "minPhase": 3},
+	{"id": "15",  "label": "15\"",  "minVol": 40.0, "factor": 1.10, "minPhase": 4},
+	{"id": "18",  "label": "18\"",  "minVol": 70.0, "factor": 1.30, "minPhase": 5},
+]
+
+const MATERIAL_FACTOR := {"carton": 0.4, "mdf": 0.75, "contrachapado": 0.9, "carbono": 1.15}
+const MATERIAL_COST := {"carton": 1.0, "mdf": 2.2, "contrachapado": 4.0, "carbono": 9.0}
+const BOXTYPE_BASS := {"sellada": 0.75, "bassreflex": 1.15, "bandpass": 1.3}
+const BOXTYPE_PURE := {"sellada": 1.1, "bassreflex": 0.95, "bandpass": 0.8}
+
+const BOX_LABELS := {"sellada": "Sellada", "bassreflex": "Bass-reflex", "bandpass": "Bandpass"}
+const MATERIAL_LABELS := {"carton": "Cartón", "mdf": "MDF", "contrachapado": "Contrachapado", "carbono": "Fibra de carbono"}
+
+const PHASES := [
+	{"min": 0,      "name": "Fase 0 · Radio de bolsillo"},
+	{"min": 500,    "name": "Fase 1 · Radio FM/Bluetooth"},
+	{"min": 5000,   "name": "Fase 2 · Altavoz portátil"},
+	{"min": 30000,  "name": "Fase 3 · Monitor de estudio"},
+	{"min": 150000, "name": "Fase 4 · Torre de coche"},
+	{"min": 800000, "name": "Fase 5 · Subwoofer de competición"},
+]
+
+const UPGRADES_DEF := [
+	{"id": "solder", "name": "Dinamo reforzada",   "desc": "+1 ⚡ por giro de manivela", "baseCost": 12.0,   "costMult": 1.15, "type": "click",   "amount": 1.0,  "minPhase": 0},
+	{"id": "arm",    "name": "Brazo robótico",     "desc": "+0.5 ⚡/s automático",       "baseCost": 60.0,   "costMult": 1.16, "type": "passive", "amount": 0.5,  "minPhase": 0},
+	{"id": "smd",    "name": "Estación SMD",       "desc": "+3 ⚡/s automático",         "baseCost": 260.0,  "costMult": 1.17, "type": "passive", "amount": 3.0,  "minPhase": 1},
+	{"id": "coils",  "name": "Bobinas de calidad", "desc": "+12 ⚡/s automático",        "baseCost": 1300.0, "costMult": 1.18, "type": "passive", "amount": 12.0, "minPhase": 2},
+]
+
+const PIECE_CRAFT_BATCH := 4
+
+const SAVE_PATH := "user://decibel_tycoon_save.json"
+const MAX_OFFLINE_SEC := 12.0 * 3600.0
+
+var watts: float = 0.0
+var rep: float = 0.0
+var click_value: float = 1.0
+var watts_per_sec: float = 0.0
+var total_earned: float = 0.0
+var upgrades: Array = []
+var pieces: Dictionary = {"conos": 0.0, "imanes": 0.0, "bobinas": 0.0, "paneles": 0.0}
+var models: Array = []
+
+var _last_save_unix: int = 0
+
+
+func _ready() -> void:
+	_fresh_state()
+	load_game()
+
+
+func _fresh_state() -> void:
+	watts = 0.0
+	rep = 0.0
+	click_value = 1.0
+	watts_per_sec = 0.0
+	total_earned = 0.0
+	upgrades = []
+	for u in UPGRADES_DEF:
+		var d := u.duplicate(true)
+		d["level"] = 0
+		upgrades.append(d)
+	pieces = {"conos": 0.0, "imanes": 0.0, "bobinas": 0.0, "paneles": 0.0}
+	models = []
+
+
+## ---------------- Fases ----------------
+
+func phase_index() -> int:
+	var idx := 0
+	for i in range(PHASES.size()):
+		if total_earned >= PHASES[i]["min"]:
+			idx = i
+	return idx
+
+
+func phase_name() -> String:
+	return PHASES[phase_index()]["name"]
+
+
+func unlocked_driver_sizes() -> Array:
+	var ph := phase_index()
+	var out := []
+	for d in DRIVER_SIZES:
+		if d["minPhase"] <= ph:
+			out.append(d)
+	return out
+
+
+func max_drivers_for(liters: float, driver_size_id: String) -> int:
+	var d := _driver_size_by_id(driver_size_id)
+	return max(1, min(8, int(floor(liters / d["minVol"]))))
+
+
+func _driver_size_by_id(driver_size_id: String) -> Dictionary:
+	for d in DRIVER_SIZES:
+		if d["id"] == driver_size_id:
+			return d
+	return DRIVER_SIZES[0]
+
+
+## ---------------- Mejoras ----------------
+
+func upgrade_cost(u: Dictionary) -> int:
+	return int(ceil(u["baseCost"] * pow(u["costMult"], u["level"])))
+
+
+func buy_upgrade(idx: int) -> bool:
+	if idx < 0 or idx >= upgrades.size():
+		return false
+	var u: Dictionary = upgrades[idx]
+	if u.get("minPhase", 0) > 0 and phase_index() < u["minPhase"]:
+		return false
+	var cost := upgrade_cost(u)
+	if watts < cost:
+		return false
+	watts -= cost
+	u["level"] += 1
+	if u["type"] == "click":
+		click_value += u["amount"]
+	else:
+		recompute_passive()
+	upgrade_bought.emit(idx)
+	state_changed.emit()
+	return true
+
+
+func recompute_passive() -> void:
+	var base := 0.0
+	for u in upgrades:
+		if u["type"] == "passive":
+			base += u["amount"] * u["level"]
+	var models_wps := 0.0
+	for m in models:
+		models_wps += m["wps"]
+	watts_per_sec = base + models_wps
+
+
+## ---------------- Piezas ----------------
+
+func craft_cost_for(_piece_id: String) -> int:
+	return int(ceil(15.0 * (1.0 + phase_index() * 0.6)))
+
+
+func craft_piece(piece_id: String) -> bool:
+	if not PIECE_TYPES.has(piece_id):
+		return false
+	var def: Dictionary = PIECE_TYPES[piece_id]
+	if pieces[piece_id] >= def["cap"]:
+		return false
+	var cost := craft_cost_for(piece_id)
+	if watts < cost:
+		return false
+	watts -= cost
+	pieces[piece_id] = min(def["cap"], pieces[piece_id] + PIECE_CRAFT_BATCH)
+	state_changed.emit()
+	return true
+
+
+## ---------------- Editor de caja ----------------
+
+## cfg: {liters, thick, boxType, material, driverCount, driverSizeId}
+func compute_stats(cfg: Dictionary) -> Dictionary:
+	var mat_f: float = MATERIAL_FACTOR[cfg["material"]]
+	var bass_type_f: float = BOXTYPE_BASS[cfg["boxType"]]
+	var pure_type_f: float = BOXTYPE_PURE[cfg["boxType"]]
+	var dsize := _driver_size_by_id(cfg["driverSizeId"])
+	var driver_power: float = cfg["driverCount"] * dsize["factor"]
+
+	var size_score: float = min(100.0, log(cfg["liters"] + 1.0) / log(500.0) * 100.0)
+	var thick_score: float = min(100.0, (cfg["thick"] / 30.0) * 100.0)
+
+	var spl: float = min(100.0, driver_power * 18.0 + size_score * 0.25 + thick_score * 0.1 + mat_f * 15.0)
+	var bass: float = min(100.0, driver_power * 15.0 * bass_type_f + size_score * 0.35)
+	var pure: float = min(100.0, mat_f * 55.0 + thick_score * 0.25 - spl * 0.12 - (cfg["driverCount"] - 1) * 3.0)
+	pure = max(0.0, pure * pure_type_f)
+	var eff: float = max(0.0, 100.0 - cfg["driverCount"] * 7.0 - cfg["thick"] / 2.0 + mat_f * 18.0)
+
+	return {
+		"spl": int(round(clampf(spl, 0.0, 100.0))),
+		"bass": int(round(clampf(bass, 0.0, 100.0))),
+		"pure": int(round(clampf(pure, 0.0, 100.0))),
+		"eff": int(round(clampf(eff, 0.0, 100.0))),
+	}
+
+
+func build_cost_for(cfg: Dictionary) -> Dictionary:
+	var watts_cost := int(ceil((20.0 + cfg["liters"] * 8.0 + cfg["thick"] * 3.0 + cfg["driverCount"] * 25.0) * float(MATERIAL_COST[cfg["material"]])))
+	var paneles := int(ceil(1.0 + cfg["liters"] * 0.08 + cfg["driverCount"] * 0.3))
+	return {
+		"watts": watts_cost,
+		"pieces": {
+			"conos": cfg["driverCount"],
+			"imanes": cfg["driverCount"],
+			"bobinas": cfg["driverCount"],
+			"paneles": paneles,
+		},
+	}
+
+
+func can_build(cfg: Dictionary) -> Dictionary:
+	var cost := build_cost_for(cfg)
+	var missing := {}
+	var ok: bool = watts >= cost["watts"]
+	for k in cost["pieces"]:
+		if pieces[k] < cost["pieces"][k]:
+			ok = false
+			missing[k] = cost["pieces"][k] - pieces[k]
+	return {"ok": ok, "cost": cost, "missing": missing}
+
+
+func build_model(cfg: Dictionary) -> Dictionary:
+	var check := can_build(cfg)
+	if not check["ok"]:
+		return {}
+	watts -= check["cost"]["watts"]
+	for k in check["cost"]["pieces"]:
+		pieces[k] -= check["cost"]["pieces"][k]
+	var stats := compute_stats(cfg)
+	var avg: float = (stats["spl"] + stats["bass"] + stats["pure"] + stats["eff"]) / 4.0
+	var wps: float = max(0.1, round(avg * (0.05 + cfg["liters"] * 0.01) * 10.0) / 10.0)
+	var model := {
+		"name": "%s · %s · %sL · %sx%s\"" % [cfg["boxLabel"], cfg["materialLabel"], cfg["liters"], cfg["driverCount"], cfg["driverSizeId"]],
+		"wps": wps,
+		"stats": stats,
+	}
+	models.append(model)
+	recompute_passive()
+	model_built.emit(model)
+	state_changed.emit()
+	return model
+
+
+## ---------------- Economía pasiva ----------------
+
+func gain_watts(n: float) -> void:
+	watts += n
+	total_earned += n
+	state_changed.emit()
+
+
+func tick_passive(dt_sec: float) -> void:
+	if watts_per_sec > 0.0:
+		watts += watts_per_sec * dt_sec
+		total_earned += watts_per_sec * dt_sec
+	for k in PIECE_TYPES:
+		var def: Dictionary = PIECE_TYPES[k]
+		pieces[k] = min(def["cap"], pieces[k] + def["regen"] * dt_sec)
+
+
+## ---------------- Guardado ----------------
+
+func serialize() -> Dictionary:
+	var up_out := []
+	for u in upgrades:
+		up_out.append({"id": u["id"], "level": u["level"]})
+	return {
+		"watts": watts, "rep": rep, "clickValue": click_value, "totalEarned": total_earned,
+		"upgrades": up_out, "pieces": pieces, "models": models,
+		"lastSave": Time.get_unix_time_from_system(),
+	}
+
+
+func deserialize(data: Dictionary) -> int:
+	if data.is_empty():
+		return 0
+	watts = float(data.get("watts", 0.0))
+	rep = float(data.get("rep", 0.0))
+	click_value = float(data.get("clickValue", 1.0))
+	total_earned = float(data.get("totalEarned", watts))
+	for saved in data.get("upgrades", []):
+		for u in upgrades:
+			if u["id"] == saved["id"]:
+				u["level"] = int(saved["level"])
+				break
+	var p = data.get("pieces", {})
+	pieces = {"conos": 0.0, "imanes": 0.0, "bobinas": 0.0, "paneles": 0.0}
+	for k in pieces:
+		if p.has(k):
+			pieces[k] = float(p[k])
+	models = data.get("models", [])
+	recompute_passive()
+	return int(data.get("lastSave", 0))
+
+
+func save_game() -> void:
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(serialize()))
+		f.close()
+
+
+func load_game() -> void:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if not f:
+		return
+	var text := f.get_as_text()
+	f.close()
+	var parsed = JSON.parse_string(text)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+	var last_save := deserialize(parsed)
+	if last_save > 0:
+		var offline_sec: float = min(float(Time.get_unix_time_from_system() - last_save), MAX_OFFLINE_SEC)
+		if offline_sec > 20.0 and watts_per_sec > 0.0:
+			tick_passive(offline_sec)
+			offline_progress.emit(offline_sec)
+	state_changed.emit()
