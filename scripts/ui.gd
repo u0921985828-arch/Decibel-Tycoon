@@ -1170,6 +1170,15 @@ func _upgrade_row(i: int) -> Control:
 
 ## ---------------- sheet: mesa de diseño ----------------
 
+## Deja un botón con aspecto de chip: alto y relleno de opción, no de acción.
+func _style_chip(btn: Button) -> void:
+	for kind in ["normal", "hover", "pressed", "disabled", "focus"]:
+		btn.add_theme_stylebox_override(kind, UITheme.chip_style(kind))
+	btn.add_theme_font_size_override("font_size", FS_SMALL)
+	# el gris de botón deshabilitado del tema es casi el del texto normal
+	btn.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.3))
+
+
 func _chip_row(options: Array, selected: String, on_pick: Callable) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -1186,6 +1195,7 @@ func _chip_row(options: Array, selected: String, on_pick: Callable) -> HBoxConta
 		btn.button_pressed = id == selected
 		btn.disabled = locked
 		btn.set_meta("id", id)
+		_style_chip(btn)
 		btn.pressed.connect(func():
 			for c in row.get_children():
 				c.button_pressed = (c == btn)
@@ -1423,6 +1433,7 @@ func _render_driver_size_chips() -> void:
 		btn.toggle_mode = true
 		btn.button_pressed = d["id"] == driver_size_id
 		btn.disabled = locked
+		_style_chip(btn)
 		var id: String = d["id"]
 		btn.pressed.connect(func():
 			for c in driver_size_chips.get_children():

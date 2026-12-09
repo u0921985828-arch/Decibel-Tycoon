@@ -100,6 +100,20 @@ static func tab_style(active: bool) -> StyleBoxFlat:
 ## Tecla física: cara clara, canto inferior oscuro y grueso como el lateral
 ## de un keycap, brillo arriba y sombra proyectada debajo. Sin el canto
 ## parecía una etiqueta, no una tecla.
+## Chip de opción (tipo de caja, material, tamaño de driver): más bajo y
+## más estrecho que un botón normal. Son una lista de opciones, no acciones,
+## y con el relleno de botón ocupaban media hoja.
+static func chip_style(kind: String) -> StyleBoxFlat:
+	match kind:
+		"hover": return _box(PANEL2.lightened(0.08), 7, LINE, 9, 2)
+		"pressed": return _box(PANEL.darkened(0.1), 7, WATTS, 9, 2)
+		# bloqueado: hundido y sin borde visible, para que no se confunda con
+		# una opción elegible, que es lo que parecía con el borde de LINE
+		"disabled": return _box(Color(0.05, 0.055, 0.07, 0.85), 7, Color(1, 1, 1, 0.05), 9, 2)
+		"focus": return _box(Color(0, 0, 0, 0), 7, REP, 9, 2)
+		_: return _box(PANEL2, 7, LINE, 9, 2)
+
+
 static func keybind_style() -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color8(0x4a, 0x4d, 0x58)
