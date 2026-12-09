@@ -42,13 +42,13 @@ var watts_label: Label
 var wps_label: Label
 var rep_label: Label
 var phase_label: Label
-var guide_label: Label
+var _fixed_box: VBoxContainer
+var _temp_box: VBoxContainer
+var _fixed_items: Dictionary = {}
 var piece_row_labels: Dictionary = {}
-var offline_banner: Label
 var hint_label: Label
 var prompt_label: Label
 var crosshair: ColorRect
-var toast_label: Label
 var joy_bg: Control
 var joy_knob: Control
 var sprint_hint: Label
@@ -82,7 +82,6 @@ var build_btn: Button
 var build_cost_label: Label
 var models_list_box: VBoxContainer
 
-var _toast_timer: Timer
 
 
 func fmt(n: float) -> String:
@@ -102,7 +101,6 @@ func _ready() -> void:
 	_build_hud()
 	_build_hint_and_look_layer()
 	_build_joystick()
-	_build_toast()
 	_build_loading_screen()
 	_build_sheet_upgrades()
 	_build_sheet_editor()
@@ -161,15 +159,24 @@ func _build_hud() -> void:
 	margin.add_theme_constant_override("margin_left", 14)
 	margin.add_theme_constant_override("margin_top", 28)
 	hud.add_child(margin)
-	var plate := PanelContainer.new()
-	plate.add_theme_stylebox_override("panel", UITheme.plate())
-	margin.add_child(plate)
-	var col := VBoxContainer.new()
-	plate.add_child(col)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", GAP_SM)
+	margin.add_child(stack)
 
+	# cartera fija: W y reputación siempre en el mismo sitio
+	var wallet := PanelContainer.new()
+	wallet.add_theme_stylebox_override("panel", UITheme.plate())
+	stack.add_child(wallet)
 	var row1 := HBoxContainer.new()
 	row1.add_theme_constant_override("separation", GAP_MD)
-	col.add_child(row1)
+	wallet.add_child(row1)
+
+	# estado de la partida: producción, fase y piezas
+	var plate := PanelContainer.new()
+	plate.add_theme_stylebox_override("panel", UITheme.plate())
+	stack.add_child(plate)
+	var col := VBoxContainer.new()
+	plate.add_child(col)
 	watts_label = Label.new()
 	watts_label.theme_type_variation = UITheme.DISPLAY_VARIATION
 	watts_label.add_theme_font_size_override("font_size", FS_DISPLAY)
@@ -206,10 +213,6 @@ func _build_hud() -> void:
 	phase_label.add_theme_font_size_override("font_size", FS_SMALL)
 	col.add_child(phase_label)
 
-	guide_label = Label.new()
-	guide_label.add_theme_color_override("font_color", ACCENT2)
-	guide_label.add_theme_font_size_override("font_size", FS_LABEL)
-	col.add_child(guide_label)
 
 	var piece_row := HBoxContainer.new()
 	piece_row.add_theme_constant_override("separation", 12)
@@ -230,10 +233,7 @@ func _build_hud() -> void:
 		piece_row.add_child(hb)
 		piece_row_labels[entry[0]] = l
 
-	offline_banner = Label.new()
-	offline_banner.add_theme_color_override("font_color", ACCENT2)
-	offline_banner.visible = false
-	col.add_child(offline_banner)
+	_build_notify()
 
 
 func _render_hud() -> void:
@@ -241,16 +241,13 @@ func _render_hud() -> void:
 	wps_label.text = "+" + fmt(GameState.watts_per_sec) + "/s"
 	rep_label.text = fmt(GameState.rep)
 	phase_label.text = GameState.phase_name()
-	guide_label.text = GameState.guide_text()
-	guide_label.visible = guide_label.text != ""
+	set_fixed("guide", GameState.guide_text(), false, ACCENT2)
 	for k in piece_row_labels:
 		(piece_row_labels[k] as Label).text = str(int(floor(GameState.pieces[k])))
 
 
 func _on_offline_progress(seconds: float) -> void:
-	offline_banner.text = "Mientras no estabas: producción acumulada (%d min)" % int(round(seconds / 60.0))
-	offline_banner.visible = true
-	get_tree().create_timer(6.0).timeout.connect(func(): offline_banner.visible = false)
+	toast("Mientras no estabas: producción acumulada (%d min)" % int(round(seconds / 60.0)), false, 6.0)
 
 
 ## ---------------- hint / crosshair / prompt ----------------
@@ -365,27 +362,69 @@ func _on_sprint_toggled(sprinting: bool) -> void:
 
 ## ---------------- toast ----------------
 
-func _build_toast() -> void:
-	toast_label = Label.new()
-	toast_label.add_theme_font_size_override("font_size", FS_BODY)
-	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	toast_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	toast_label.position.y = 14
-	toast_label.visible = false
-	toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(toast_label)
-	_toast_timer = Timer.new()
-	_toast_timer.one_shot = true
-	_toast_timer.wait_time = 1.7
-	add_child(_toast_timer)
-	_toast_timer.timeout.connect(func(): toast_label.visible = false)
+## Columna de notificaciones (arriba a la derecha): arriba las fijas, que
+## quedan hasta que cambian; debajo las temporales, que se desvanecen.
+func _build_notify() -> void:
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	box.offset_right = -14
+	box.offset_top = 28
+	box.add_theme_constant_override("separation", GAP_SM)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(box)
+	_fixed_box = VBoxContainer.new()
+	_fixed_box.add_theme_constant_override("separation", GAP_SM)
+	_fixed_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(_fixed_box)
+	_temp_box = VBoxContainer.new()
+	_temp_box.add_theme_constant_override("separation", GAP_SM)
+	_temp_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(_temp_box)
 
 
-func toast(msg: String, bad: bool = false) -> void:
-	toast_label.text = msg
-	toast_label.add_theme_color_override("font_color", BAD if bad else GOOD)
-	toast_label.visible = true
-	_toast_timer.start()
+func _make_notice(color: Color) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", FS_LABEL)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_stylebox_override("normal", UITheme.plate())
+	l.custom_minimum_size = Vector2(240, 0)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+## Notificación fija: se muestra con la clave dada hasta que se llame con texto vacío.
+func set_fixed(key: String, text: String, bad: bool = false, color: Color = TEXT) -> void:
+	if _fixed_box == null:
+		return
+	if text == "":
+		if _fixed_items.has(key):
+			(_fixed_items[key] as Label).queue_free()
+			_fixed_items.erase(key)
+		return
+	var l: Label = _fixed_items.get(key)
+	if l == null:
+		l = _make_notice(color)
+		_fixed_box.add_child(l)
+		_fixed_items[key] = l
+	l.text = text
+	l.add_theme_color_override("font_color", BAD if bad else color)
+
+
+## Notificación temporal: se desvanece sola; como mucho 4 a la vez.
+func toast(msg: String, bad: bool = false, secs: float = 2.2) -> void:
+	if _temp_box == null:
+		return
+	var l := _make_notice(BAD if bad else GOOD)
+	l.text = msg
+	_temp_box.add_child(l)
+	if _temp_box.get_child_count() > 4:
+		_temp_box.get_child(0).queue_free()
+	var tw := create_tween()
+	tw.tween_interval(secs)
+	tw.tween_property(l, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(l.queue_free)
 
 
 ## ---------------- loading ----------------
