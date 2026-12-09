@@ -57,6 +57,9 @@ const ICON_MD := 22
 const GAP_SM := 4
 const GAP_MD := 8
 const GAP_LG := 12
+## Relleno de las hojas (fuera del contenido): horizontal y vertical.
+const SHEET_PAD_X := 12
+const SHEET_PAD_Y := 10
 
 
 ## Casillas del hotbar: translúcidas y oscuras; la activa sube el borde.
@@ -134,7 +137,7 @@ static func build() -> Theme:
 	t.set_font_size("font_size", "Button", FS_LABEL)
 
 	# Paneles de hoja
-	t.set_stylebox("panel", "Panel", _box(PANEL, RADIUS_SHEET, Color(0, 0, 0, 0), GAP_LG + 4, GAP_MD + 6))
+	t.set_stylebox("panel", "Panel", _box(PANEL, RADIUS_SHEET, Color(0, 0, 0, 0), SHEET_PAD_X, SHEET_PAD_Y))
 
 	# Sliders: pista gris estrecha y tirador blanco (patrón de ajustes de referencia)
 	var track := StyleBoxFlat.new()

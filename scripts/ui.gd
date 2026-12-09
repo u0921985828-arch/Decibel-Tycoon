@@ -427,10 +427,10 @@ func _sheet_panel(title: String) -> Panel:
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	# el margen del estilo "panel" no desplaza a los hijos: se aplica aquí
-	scroll.offset_left = UITheme.GAP_LG + 4
-	scroll.offset_right = -(UITheme.GAP_LG + 4)
-	scroll.offset_top = UITheme.GAP_MD + 6
-	scroll.offset_bottom = -(UITheme.GAP_MD + 6)
+	scroll.offset_left = UITheme.SHEET_PAD_X
+	scroll.offset_right = -UITheme.SHEET_PAD_X
+	scroll.offset_top = UITheme.SHEET_PAD_Y
+	scroll.offset_bottom = -UITheme.SHEET_PAD_Y
 	panel.add_child(scroll)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
@@ -605,11 +605,11 @@ func _build_sheet_upgrades() -> void:
 	var vb: VBoxContainer = sheet_upgrades.get_meta("content")
 
 	piece_grid_box = HBoxContainer.new()
-	piece_grid_box.add_theme_constant_override("separation", 6)
+	piece_grid_box.add_theme_constant_override("separation", 4)
 	vb.add_child(piece_grid_box)
 
 	upgrade_list_box = VBoxContainer.new()
-	upgrade_list_box.add_theme_constant_override("separation", 6)
+	upgrade_list_box.add_theme_constant_override("separation", 4)
 	vb.add_child(upgrade_list_box)
 
 
@@ -681,10 +681,10 @@ func _render_upgrades() -> void:
 		sb.corner_radius_top_right = 14
 		sb.corner_radius_bottom_left = 14
 		sb.corner_radius_bottom_right = 14
-		sb.content_margin_left = 10
-		sb.content_margin_right = 10
-		sb.content_margin_top = 7
-		sb.content_margin_bottom = 7
+		sb.content_margin_left = 8
+		sb.content_margin_right = 8
+		sb.content_margin_top = 5
+		sb.content_margin_bottom = 5
 		panel.add_theme_stylebox_override("panel", sb)
 		panel.modulate = Color(1, 1, 1, 0.45) if locked else Color.WHITE
 		var row := HBoxContainer.new()
@@ -801,7 +801,7 @@ func _build_sheet_editor() -> void:
 
 	vb.add_child(_section_label("Número de drivers"))
 	var stepper := HBoxContainer.new()
-	stepper.add_theme_constant_override("separation", 14)
+	stepper.add_theme_constant_override("separation", 8)
 	vb.add_child(stepper)
 	var minus_btn := Button.new()
 	minus_btn.text = "−"
