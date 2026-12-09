@@ -44,7 +44,7 @@ const YARD_POST_FOOT := {"x0": 2.34, "x1": 2.46, "z0": YARD_Z0 + 1.54, "z1": YAR
 const YARD_BIN_FOOT := {"x0": 1.65, "x1": 2.35, "z0": YARD_Z0 + 0.9, "z1": YARD_Z0 + 1.5}
 const YARD_DRUM_A_FOOT := {"x0": 2.08, "x1": 2.52, "z0": YARD_Z0 + 2.78, "z1": YARD_Z0 + 3.22}
 const YARD_DRUM_B_FOOT := {"x0": 1.98, "x1": 2.42, "z0": YARD_Z0 + 3.28, "z1": YARD_Z0 + 3.72}
-const YARD_VAN_FOOT := {"x0": -2.35, "x1": -0.22, "z0": YARD_Z0 + 1.75, "z1": YARD_Z0 + 2.65}
+const YARD_VAN_FOOT := {"x0": -2.39, "x1": -0.19, "z0": YARD_Z0 + 1.7, "z1": YARD_Z0 + 2.56}
 
 ## empuja "pos" fuera del rectángulo [x0,x1]x[z0,z1] (inflado por
 ## "margin", el radio aproximado del jugador) hacia el borde más
