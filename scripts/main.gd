@@ -32,7 +32,7 @@ func _on_interacted(node: Node3D) -> void:
 			ui.hide_walk_hint()
 		"click_station":
 			GameState.gain_watts(GameState.click_value)
-			ui.toast("+" + ui.fmt(GameState.click_value) + " ⚡")
+			ui.toast("+" + ui.fmt(GameState.click_value) + " W")
 			it.pulse()
 			world_builder.spin_crank()
 		"upgrade":
@@ -48,4 +48,4 @@ func _on_interacted(node: Node3D) -> void:
 				ui.toast("Reformado: " + reform_name)
 				it.pulse()
 			else:
-				ui.toast("Faltan ⚡ para: " + reform_name, true)
+				ui.toast("Faltan W para: " + reform_name, true)

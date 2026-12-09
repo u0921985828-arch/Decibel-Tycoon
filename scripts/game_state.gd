@@ -50,10 +50,10 @@ const PHASES := [
 ]
 
 const UPGRADES_DEF := [
-	{"id": "solder", "name": "Dinamo reforzada",   "desc": "+1 ⚡ por giro de manivela", "baseCost": 12.0,   "costMult": 1.15, "type": "click",   "amount": 1.0,  "minPhase": 0},
-	{"id": "arm",    "name": "Brazo robótico",     "desc": "+0.5 ⚡/s automático",       "baseCost": 60.0,   "costMult": 1.16, "type": "passive", "amount": 0.5,  "minPhase": 0},
-	{"id": "smd",    "name": "Estación SMD",       "desc": "+3 ⚡/s automático",         "baseCost": 260.0,  "costMult": 1.17, "type": "passive", "amount": 3.0,  "minPhase": 1},
-	{"id": "coils",  "name": "Bobinas de calidad", "desc": "+12 ⚡/s automático",        "baseCost": 1300.0, "costMult": 1.18, "type": "passive", "amount": 12.0, "minPhase": 2},
+	{"id": "solder", "name": "Dinamo reforzada",   "desc": "+1 W por giro de manivela", "baseCost": 12.0,   "costMult": 1.15, "type": "click",   "amount": 1.0,  "minPhase": 0},
+	{"id": "arm",    "name": "Brazo robótico",     "desc": "+0.5 W/s automático",       "baseCost": 60.0,   "costMult": 1.16, "type": "passive", "amount": 0.5,  "minPhase": 0},
+	{"id": "smd",    "name": "Estación SMD",       "desc": "+3 W/s automático",         "baseCost": 260.0,  "costMult": 1.17, "type": "passive", "amount": 3.0,  "minPhase": 1},
+	{"id": "coils",  "name": "Bobinas de calidad", "desc": "+12 W/s automático",        "baseCost": 1300.0, "costMult": 1.18, "type": "passive", "amount": 12.0, "minPhase": 2},
 ]
 
 const REFORMS_DEF := [

@@ -178,9 +178,9 @@ func _build_hud() -> void:
 
 
 func _render_hud() -> void:
-	watts_label.text = fmt(GameState.watts) + " ⚡"
+	watts_label.text = fmt(GameState.watts) + " W"
 	wps_label.text = "+" + fmt(GameState.watts_per_sec) + "/s"
-	rep_label.text = "🏅 " + fmt(GameState.rep)
+	rep_label.text = "Rep " + fmt(GameState.rep)
 	phase_label.text = GameState.phase_name()
 	for k in piece_row_labels:
 		var icon: String = GameState.PIECE_TYPES[k]["icon"]
@@ -197,7 +197,7 @@ func _on_offline_progress(seconds: float) -> void:
 
 func _build_hint_and_look_layer() -> void:
 	hint_label = Label.new()
-	hint_label.text = "Joystick para andar · desliza a la derecha para mirar · toca la dinamo para generar ⚡, la estantería para mejoras y la mesa de diseño para fabricar altavoces"
+	hint_label.text = "Joystick para andar · desliza a la derecha para mirar · toca la dinamo para generar W, la estantería para mejoras y la mesa de diseño para fabricar altavoces"
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint_label.add_theme_font_size_override("font_size", 12)
 	hint_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -475,7 +475,7 @@ func _render_pieces() -> void:
 		cnt_label.add_theme_font_size_override("font_size", 15)
 		inner.add_child(cnt_label)
 		var btn := Button.new()
-		btn.text = "Completo" if full else ("Forjar +%d · %s ⚡" % [GameState.PIECE_CRAFT_BATCH, fmt(cost)])
+		btn.text = "Completo" if full else ("Forjar +%d · %s W" % [GameState.PIECE_CRAFT_BATCH, fmt(cost)])
 		btn.disabled = full
 		btn.pressed.connect(func():
 			if GameState.craft_piece(k):
@@ -527,7 +527,7 @@ func _render_upgrades() -> void:
 		level_l.add_theme_color_override("font_color", ACCENT2)
 		info.add_child(level_l)
 		var buy_btn := Button.new()
-		buy_btn.text = "Bloqueado" if locked else (fmt(cost) + " ⚡")
+		buy_btn.text = "Bloqueado" if locked else (fmt(cost) + " W")
 		buy_btn.disabled = locked
 		buy_btn.custom_minimum_size = Vector2(90, 0)
 		buy_btn.pressed.connect(func():
@@ -799,7 +799,7 @@ func _recompute_stats() -> void:
 			(stat_labels[k] as Label).text = str(last_stats[k])
 
 	var check := GameState.can_build(cfg)
-	build_btn.text = "Fabricar modelo (coste: %s ⚡)" % fmt(check["cost"]["watts"])
+	build_btn.text = "Fabricar modelo (coste: %s W)" % fmt(check["cost"]["watts"])
 	build_btn.disabled = not check["ok"]
 
 	for c in req_box.get_children():
@@ -828,13 +828,13 @@ func _on_build_pressed() -> void:
 	var cfg := _current_cfg()
 	var check := GameState.can_build(cfg)
 	if not check["ok"]:
-		toast("Faltan piezas o ⚡", true)
+		toast("Faltan piezas o W", true)
 		return
 	var model := GameState.build_model(cfg)
 	if model.is_empty():
 		return
 	_render_models_list()
-	toast("¡Modelo fabricado! +%s ⚡/s · +%s 🏅" % [str(model["wps"]), fmt(model["repGain"])])
+	toast("¡Modelo fabricado! +%s W/s · +%s reputación" % [str(model["wps"]), fmt(model["repGain"])])
 	_recompute_stats()
 
 
@@ -858,7 +858,7 @@ func _render_models_list() -> void:
 		name_l.add_theme_font_size_override("font_size", 12)
 		row.add_child(name_l)
 		var wps_l := Label.new()
-		wps_l.text = "+%s ⚡/s" % str(m["wps"])
+		wps_l.text = "+%s W/s" % str(m["wps"])
 		wps_l.add_theme_font_size_override("font_size", 12)
 		row.add_child(wps_l)
 		models_list_box.add_child(row)

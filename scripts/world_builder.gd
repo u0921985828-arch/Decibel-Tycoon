@@ -318,7 +318,7 @@ func _apply_reforms() -> void:
 			(node as Node3D).visible = not done
 		var area: Interactable = _reform_areas.get(rid)
 		if area:
-			area.label = ("Reformado: " if done else "Reformar: ") + r["name"] + ("" if done else " (" + str(int(r["cost"])) + " ⚡)")
+			area.label = ("Reformado: " if done else "Reformar: ") + r["name"] + ("" if done else " (" + str(int(r["cost"])) + " W)")
 
 
 func _ensure_mats() -> void:
@@ -689,7 +689,7 @@ func _build_bench_station() -> void:
 	var iron_body := _cyl(0.12, 0.12, 0.3, _glow_mat(Color8(0xff, 0xb0, 0x20), 0.45), 20)
 	iron_body.rotation.z = PI / 2.0
 	iron_body.position = Vector3(-0.45, 1.1, bench_z)
-	_interactable(iron_body, "click_station", "Girar dinamo (+⚡)")
+	_interactable(iron_body, "click_station", "Girar dinamo (+W)")
 
 	# la banda debe envolver el cuerpo de la dinamo, que yace horizontal
 	# a lo largo del eje X (iron_body.rotation.z=PI/2 lo tumbó); el eje
