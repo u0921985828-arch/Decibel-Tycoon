@@ -1,0 +1,119 @@
+extends RefCounted
+## Estilo visual de la interfaz: fuente, paleta, escalas y el Theme que
+## hereda todo el HUD. Es la única fuente de verdad: ui.gd no define
+## colores ni tamaños propios. Documentación en docs/ESTILO_UI.md.
+
+# ---------- Paleta ----------
+## Fondos: del más oscuro (carga) al más claro (botones y filas).
+const BG := Color8(0x0b, 0x0c, 0x10)
+const PANEL := Color8(0x17, 0x19, 0x22)
+const PANEL2 := Color8(0x1f, 0x22, 0x30)
+const LINE := Color8(0x2c, 0x30, 0x42)
+
+## Texto.
+const TEXT := Color(1, 1, 1, 0.92)
+const TEXT_MUTED := Color8(0x8a, 0x8f, 0xa3)
+const TEXT_HINT := Color(1, 1, 1, 0.55)
+
+## Acentos con significado fijo: nunca se usan para decorar.
+const WATTS := Color8(0xff, 0xb0, 0x20)   # dinero (W)
+const REP := Color8(0x3e, 0xc1, 0xff)     # reputación y diseño
+const GOOD := Color8(0x4a, 0xde, 0x80)    # logrado, comprado, activo
+const BAD := Color8(0xff, 0x6b, 0x6b)     # faltan W, error, peligro
+
+## Paleta de piezas (iconos y chips), una por tipo.
+const PIECE := {
+	"imanes": Color8(0xd9, 0x42, 0x3f),
+	"conos": Color8(0x8a, 0x94, 0xa6),
+	"bobinas": Color8(0xe0, 0x8a, 0x3a),
+	"paneles": Color8(0xb9, 0x7a, 0x3f),
+}
+
+# ---------- Tipografía ----------
+## Familia: primera disponible en el sistema; si ninguna existe, Godot usa
+## su fuente por defecto. Así no hay ficheros de fuente en el proyecto.
+const FONT_NAMES := ["Inter", "Segoe UI", "Helvetica Neue", "Roboto", "Noto Sans", "DejaVu Sans", "Arial"]
+
+## Escala: solo estos tamaños. Texto nuevo usa uno de ellos.
+const FS_DISPLAY := 24
+const FS_VALUE := 18
+const FS_TITLE := 16
+const FS_ITEM := 14
+const FS_BODY := 13
+const FS_LABEL := 12
+const FS_SMALL := 11
+const FS_CAPTION := 10
+
+# ---------- Forma y espaciado ----------
+const RADIUS_SHEET := 18
+const RADIUS_CTRL := 10
+const ICON_SM := 18
+const ICON_MD := 22
+const GAP_SM := 4
+const GAP_MD := 8
+const GAP_LG := 12
+
+
+static func _box(color: Color, radius: int, border: Color = Color(0, 0, 0, 0), pad_h: int = 12, pad_v: int = 6) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = color
+	sb.set_corner_radius_all(radius)
+	sb.border_color = border
+	sb.set_border_width_all(1 if border.a > 0.0 else 0)
+	sb.content_margin_left = pad_h
+	sb.content_margin_right = pad_h
+	sb.content_margin_top = pad_v
+	sb.content_margin_bottom = pad_v
+	return sb
+
+
+## Construye el Theme completo. Se llama una vez desde ui.gd y se asigna a la raíz.
+static func build() -> Theme:
+	var t := Theme.new()
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(FONT_NAMES)
+	t.default_font = font
+	t.default_font_size = FS_BODY
+
+	# Etiquetas
+	t.set_color("font_color", "Label", TEXT)
+	t.set_font_size("font_size", "Label", FS_BODY)
+
+	# Botones: tres estados sobre PANEL2 con borde sutil; deshabilitado atenuado.
+	t.set_stylebox("normal", "Button", _box(PANEL2, RADIUS_CTRL, LINE))
+	t.set_stylebox("hover", "Button", _box(PANEL2.lightened(0.08), RADIUS_CTRL, LINE))
+	t.set_stylebox("pressed", "Button", _box(PANEL.darkened(0.1), RADIUS_CTRL, WATTS))
+	t.set_stylebox("disabled", "Button", _box(PANEL, RADIUS_CTRL, LINE))
+	t.set_stylebox("focus", "Button", _box(Color(0, 0, 0, 0), RADIUS_CTRL, REP))
+	t.set_color("font_color", "Button", TEXT)
+	t.set_color("font_hover_color", "Button", TEXT)
+	t.set_color("font_pressed_color", "Button", WATTS)
+	t.set_color("font_disabled_color", "Button", TEXT_MUTED)
+	t.set_font_size("font_size", "Button", FS_LABEL)
+
+	# Paneles de hoja
+	t.set_stylebox("panel", "Panel", _box(PANEL, RADIUS_SHEET, Color(0, 0, 0, 0), GAP_LG + 4, GAP_MD + 6))
+
+	# Sliders: pista sobre LINE, relleno en REP
+	var track := StyleBoxFlat.new()
+	track.bg_color = LINE
+	track.set_corner_radius_all(4)
+	track.content_margin_top = 3
+	track.content_margin_bottom = 3
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = REP
+	fill.set_corner_radius_all(4)
+	fill.content_margin_top = 3
+	fill.content_margin_bottom = 3
+	t.set_stylebox("slider", "HSlider", track)
+	t.set_stylebox("grabber_area", "HSlider", fill)
+	t.set_stylebox("grabber_area_highlight", "HSlider", fill)
+
+	# Barras de desplazamiento: discretas
+	var scroll := StyleBoxFlat.new()
+	scroll.bg_color = LINE
+	scroll.set_corner_radius_all(3)
+	t.set_stylebox("scroll", "VScrollBar", _box(Color(0, 0, 0, 0), 3))
+	t.set_stylebox("grabber", "VScrollBar", scroll)
+	t.set_stylebox("grabber_highlight", "VScrollBar", scroll)
+	return t

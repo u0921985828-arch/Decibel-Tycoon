@@ -6,13 +6,30 @@ const Icons := preload("res://scripts/icons.gd")
 ## GameState y reacciona a sus señales, y traduce los taps de
 ## InputState sobre el joystick visual.
 
-const ACCENT := Color8(0xff, 0xb0, 0x20)
-const ACCENT2 := Color8(0x3e, 0xc1, 0xff)
-const GOOD := Color8(0x4a, 0xde, 0x80)
-const BAD := Color8(0xff, 0x6b, 0x6b)
-const MUTED := Color8(0x8a, 0x8f, 0xa3)
-const PANEL := Color8(0x17, 0x19, 0x22)
-const PANEL2 := Color8(0x1f, 0x22, 0x30)
+## Estilo: todo sale de ui_theme.gd (paleta, fuente, escalas, Theme).
+const UITheme := preload("res://scripts/ui_theme.gd")
+const FS_DISPLAY := UITheme.FS_DISPLAY
+const FS_VALUE := UITheme.FS_VALUE
+const FS_TITLE := UITheme.FS_TITLE
+const FS_ITEM := UITheme.FS_ITEM
+const FS_BODY := UITheme.FS_BODY
+const FS_LABEL := UITheme.FS_LABEL
+const FS_SMALL := UITheme.FS_SMALL
+const FS_CAPTION := UITheme.FS_CAPTION
+const ICON_SM := UITheme.ICON_SM
+const ICON_MD := UITheme.ICON_MD
+const GAP_SM := UITheme.GAP_SM
+const GAP_MD := UITheme.GAP_MD
+const GAP_LG := UITheme.GAP_LG
+const TEXT := UITheme.TEXT
+const TEXT_HINT := UITheme.TEXT_HINT
+const ACCENT := UITheme.WATTS
+const ACCENT2 := UITheme.REP
+const GOOD := UITheme.GOOD
+const BAD := UITheme.BAD
+const MUTED := UITheme.TEXT_MUTED
+const PANEL := UITheme.PANEL
+const PANEL2 := UITheme.PANEL2
 
 var box_type := "sellada"
 var material := "carton"
@@ -79,6 +96,7 @@ func fmt(n: float) -> String:
 
 
 func _ready() -> void:
+	root.theme = UITheme.build()
 	_build_hud()
 	_build_hint_and_look_layer()
 	_build_joystick()
@@ -148,7 +166,7 @@ func _build_hud() -> void:
 	var row1 := HBoxContainer.new()
 	col.add_child(row1)
 	watts_label = Label.new()
-	watts_label.add_theme_font_size_override("font_size", 24)
+	watts_label.add_theme_font_size_override("font_size", FS_DISPLAY)
 	watts_label.add_theme_color_override("font_color", ACCENT)
 	var bolt_icon := TextureRect.new()
 	bolt_icon.texture = Icons.get_tex("bolt", self)
@@ -171,23 +189,23 @@ func _build_hud() -> void:
 	row1.add_child(rep_label)
 	var menu_btn := Button.new()
 	menu_btn.text = "Menú"
-	menu_btn.add_theme_font_size_override("font_size", 11)
+	menu_btn.add_theme_font_size_override("font_size", FS_SMALL)
 	menu_btn.pressed.connect(func(): open_sheet("menu"))
 	row1.add_child(menu_btn)
 
 	wps_label = Label.new()
 	wps_label.add_theme_color_override("font_color", MUTED)
-	wps_label.add_theme_font_size_override("font_size", 13)
+	wps_label.add_theme_font_size_override("font_size", FS_BODY)
 	col.add_child(wps_label)
 
 	phase_label = Label.new()
 	phase_label.add_theme_color_override("font_color", MUTED)
-	phase_label.add_theme_font_size_override("font_size", 11)
+	phase_label.add_theme_font_size_override("font_size", FS_SMALL)
 	col.add_child(phase_label)
 
 	guide_label = Label.new()
 	guide_label.add_theme_color_override("font_color", ACCENT2)
-	guide_label.add_theme_font_size_override("font_size", 12)
+	guide_label.add_theme_font_size_override("font_size", FS_LABEL)
 	col.add_child(guide_label)
 
 	var piece_row := HBoxContainer.new()
@@ -204,7 +222,7 @@ func _build_hud() -> void:
 		hb.add_child(ic)
 		var l := Label.new()
 		l.add_theme_color_override("font_color", MUTED)
-		l.add_theme_font_size_override("font_size", 11)
+		l.add_theme_font_size_override("font_size", FS_SMALL)
 		hb.add_child(l)
 		piece_row.add_child(hb)
 		piece_row_labels[entry[0]] = l
@@ -238,7 +256,7 @@ func _build_hint_and_look_layer() -> void:
 	hint_label = Label.new()
 	hint_label.text = "Joystick para andar · desliza a la derecha para mirar · toca la dinamo para generar W, la estantería para mejoras y la mesa de diseño para fabricar altavoces"
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint_label.add_theme_font_size_override("font_size", 12)
+	hint_label.add_theme_font_size_override("font_size", FS_LABEL)
 	hint_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	hint_label.position.y = -70
 	hint_label.custom_minimum_size = Vector2(get_viewport().size.x, 0)
@@ -253,7 +271,7 @@ func _build_hint_and_look_layer() -> void:
 	root.add_child(crosshair)
 
 	prompt_label = Label.new()
-	prompt_label.add_theme_font_size_override("font_size", 13)
+	prompt_label.add_theme_font_size_override("font_size", FS_BODY)
 	prompt_label.add_theme_color_override("font_color", Color.WHITE)
 	prompt_label.set_anchors_preset(Control.PRESET_CENTER)
 	prompt_label.position.y = 24
@@ -263,7 +281,7 @@ func _build_hint_and_look_layer() -> void:
 
 	sprint_hint = Label.new()
 	sprint_hint.text = "doble toque en el joystick: correr"
-	sprint_hint.add_theme_font_size_override("font_size", 10)
+	sprint_hint.add_theme_font_size_override("font_size", FS_CAPTION)
 	sprint_hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
 	sprint_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	sprint_hint.position = Vector2(22, -170)
@@ -272,7 +290,7 @@ func _build_hint_and_look_layer() -> void:
 
 	var debug_hint := Label.new()
 	debug_hint.text = "F3: cajas de colisión (debug)"
-	debug_hint.add_theme_font_size_override("font_size", 9)
+	debug_hint.add_theme_font_size_override("font_size", FS_CAPTION)
 	debug_hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.35))
 	debug_hint.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	debug_hint.position = Vector2(12, 140)
@@ -282,7 +300,7 @@ func _build_hint_and_look_layer() -> void:
 	var look_hint := Label.new()
 	look_hint.text = "deslizar aquí\npara mirar"
 	look_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	look_hint.add_theme_font_size_override("font_size", 10)
+	look_hint.add_theme_font_size_override("font_size", FS_CAPTION)
 	look_hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.65))
 	look_hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	look_hint.position = Vector2(-88, -120)
@@ -344,7 +362,7 @@ func _on_sprint_toggled(sprinting: bool) -> void:
 
 func _build_toast() -> void:
 	toast_label = Label.new()
-	toast_label.add_theme_font_size_override("font_size", 13)
+	toast_label.add_theme_font_size_override("font_size", FS_BODY)
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	toast_label.position.y = 14
@@ -398,15 +416,6 @@ func _build_overlay_once() -> void:
 func _sheet_panel(title: String) -> Panel:
 	_build_overlay_once()
 	var panel := Panel.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = PANEL
-	sb.corner_radius_top_left = 18
-	sb.corner_radius_top_right = 18
-	sb.content_margin_left = 16
-	sb.content_margin_right = 16
-	sb.content_margin_top = 14
-	sb.content_margin_bottom = 20
-	panel.add_theme_stylebox_override("panel", sb)
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.anchor_top = 0.16
 	panel.offset_top = 0
@@ -416,6 +425,11 @@ func _sheet_panel(title: String) -> Panel:
 
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# el margen del estilo "panel" no desplaza a los hijos: se aplica aquí
+	scroll.offset_left = UITheme.GAP_LG + 4
+	scroll.offset_right = -(UITheme.GAP_LG + 4)
+	scroll.offset_top = UITheme.GAP_MD + 6
+	scroll.offset_bottom = -(UITheme.GAP_MD + 6)
 	panel.add_child(scroll)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
@@ -426,15 +440,15 @@ func _sheet_panel(title: String) -> Panel:
 	vb.add_child(header)
 	var title_label := Label.new()
 	title_label.text = title
-	title_label.add_theme_font_size_override("font_size", 16)
+	title_label.add_theme_font_size_override("font_size", FS_TITLE)
 	header.add_child(title_label)
 	var hspacer := Control.new()
 	hspacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(hspacer)
 	var close_btn := Button.new()
-	close_btn.icon = Icons.get_tex("close", self)
-	close_btn.expand_icon = true
-	close_btn.custom_minimum_size = Vector2(32, 32)
+	close_btn.text = "×"
+	close_btn.add_theme_font_size_override("font_size", FS_TITLE)
+	close_btn.custom_minimum_size = Vector2(36, 32)
 	close_btn.pressed.connect(close_sheets)
 	header.add_child(close_btn)
 
@@ -519,7 +533,7 @@ func _build_sheet_menu() -> void:
 	vb.add_child(ach_title)
 	for a in GameState.ACHIEVEMENTS_DEF:
 		var l := Label.new()
-		l.add_theme_font_size_override("font_size", 12)
+		l.add_theme_font_size_override("font_size", FS_LABEL)
 		vb.add_child(l)
 		_ach_labels[a["id"]] = l
 
@@ -596,12 +610,12 @@ func _render_pieces() -> void:
 		head.add_child(head_icon)
 		var icon_label := Label.new()
 		icon_label.text = def["name"]
-		icon_label.add_theme_font_size_override("font_size", 12)
+		icon_label.add_theme_font_size_override("font_size", FS_LABEL)
 		head.add_child(icon_label)
 		inner.add_child(head)
 		var cnt_label := Label.new()
 		cnt_label.text = "%d / %d" % [cur, def["cap"]]
-		cnt_label.add_theme_font_size_override("font_size", 15)
+		cnt_label.add_theme_font_size_override("font_size", FS_ITEM)
 		inner.add_child(cnt_label)
 		var btn := Button.new()
 		btn.text = "Completo" if full else ("Forjar +%d · %s W" % [GameState.PIECE_CRAFT_BATCH, fmt(cost)])
@@ -643,16 +657,16 @@ func _render_upgrades() -> void:
 		row.add_child(info)
 		var title_l := Label.new()
 		title_l.text = u["name"] + (" (bloqueado)" if locked else "")
-		title_l.add_theme_font_size_override("font_size", 14)
+		title_l.add_theme_font_size_override("font_size", FS_ITEM)
 		info.add_child(title_l)
 		var desc_l := Label.new()
 		desc_l.text = u["desc"]
-		desc_l.add_theme_font_size_override("font_size", 11)
+		desc_l.add_theme_font_size_override("font_size", FS_SMALL)
 		desc_l.add_theme_color_override("font_color", MUTED)
 		info.add_child(desc_l)
 		var level_l := Label.new()
 		level_l.text = "Nivel %d" % int(u["level"])
-		level_l.add_theme_font_size_override("font_size", 11)
+		level_l.add_theme_font_size_override("font_size", FS_SMALL)
 		level_l.add_theme_color_override("font_color", ACCENT2)
 		info.add_child(level_l)
 		var buy_btn := Button.new()
@@ -764,7 +778,7 @@ func _build_sheet_editor() -> void:
 	stepper.add_child(minus_btn)
 	driver_count_label = Label.new()
 	driver_count_label.text = "1"
-	driver_count_label.add_theme_font_size_override("font_size", 18)
+	driver_count_label.add_theme_font_size_override("font_size", FS_VALUE)
 	stepper.add_child(driver_count_label)
 	var plus_btn := Button.new()
 	plus_btn.text = "+"
@@ -778,7 +792,7 @@ func _build_sheet_editor() -> void:
 	)
 	stepper.add_child(plus_btn)
 	driver_cap_label = Label.new()
-	driver_cap_label.add_theme_font_size_override("font_size", 11)
+	driver_cap_label.add_theme_font_size_override("font_size", FS_SMALL)
 	driver_cap_label.add_theme_color_override("font_color", MUTED)
 	vb.add_child(driver_cap_label)
 
@@ -817,13 +831,13 @@ func _build_sheet_editor() -> void:
 	var hint_l := Label.new()
 	hint_l.text = "El volumen de la caja limita cuántos drivers caben. Cada modelo consume piezas del banco de soldar."
 	hint_l.autowrap_mode = TextServer.AUTOWRAP_WORD
-	hint_l.add_theme_font_size_override("font_size", 11)
+	hint_l.add_theme_font_size_override("font_size", FS_SMALL)
 	hint_l.add_theme_color_override("font_color", MUTED)
 	vb.add_child(hint_l)
 
 	var models_title := Label.new()
 	models_title.text = "Modelos fabricados"
-	models_title.add_theme_font_size_override("font_size", 13)
+	models_title.add_theme_font_size_override("font_size", FS_BODY)
 	vb.add_child(models_title)
 	models_list_box = VBoxContainer.new()
 	vb.add_child(models_list_box)
@@ -835,11 +849,11 @@ func _field_label(text: String, _id: String) -> HBoxContainer:
 	l.text = text
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.add_theme_color_override("font_color", MUTED)
-	l.add_theme_font_size_override("font_size", 12)
+	l.add_theme_font_size_override("font_size", FS_LABEL)
 	row.add_child(l)
 	var v := Label.new()
 	v.name = "Value"
-	v.add_theme_font_size_override("font_size", 12)
+	v.add_theme_font_size_override("font_size", FS_LABEL)
 	row.add_child(v)
 	return row
 
@@ -848,7 +862,7 @@ func _section_label(text: String) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_color_override("font_color", MUTED)
-	l.add_theme_font_size_override("font_size", 12)
+	l.add_theme_font_size_override("font_size", FS_LABEL)
 	return l
 
 
@@ -944,12 +958,12 @@ func _recompute_stats() -> void:
 		var l := Label.new()
 		l.text = piece_names[k]
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.add_theme_font_size_override("font_size", 11)
+		l.add_theme_font_size_override("font_size", FS_SMALL)
 		l.add_theme_color_override("font_color", BAD if short else MUTED)
 		row.add_child(l)
 		var v := Label.new()
 		v.text = "%d / %d" % [have, int(need)]
-		v.add_theme_font_size_override("font_size", 11)
+		v.add_theme_font_size_override("font_size", FS_SMALL)
 		v.add_theme_color_override("font_color", BAD if short else Color.WHITE)
 		row.add_child(v)
 		req_box.add_child(row)
@@ -975,7 +989,7 @@ func _render_models_list() -> void:
 	if GameState.models.is_empty():
 		var l := Label.new()
 		l.text = "Aún no has fabricado ningún modelo."
-		l.add_theme_font_size_override("font_size", 11)
+		l.add_theme_font_size_override("font_size", FS_SMALL)
 		l.add_theme_color_override("font_color", MUTED)
 		models_list_box.add_child(l)
 		return
@@ -986,10 +1000,10 @@ func _render_models_list() -> void:
 		var name_l := Label.new()
 		name_l.text = m["name"]
 		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_l.add_theme_font_size_override("font_size", 12)
+		name_l.add_theme_font_size_override("font_size", FS_LABEL)
 		row.add_child(name_l)
 		var wps_l := Label.new()
 		wps_l.text = "+%s W/s" % str(m["wps"])
-		wps_l.add_theme_font_size_override("font_size", 12)
+		wps_l.add_theme_font_size_override("font_size", FS_LABEL)
 		row.add_child(wps_l)
 		models_list_box.add_child(row)
