@@ -199,7 +199,11 @@ func _build_hud() -> void:
 	row1.add_child(rep_label)
 	var menu_btn := Button.new()
 	menu_btn.text = "Menú"
-	menu_btn.add_theme_font_size_override("font_size", FS_SMALL)
+	menu_btn.add_theme_font_override("font", load(UITheme.FONT_DISPLAY_PATH))
+	menu_btn.add_theme_font_size_override("font_size", FS_ITEM)
+	menu_btn.custom_minimum_size = Vector2(76, 30)
+	menu_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	menu_btn.pressed.connect(func(): open_sheet("menu"))
 	row1.add_child(menu_btn)
 
