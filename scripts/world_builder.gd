@@ -130,6 +130,22 @@ func _torus(r: float, tube: float, mat: Material, segs: int = 16, parent: Node3D
 ## vara/brazo recto entre dos puntos — evita cabezas de lámpara u otras
 ## piezas "flotando" desconectadas de su base por falta de una pieza
 ## que las una visualmente
+const POWER_STRIP_POS := Vector3(-2.2, 0.02, -4.45)
+const POWER_STRIP_IN := Vector3(-2.0, 0.05, -4.42)
+
+
+func _run_cable(points: Array, mat: Material) -> void:
+	for i in range(points.size() - 1):
+		_rod_between(points[i], points[i + 1], 0.008, mat)
+
+
+func _build_power_run(start: Vector3, points: Array, mat: Material) -> void:
+	var chain: Array = [start]
+	chain.append_array(points)
+	chain.append(POWER_STRIP_IN)
+	_run_cable(chain, mat)
+
+
 func _rod_between(a: Vector3, b: Vector3, radius: float, mat: Material, parent: Node3D = self) -> MeshInstance3D:
 	var diff := b - a
 	var rod := _cyl(radius, radius, diff.length(), mat, 8, parent)
@@ -374,7 +390,7 @@ func _build_yard() -> void:
 		# en vez de verse de perfil como una rueda real
 		wheel.rotation.x = PI / 2.0
 		wheel.position = Vector3(wp[0], 0.18, wp[1])
-	van.position = Vector3(-1.8, 0.0, yard_z0 + 2.2)
+	van.position = Vector3(-1.5, 0.0, yard_z0 + 2.2)
 	van.rotation.y = 0.1
 
 	# farola — el brazo faltaba por completo: la bombilla quedaba a
@@ -386,7 +402,7 @@ func _build_yard() -> void:
 
 	# contenedor + bidones
 	var bin_out := _box(0.7, 0.7, 0.6, _mat(Color8(0x2b, 0x6b, 0xcc), 0.6))
-	bin_out.position = Vector3(2.0, 0.35, yard_z0 + 0.9)
+	bin_out.position = Vector3(2.0, 0.35, yard_z0 + 1.2)
 	for bo in range(2):
 		var color: Color = [Color8(0xcc, 0x2b, 0x2b), Color8(0x4a, 0xde, 0x80)][bo]
 		var drum := _cyl(0.22, 0.22, 0.6, _mat(color, 0.6), 16)
@@ -534,9 +550,6 @@ func _build_bench_station() -> void:
 		var bolt := _cyl(0.016, 0.016, 0.012, MAT_METAL, 8)
 		bolt.position = Vector3(p[0], 0.895, bench_z + p[1])
 
-	var rug := _cyl(1.1, 1.1, 0.01, _mat(Color8(0x5c, 0x3a, 0x21), 0.9), 24)
-	rug.position = Vector3(0.0, 0.005, bench_z + 0.4)
-
 	# DINAMO interactiva
 	var dynamo_mount := _box(0.2, 0.06, 0.2, MAT_METAL_DARK)
 	dynamo_mount.position = Vector3(-0.45, 0.93, bench_z)
@@ -600,6 +613,13 @@ func _build_bench_station() -> void:
 	# el multímetro, que a su vez lee la dinamo)
 	_rod_between(Vector3(0.85, bench_top + 0.02, bench_z - 0.15), Vector3(0.48, 0.925, bench_z - 0.02), 0.009, cable_mat)
 	_rod_between(Vector3(0.48, 0.925, bench_z - 0.02), Vector3(0.3, 0.92, bench_z), 0.009, cable_mat)
+	_build_power_run(Vector3(0.85, bench_top + 0.02, bench_z - 0.15), [Vector3(0.95, 0.9, bench_z - 0.42), Vector3(0.95, 0.01, bench_z - 0.55), Vector3(-1.4, 0.01, bench_z - 0.75)], cable_mat)
+
+	var wall_socket := _box(0.12, 0.12, 0.02, _mat(Color8(0xf2, 0xf0, 0xe8)))
+	wall_socket.position = Vector3(-2.2, 0.35, -WorldData.ROOM.d / 2.0 + 0.01)
+	var power_strip := _box(0.4, 0.04, 0.1, _mat(Color8(0x22, 0x28, 0x31)))
+	power_strip.position = POWER_STRIP_POS
+	_rod_between(Vector3(-2.2, 0.35, -WorldData.ROOM.d / 2.0 + 0.05), Vector3(-2.2, 0.05, -4.5), 0.008, cable_mat)
 
 	# lámpara de brazo — una vara recta conecta base y cabeza para que
 	# no quede flotando desconectada
@@ -623,7 +643,7 @@ func _build_bench_station() -> void:
 	# cable de la lámpara, cayendo de la base hasta el suelo — por lo
 	# demás quedaba flotando sobre la mesa sin ninguna fuente de
 	# corriente visible, igual que le pasaba al monitor
-	_rod_between(lamp_base_pos + Vector3(0.03, -0.01, 0.0), Vector3(-0.95, 0.0, bench_z + 0.42), 0.008, cable_mat)
+	_build_power_run(lamp_base_pos, [Vector3(-1.15, 0.91, bench_z + 0.0), Vector3(-1.25, 0.01, bench_z + 0.0), Vector3(-1.25, 0.01, -3.6)], cable_mat)
 
 	# taburete
 	var stool_seat := _cyl(0.22, 0.22, 0.05, MAT_RUBBER, 16)
@@ -639,12 +659,13 @@ func _build_bench_station() -> void:
 		scrap.position = Vector3(1.28 + randf() * 0.08, 0.33 + bi * 0.02, bench_z + 0.82 + randf() * 0.08)
 		scrap.rotation.y = randf() * TAU
 
-	# cables enredados bajo el banco (toros apilados, look "madeja de cables")
-	for ci in range(6):
-		var cable_color: Color = [Color8(0xd0, 0x39, 0x3a), Color8(0x22, 0x28, 0x31), Color8(0xf2, 0xc2, 0x00)][ci % 3]
-		var cable := _torus(0.07 + randf() * 0.04, 0.012, _mat(cable_color), 10)
-		cable.position = Vector3(-0.2 + randf() * 0.5, 0.05 + randf() * 0.04, bench_z + 0.25 + randf() * 0.3)
-		cable.rotation = Vector3(randf() * PI, randf() * PI, 0.0)
+	# cables de prueba que se han caído del banco: cordones planos en el
+	# suelo, no aros (un toro en el suelo se leía como un anillo)
+	for ci in range(3):
+		var cable_color: Color = [Color8(0xd0, 0x39, 0x3a), Color8(0x22, 0x28, 0x31), Color8(0xf2, 0xc2, 0x00)][ci]
+		var cable_a := Vector3(-0.2 + randf() * 0.5, 0.01, bench_z + 0.25 + randf() * 0.3)
+		var cable_b := cable_a + Vector3(randf() * 0.4 - 0.2, 0.0, randf() * 0.3 - 0.1)
+		_rod_between(cable_a, cable_b, 0.012, _mat(cable_color))
 
 	# extintor
 	var ext := _cyl(0.07, 0.09, 0.32, _mat(Color8(0xcc, 0x2b, 0x2b)), 12)
@@ -815,8 +836,8 @@ func _build_table_station() -> void:
 	ruler.rotation.y = 0.3
 	ruler.position = Vector3(table_x + 0.1, 0.885, 0.5)
 
-	var lamp_base_pos := Vector3(table_x + 0.35, 0.87, -0.8)
-	var lamp_head_pos := Vector3(table_x + 0.55, 1.3, -0.65)
+	var lamp_base_pos := Vector3(table_x - 0.05, 0.87, -0.8)
+	var lamp_head_pos := Vector3(table_x + 0.15, 1.3, -0.65)
 	var lamp_base := _cyl(0.08, 0.08, 0.03, MAT_METAL_DARK, 16)
 	lamp_base.position = lamp_base_pos
 	_rod_between(lamp_base_pos + Vector3(0.0, 0.02, 0.0), lamp_head_pos, 0.022, MAT_METAL_DARK)
@@ -826,6 +847,9 @@ func _build_table_station() -> void:
 	lamp_head.rotation.z = 0.45
 	lamp_head.position = lamp_head_pos
 	_bulb_light(lamp_head_pos + Vector3(0.024, -0.05, 0.0), Color8(0xbf, 0xe9, 0xff), 0.35, 4.0)
+	var table_socket := _box(0.02, 0.12, 0.12, _mat(Color8(0xf2, 0xf0, 0xe8)))
+	table_socket.position = Vector3(WorldData.ROOM.w / 2.0 - 0.01, 0.35, -0.8)
+	_run_cable([lamp_base_pos, Vector3(4.0, 0.86, -0.8), Vector3(4.0, 0.4, -0.8), Vector3(WorldData.ROOM.w / 2.0 - 0.05, 0.35, -0.8)], _mat(Color8(0x22, 0x28, 0x31), 0.8))
 
 	var display_shelf := _box(1.0, 0.04, 0.3, MAT_METAL_DARK)
 	display_shelf.position = Vector3(table_x + 0.3, 1.0, 0.0)

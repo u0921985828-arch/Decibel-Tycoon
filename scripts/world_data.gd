@@ -38,6 +38,13 @@ static func waypoints() -> Dictionary:
 const BENCH_FOOT := {"x0": -1.05, "x1": 1.05, "z0": BENCH_Z - 0.425, "z1": BENCH_Z + 0.425}
 const SHELF_FOOT := {"x0": SHELF_X - 0.31, "x1": SHELF_X + 0.31, "z0": -1.05, "z1": 1.05}
 const TABLE_FOOT := {"x0": TABLE_X - 0.775, "x1": TABLE_X + 0.175, "z0": -0.95, "z1": 0.95}
+const STOOL_FOOT := {"x0": 0.38, "x1": 0.82, "z0": BENCH_Z + 0.78, "z1": BENCH_Z + 1.22}
+const BIN_FOOT := {"x0": 1.12, "x1": 1.48, "z0": BENCH_Z + 0.62, "z1": BENCH_Z + 0.98}
+const YARD_POST_FOOT := {"x0": 2.34, "x1": 2.46, "z0": YARD_Z0 + 1.54, "z1": YARD_Z0 + 1.66}
+const YARD_BIN_FOOT := {"x0": 1.65, "x1": 2.35, "z0": YARD_Z0 + 0.9, "z1": YARD_Z0 + 1.5}
+const YARD_DRUM_A_FOOT := {"x0": 2.08, "x1": 2.52, "z0": YARD_Z0 + 2.78, "z1": YARD_Z0 + 3.22}
+const YARD_DRUM_B_FOOT := {"x0": 1.98, "x1": 2.42, "z0": YARD_Z0 + 3.28, "z1": YARD_Z0 + 3.72}
+const YARD_VAN_FOOT := {"x0": -2.35, "x1": -0.22, "z0": YARD_Z0 + 1.75, "z1": YARD_Z0 + 2.65}
 
 ## empuja "pos" fuera del rectángulo [x0,x1]x[z0,z1] (inflado por
 ## "margin", el radio aproximado del jugador) hacia el borde más
@@ -82,9 +89,14 @@ static func clamp_player(pos: Vector3) -> Vector3:
 		out = _push_out_rect(out, BENCH_FOOT, PLAYER_MARGIN)
 		out = _push_out_rect(out, SHELF_FOOT, PLAYER_MARGIN)
 		out = _push_out_rect(out, TABLE_FOOT, PLAYER_MARGIN)
+		out = _push_out_rect(out, STOOL_FOOT, PLAYER_MARGIN)
+		out = _push_out_rect(out, BIN_FOOT, PLAYER_MARGIN)
 	elif out.z < ROOM.d / 2.0 + 0.5:
 		out.x = clampf(out.x, -DOOR_HALF + 0.1, DOOR_HALF - 0.1)
 	else:
 		out.x = clampf(out.x, yard_x0, yard_x1)
 		out.z = min(out.z, yard_z1)
+		for foot in [YARD_POST_FOOT, YARD_BIN_FOOT, YARD_DRUM_A_FOOT, YARD_DRUM_B_FOOT, YARD_VAN_FOOT]:
+			out = _push_out_rect(out, foot, PLAYER_MARGIN)
+		out.x = clampf(out.x, yard_x0, yard_x1)
 	return out
