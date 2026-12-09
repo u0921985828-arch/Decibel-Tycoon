@@ -10,6 +10,7 @@ extends Node
 signal state_changed
 signal model_built(model: Dictionary)
 signal piece_crafted(id: String)
+signal achievement_unlocked(id: String)
 signal upgrade_bought(idx: int)
 signal reform_bought(id: String)
 signal offline_progress(seconds: float)
@@ -67,6 +68,19 @@ const REFORMS_DEF := [
 ## Cada reforma cuesta más según avanza la fase: el taller crece y las obras también.
 const REFORM_PHASE_SCALE := 2.0
 
+## Logros: se comprueban con el estado actual; cada uno se desbloquea una vez.
+const ACHIEVEMENTS_DEF := [
+	{"id": "primer_toque", "name": "Primera chispa", "desc": "Toca la dinamo por primera vez"},
+	{"id": "mil_w", "name": "Mil vatios", "desc": "Acumula 1 000 W en total"},
+	{"id": "primera_mejora", "name": "Herramienta nueva", "desc": "Compra una mejora"},
+	{"id": "fase_1", "name": "De bolsillo a FM", "desc": "Llega a la fase 1"},
+	{"id": "fase_3", "name": "Monitor de estudio", "desc": "Llega a la fase 3"},
+	{"id": "primer_altavoz", "name": "Primer altavoz", "desc": "Fabrica tu primer altavoz"},
+	{"id": "diez_altavoces", "name": "Pedido grande", "desc": "Fabrica 10 altavoces"},
+	{"id": "reforma_total", "name": "Taller como nuevo", "desc": "Completa las 4 reformas"},
+]
+var achievements: Dictionary = {}
+
 const PIECE_CRAFT_BATCH := 4
 
 const SAVE_PATH := "user://decibel_tycoon_save.json"
@@ -95,6 +109,8 @@ var _last_save_unix: int = 0
 func _ready() -> void:
 	_fresh_state()
 	load_game()
+	check_achievements(true)
+	state_changed.connect(func(): check_achievements())
 
 
 func _fresh_state() -> void:
@@ -112,6 +128,43 @@ func _fresh_state() -> void:
 	models = []
 	reforms_done = {}
 	guide_step = 0
+	achievements = {}
+
+
+func _achievement_met(id: String) -> bool:
+	match id:
+		"primer_toque": return total_earned > 0.0
+		"mil_w": return total_earned >= 1000.0
+		"primera_mejora":
+			for u in upgrades:
+				if u["level"] > 0:
+					return true
+			return false
+		"fase_1": return phase_index() >= 1
+		"fase_3": return phase_index() >= 3
+		"primer_altavoz": return models.size() >= 1
+		"diez_altavoces": return models.size() >= 10
+		"reforma_total": return reforms_done.size() >= REFORMS_DEF.size()
+	return false
+
+
+## Desbloquea los logros cumplidos. Con "silent" (carga de partida) los marca
+## sin avisar, para no soltar una cascada de avisos al abrir un guardado antiguo.
+func check_achievements(silent: bool = false) -> void:
+	for a in ACHIEVEMENTS_DEF:
+		if achievements.get(a["id"], false):
+			continue
+		if _achievement_met(a["id"]):
+			achievements[a["id"]] = true
+			if not silent:
+				achievement_unlocked.emit(a["id"])
+
+
+func achievement_name(id: String) -> String:
+	for a in ACHIEVEMENTS_DEF:
+		if a["id"] == id:
+			return a["name"]
+	return id
 
 
 func guide_advance(from_step: int) -> void:
@@ -386,6 +439,7 @@ func serialize() -> Dictionary:
 		"watts": watts, "rep": rep, "clickValue": click_value, "totalEarned": total_earned,
 		"upgrades": up_out, "pieces": pieces, "models": models, "reforms": reforms_done,
 		"guide": guide_step,
+		"achievements": achievements,
 		"lastSave": Time.get_unix_time_from_system(),
 	}
 
@@ -409,6 +463,7 @@ func deserialize(data: Dictionary) -> int:
 			pieces[k] = float(p[k])
 	models = data.get("models", [])
 	reforms_done = data.get("reforms", {})
+	achievements = data.get("achievements", {})
 	# partidas anteriores a la guía: si ya hay progreso, la guía ya no hace falta
 	if data.has("guide"):
 		guide_step = int(data["guide"])

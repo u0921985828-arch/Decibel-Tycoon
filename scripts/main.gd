@@ -23,6 +23,7 @@ func _ready() -> void:
 	GameState.model_built.connect(func(_m): sfx.play("build"))
 	GameState.piece_crafted.connect(func(_id): sfx.play("craft"))
 	GameState.upgrade_bought.connect(func(_i): GameState.guide_advance(1))
+	GameState.achievement_unlocked.connect(func(id): ui.toast("Logro: " + GameState.achievement_name(id)))
 	GameState.model_built.connect(func(_m): GameState.guide_advance(2))
 
 
