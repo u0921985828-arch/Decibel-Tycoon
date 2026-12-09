@@ -60,6 +60,8 @@ var sheet_menu: Control
 var _reset_armed: bool = false
 var _reset_btn: Button
 var _ach_labels: Dictionary = {}
+var _ach_desc: Dictionary = {}
+var _part_vals: Array[Label] = []
 var overlay_bg: ColorRect
 var piece_grid_box: HBoxContainer
 var upgrade_list_box: VBoxContainer
@@ -588,7 +590,7 @@ var _menu_pages: Array[Control] = []
 
 
 func _build_sheet_menu() -> void:
-	sheet_menu = _sheet_panel("Menú", 300.0)
+	sheet_menu = _sheet_panel("Menú", 275.0)
 	var vb: VBoxContainer = sheet_menu.get_meta("content")
 
 	# fila de pestañas: la activa lleva fondo gris claro (UITheme.tab_style)
@@ -612,21 +614,68 @@ func _build_sheet_menu() -> void:
 	_menu_pages.append(ajustes)
 	_add_slider_row(ajustes, "Sensibilidad de mirada", 0.4, 2.0, 0.05, GameState.settings["sens"], "sens")
 	_add_slider_row(ajustes, "Volumen de efectos", 0.0, 1.0, 0.05, GameState.settings["volume"], "volume")
+	ajustes.add_child(_section_title("Controles"))
+	var keys := GridContainer.new()
+	keys.columns = 2
+	keys.add_theme_constant_override("h_separation", GAP_LG)
+	keys.add_theme_constant_override("v_separation", GAP_SM)
+	ajustes.add_child(keys)
+	_add_key_row(keys, ["W", "A", "S", "D"], "Moverse")
+	_add_key_row(keys, ["Mayús"], "Correr")
+	_add_key_row(keys, ["Deslizar"], "Mirar alrededor")
+	_add_key_row(keys, ["F3"], "Ver cajas de colisión")
 
-	var logros := VBoxContainer.new()
-	logros.add_theme_constant_override("separation", GAP_SM)
+	var logros := GridContainer.new()
+	logros.columns = 2
+	logros.add_theme_constant_override("h_separation", GAP_LG)
+	logros.add_theme_constant_override("v_separation", GAP_MD)
 	vb.add_child(logros)
 	_menu_pages.append(logros)
 	for a in GameState.ACHIEVEMENTS_DEF:
-		var l := Label.new()
-		l.add_theme_font_size_override("font_size", FS_LABEL)
-		logros.add_child(l)
-		_ach_labels[a["id"]] = l
+		var cell := VBoxContainer.new()
+		cell.add_theme_constant_override("separation", 0)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		logros.add_child(cell)
+		var t := Label.new()
+		t.add_theme_font_size_override("font_size", FS_LABEL)
+		cell.add_child(t)
+		var d := Label.new()
+		d.add_theme_font_size_override("font_size", FS_SMALL)
+		d.add_theme_color_override("font_color", TEXT_HINT)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cell.add_child(d)
+		_ach_labels[a["id"]] = t
+		_ach_desc[a["id"]] = d
 
 	var partida := VBoxContainer.new()
 	partida.add_theme_constant_override("separation", GAP_MD)
 	vb.add_child(partida)
 	_menu_pages.append(partida)
+	var stats := GridContainer.new()
+	stats.columns = 4
+	stats.add_theme_constant_override("h_separation", GAP_SM)
+	partida.add_child(stats)
+	for cap in ["Total ganado", "Fase", "Reformas", "Logros"]:
+		var tile := PanelContainer.new()
+		tile.add_theme_stylebox_override("panel", UITheme.plate())
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stats.add_child(tile)
+		var tv := VBoxContainer.new()
+		tv.add_theme_constant_override("separation", 0)
+		tile.add_child(tv)
+		var v := Label.new()
+		v.theme_type_variation = UITheme.DISPLAY_VARIATION
+		v.add_theme_font_size_override("font_size", FS_DISPLAY)
+		tv.add_child(v)
+		var c := Label.new()
+		c.text = cap
+		c.add_theme_color_override("font_color", MUTED)
+		c.add_theme_font_size_override("font_size", FS_SMALL)
+		tv.add_child(c)
+		_part_vals.append(v)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	partida.add_child(spacer)
 	var warn := Label.new()
 	warn.text = "Borra el progreso y vuelve al taller vacío."
 	warn.add_theme_color_override("font_color", TEXT_HINT)
@@ -674,6 +723,44 @@ func _fmt_slider(key: String, v: float) -> String:
 	return "%d %%" % roundi(v * 100.0)
 
 
+func _section_title(text: String) -> Label:
+	var l := Label.new()
+	l.text = text.to_upper()
+	l.add_theme_color_override("font_color", MUTED)
+	l.add_theme_font_size_override("font_size", FS_CAPTION)
+	return l
+
+
+func _add_key_row(grid: GridContainer, keys: Array, desc: String) -> void:
+	var cell := HBoxContainer.new()
+	cell.add_theme_constant_override("separation", GAP_SM)
+	grid.add_child(cell)
+	for k in keys:
+		var pc := PanelContainer.new()
+		pc.add_theme_stylebox_override("panel", UITheme.keybind_style())
+		cell.add_child(pc)
+		var l := Label.new()
+		l.text = k
+		l.add_theme_font_size_override("font_size", FS_SMALL)
+		pc.add_child(l)
+	var d := Label.new()
+	d.text = desc
+	d.add_theme_color_override("font_color", TEXT_HINT)
+	d.add_theme_font_size_override("font_size", FS_LABEL)
+	cell.add_child(d)
+
+
+func _refresh_partida() -> void:
+	var done := 0
+	for a in GameState.ACHIEVEMENTS_DEF:
+		if GameState.achievements.get(a["id"], false):
+			done += 1
+	_part_vals[0].text = "%d W" % roundi(GameState.total_earned)
+	_part_vals[1].text = GameState.phase_name()
+	_part_vals[2].text = "%d/%d" % [GameState.reforms_done.size(), GameState.REFORMS_DEF.size()]
+	_part_vals[3].text = "%d/%d" % [done, GameState.ACHIEVEMENTS_DEF.size()]
+
+
 func _show_menu_tab(idx: int) -> void:
 	for i in _menu_pages.size():
 		_menu_pages[i].visible = i == idx
@@ -688,10 +775,12 @@ func _show_menu_tab(idx: int) -> void:
 
 func _refresh_achievements() -> void:
 	for a in GameState.ACHIEVEMENTS_DEF:
-		var l: Label = _ach_labels[a["id"]]
+		var t: Label = _ach_labels[a["id"]]
 		var done: bool = GameState.achievements.get(a["id"], false)
-		l.text = ("✔ " if done else "○ ") + a["name"] + " · " + a["desc"]
-		l.add_theme_color_override("font_color", ACCENT if done else MUTED)
+		t.text = ("✔ " if done else "○ ") + a["name"]
+		t.add_theme_color_override("font_color", GOOD if done else MUTED)
+		(_ach_desc[a["id"]] as Label).text = a["desc"]
+	_refresh_partida()
 
 
 ## primer toque: pide confirmar; el segundo borra la partida y recarga la escena
