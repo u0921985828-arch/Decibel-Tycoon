@@ -48,11 +48,13 @@ static func _add_stage(vp: SubViewport) -> void:
 	cam.look_at(Vector3.ZERO)
 
 
-static func _mat(col: Color, metallic: float, rough: float) -> StandardMaterial3D:
+## Iconos monocromos: todo el modelo es blanco y el sombreado lo da la luz.
+## El color de cada pieza no se usa en la interfaz de juego.
+static func _mat(_col: Color, _metallic: float, _rough: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.metallic = metallic
-	m.roughness = rough
+	m.albedo_color = Color.WHITE
+	m.metallic = 0.0
+	m.roughness = 0.8
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 

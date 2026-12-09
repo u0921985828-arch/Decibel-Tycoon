@@ -94,6 +94,13 @@ static func keybind_style() -> StyleBoxFlat:
 	return _box(Color8(0x4a, 0x4d, 0x58), 8, Color(0, 0, 0, 0), 8, 8)
 
 
+## Placa opaca tras el texto del HUD: legibilidad sobre la escena 3D sin
+## tapar el juego con un fondo de color.
+static func plate() -> StyleBoxFlat:
+	var sb := _box(Color(0.04, 0.045, 0.06, 0.72), 10, Color(0, 0, 0, 0), 12, 8)
+	return sb
+
+
 static func _box(color: Color, radius: int, border: Color = Color(0, 0, 0, 0), pad_h: int = 12, pad_v: int = 6) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = color

@@ -160,8 +160,11 @@ func _build_hud() -> void:
 	margin.add_theme_constant_override("margin_right", 14)
 	margin.add_theme_constant_override("margin_top", 28)
 	hud.add_child(margin)
+	var plate := PanelContainer.new()
+	plate.add_theme_stylebox_override("panel", UITheme.plate())
+	margin.add_child(plate)
 	var col := VBoxContainer.new()
-	margin.add_child(col)
+	plate.add_child(col)
 
 	var row1 := HBoxContainer.new()
 	col.add_child(row1)
@@ -261,6 +264,7 @@ func _build_hint_and_look_layer() -> void:
 	hint_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	hint_label.position.y = -70
 	hint_label.custom_minimum_size = Vector2(get_viewport().size.x, 0)
+	hint_label.add_theme_stylebox_override("normal", UITheme.plate())
 	root.add_child(hint_label)
 
 	crosshair = ColorRect.new()
@@ -274,6 +278,7 @@ func _build_hint_and_look_layer() -> void:
 	prompt_label = Label.new()
 	prompt_label.add_theme_font_size_override("font_size", FS_BODY)
 	prompt_label.add_theme_color_override("font_color", Color.WHITE)
+	prompt_label.add_theme_stylebox_override("normal", UITheme.plate())
 	prompt_label.set_anchors_preset(Control.PRESET_CENTER)
 	prompt_label.position.y = 24
 	prompt_label.visible = false
@@ -293,8 +298,8 @@ func _build_hint_and_look_layer() -> void:
 	debug_hint.text = "F3: cajas de colisión (debug)"
 	debug_hint.add_theme_font_size_override("font_size", FS_CAPTION)
 	debug_hint.add_theme_color_override("font_color", TEXT_HINT)
-	debug_hint.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	debug_hint.position = Vector2(12, 140)
+	debug_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	debug_hint.position = Vector2(12, -24)
 	debug_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(debug_hint)
 
