@@ -779,6 +779,9 @@ func _build_sheet_menu() -> void:
 	ajustes.add_theme_constant_override("separation", GAP_SM)
 	_menu_body.add_child(ajustes)
 	_menu_pages.append(ajustes)
+	# el bloque de deslizadores también lleva rótulo, como Controles: si no,
+	# la pestaña abría con dos filas sueltas bajo las pestañas
+	_add_section(ajustes, "Sensibilidad y sonido")
 	var form := _form_grid(ajustes)
 	_add_slider_row(form, "Sensibilidad de mirada", 0.4, 2.0, 0.05, GameState.settings["sens"], "sens")
 	_add_slider_row(form, "Volumen de efectos", 0.0, 1.0, 0.05, GameState.settings["volume"], "volume")
