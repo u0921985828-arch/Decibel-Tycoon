@@ -9,6 +9,7 @@ extends Node
 
 signal state_changed
 signal model_built(model: Dictionary)
+signal piece_crafted(id: String)
 signal upgrade_bought(idx: int)
 signal reform_bought(id: String)
 signal offline_progress(seconds: float)
@@ -232,6 +233,7 @@ func craft_piece(piece_id: String) -> bool:
 		return false
 	watts -= cost
 	pieces[piece_id] = min(def["cap"], pieces[piece_id] + PIECE_CRAFT_BATCH)
+	piece_crafted.emit(piece_id)
 	state_changed.emit()
 	return true
 

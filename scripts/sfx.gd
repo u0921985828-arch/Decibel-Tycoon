@@ -1,0 +1,68 @@
+extends Node
+## Efectos de sonido sintetizados en código: no hay ficheros de audio.
+## Cada sonido es una onda corta de 16 bits generada una vez al arrancar.
+## Si el dispositivo no tiene salida de audio, Godot cae al driver dummy y
+## los play() no hacen nada: el juego sigue funcionando igual.
+
+const RATE := 22050
+const POOL := 4
+
+var enabled: bool = true
+var _players: Array[AudioStreamPlayer] = []
+var _streams: Dictionary = {}
+var _next: int = 0
+
+
+func _ready() -> void:
+	for i in POOL:
+		var p := AudioStreamPlayer.new()
+		p.volume_db = -6.0
+		add_child(p)
+		_players.append(p)
+	_streams = {
+		"click": _tone(0.09, [[880.0, 440.0]], 0.5, 0.35, 0.0),
+		"crank": _tone(0.05, [[1400.0, 900.0]], 0.7, 0.25, 0.6),
+		"craft": _tone(0.07, [[620.0, 620.0]], 0.8, 0.2, 0.0),
+		"buy": _tone(0.22, [[660.0, 660.0], [990.0, 990.0]], 0.9, 0.3, 0.0),
+		"reform": _tone(0.32, [[120.0, 60.0]], 0.9, 0.5, 0.2),
+		"build": _tone(0.5, [[523.0, 523.0], [659.0, 659.0], [784.0, 784.0]], 0.6, 0.3, 0.0),
+		"error": _tone(0.14, [[220.0, 180.0]], 1.2, 0.25, 0.0),
+	}
+
+
+func play(sound_name: String) -> void:
+	if not enabled or not _streams.has(sound_name):
+		return
+	var p := _players[_next]
+	_next = (_next + 1) % POOL
+	p.stream = _streams[sound_name]
+	p.play()
+
+
+## Un tono con envolvente exponencial. `chord` es una lista de [f_ini, f_fin]
+## que suenan en secuencia, repartiendo la duración a partes iguales.
+## `noise` mezcla ruido blanco (0 = tono puro, 1 = solo ruido).
+func _tone(dur: float, chord: Array, decay: float, vol: float, noise: float) -> AudioStreamWAV:
+	var n := int(dur * RATE)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var seg := n / float(chord.size())
+	var phase := 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1234
+	for i in n:
+		var idx := mini(int(i / seg), chord.size() - 1)
+		var local := (i - idx * seg) / seg
+		var f: float = lerpf(chord[idx][0], chord[idx][1], local)
+		phase += TAU * f / RATE
+		var t := float(i) / n
+		var env := exp(-decay * t * 6.0) * minf(1.0, float(i) / 40.0)
+		var s := sin(phase) * (1.0 - noise) + rng.randf_range(-1.0, 1.0) * noise
+		var v := clampf(s * env * vol, -1.0, 1.0)
+		data.encode_s16(i * 2, int(v * 32767.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.stereo = false
+	w.data = data
+	return w

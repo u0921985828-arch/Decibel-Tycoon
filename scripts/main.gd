@@ -1,5 +1,6 @@
 extends Node3D
 const Interactable = preload("res://scripts/interactable.gd")
+const Sfx = preload("res://scripts/sfx.gd")
 ## Main — puerto del cierre del IIFE principal del prototipo web: conecta
 ## Player (mira/toques/movimiento), WorldBuilder (geometría + estaciones)
 ## y UI (HUD + sheets), y traduce "userData.type" en acciones de juego,
@@ -10,9 +11,17 @@ const Interactable = preload("res://scripts/interactable.gd")
 @onready var ui: CanvasLayer = $UI
 
 
+var sfx: Node
+
 func _ready() -> void:
 	player.look_target_changed.connect(_on_look_target_changed)
 	player.interacted.connect(_on_interacted)
+	sfx = Sfx.new()
+	add_child(sfx)
+	GameState.upgrade_bought.connect(func(_i): sfx.play("buy"))
+	GameState.reform_bought.connect(func(_id): sfx.play("reform"))
+	GameState.model_built.connect(func(_m): sfx.play("build"))
+	GameState.piece_crafted.connect(func(_id): sfx.play("craft"))
 
 
 func _on_look_target_changed(node: Node3D) -> void:
@@ -31,6 +40,7 @@ func _on_interacted(node: Node3D) -> void:
 			player.teleport_to(it.waypoint_key)
 			ui.hide_walk_hint()
 		"click_station":
+			sfx.play("crank")
 			GameState.gain_watts(GameState.click_gain())
 			ui.toast("+" + ui.fmt(GameState.click_gain()) + " W")
 			it.pulse()
@@ -48,4 +58,5 @@ func _on_interacted(node: Node3D) -> void:
 				ui.toast("Reformado: " + reform_name)
 				it.pulse()
 			else:
+				sfx.play("error")
 				ui.toast("Faltan W para: " + reform_name, true)
