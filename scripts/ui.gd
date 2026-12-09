@@ -586,6 +586,11 @@ const UPGRADES_PER_PAGE := 4
 const NOTICE_W := 300
 ## Ancho del botón de cerrar, también del hueco que lo equilibra a la izquierda.
 const CLOSE_BTN_W := 40
+## Alto de una tecla dibujada; una de una letra es además así de ancha.
+const KEYCAP_H := 30
+## Letra serigrafiada de la tecla: por debajo de la escala de texto, que es
+## para leer, no para etiquetar una tecla.
+const KEYCAP_FS := 13
 
 const SHEET_MAX_W := 760.0
 const SHEET_MAX_H := 480.0
@@ -934,11 +939,29 @@ func _add_key_row(grid: GridContainer, keys: Array, desc: String) -> void:
 	for k in keys:
 		var pc := PanelContainer.new()
 		pc.add_theme_stylebox_override("panel", UITheme.keybind_style())
+		# una tecla de una letra es cuadrada, como en un teclado de verdad;
+		# las de nombre largo crecen a lo ancho y conservan el alto
+		pc.custom_minimum_size = Vector2(KEYCAP_H if str(k).length() <= 2 else 0, KEYCAP_H)
+		pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		caps.add_child(pc)
+		var face := VBoxContainer.new()
+		face.add_theme_constant_override("separation", 0)
+		pc.add_child(face)
+		# luz en el filo de arriba: una línea de 1 px, no una franja; con
+		# el canto oscuro de abajo da el relieve de un keycap
+		var gloss := ColorRect.new()
+		gloss.color = Color(1, 1, 1, 0.22)
+		gloss.custom_minimum_size = Vector2(0, 1)
+		face.add_child(gloss)
 		var l := Label.new()
 		l.text = k
-		l.add_theme_font_size_override("font_size", FS_SMALL)
-		pc.add_child(l)
+		# la letra de una tecla es un rótulo serigrafiado, más pequeña que
+		# el texto que la acompaña
+		l.add_theme_font_size_override("font_size", KEYCAP_FS)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		face.add_child(l)
 	var d := Label.new()
 	d.text = desc
 	d.add_theme_color_override("font_color", TEXT_HINT)
@@ -1228,7 +1251,7 @@ func _build_sheet_editor() -> void:
 	vb.add_child(stepper)
 	var minus_btn := Button.new()
 	minus_btn.text = "−"
-	minus_btn.custom_minimum_size = Vector2(38, 38)
+	minus_btn.custom_minimum_size = Vector2(30, 30)
 	minus_btn.pressed.connect(func():
 		if driver_count > 1:
 			driver_count -= 1
@@ -1238,11 +1261,16 @@ func _build_sheet_editor() -> void:
 	stepper.add_child(minus_btn)
 	driver_count_label = Label.new()
 	driver_count_label.text = "1"
-	driver_count_label.add_theme_font_size_override("font_size", FS_VALUE)
+	# al tamaño del resto del formulario, no al de una cifra de cabecera, y
+	# con ancho fijo para que los botones no se muevan al pasar de 9 a 10
+	driver_count_label.add_theme_font_size_override("font_size", FS_ITEM)
+	driver_count_label.custom_minimum_size = Vector2(28, 0)
+	driver_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	driver_count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	stepper.add_child(driver_count_label)
 	var plus_btn := Button.new()
 	plus_btn.text = "+"
-	plus_btn.custom_minimum_size = Vector2(38, 38)
+	plus_btn.custom_minimum_size = Vector2(30, 30)
 	plus_btn.pressed.connect(func():
 		var max_allowed := GameState.max_drivers_for(_liters_from_slider(vol_slider.value), driver_size_id)
 		if driver_count < max_allowed:

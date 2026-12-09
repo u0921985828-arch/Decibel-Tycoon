@@ -97,8 +97,42 @@ static func tab_style(active: bool) -> StyleBoxFlat:
 
 
 ## Botón de tecla: gris medio, plano, redondeado; tecla centrada en blanco.
+## Tecla física: cara clara, canto inferior oscuro y grueso como el lateral
+## de un keycap, brillo arriba y sombra proyectada debajo. Sin el canto
+## parecía una etiqueta, no una tecla.
 static func keybind_style() -> StyleBoxFlat:
-	return _box(Color8(0x4a, 0x4d, 0x58), 8, Color(0, 0, 0, 0), 8, 8)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color8(0x4a, 0x4d, 0x58)
+	sb.set_corner_radius_all(7)
+	# el canto: abajo grueso y oscuro, arriba una línea clara de luz
+	sb.border_color = Color(0, 0, 0, 0.45)
+	sb.border_width_bottom = 4
+	sb.border_width_left = 1
+	sb.border_width_right = 1
+	sb.border_width_top = 0
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 3
+	sb.shadow_offset = Vector2(0, 2)
+	# el canto de abajo ocupa 4 px, así que con el mismo margen arriba y
+	# abajo el texto queda centrado en la cara, no en la tecla entera
+	sb.content_margin_left = 7
+	sb.content_margin_right = 7
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 3
+	return sb
+
+
+## Brillo de la cara superior del keycap: va dentro de la tecla, pegado
+## arriba, para que la cara no sea un color plano.
+static func keycap_gloss() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(1, 1, 1, 0.10)
+	sb.corner_radius_top_left = 5
+	sb.corner_radius_top_right = 5
+	sb.corner_radius_bottom_left = 2
+	sb.corner_radius_bottom_right = 2
+	sb.set_content_margin_all(0)
+	return sb
 
 
 ## Placa opaca tras el texto del HUD: legibilidad sobre la escena 3D sin
