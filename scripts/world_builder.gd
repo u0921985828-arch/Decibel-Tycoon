@@ -295,8 +295,10 @@ func _build_yard() -> void:
 	var yard_z1: float = WorldData.YARD_Z1
 	var yard_w: float = WorldData.YARD_W
 
+	# un plano horizontal ya mira hacia +Y sin rotación (ver fix del suelo
+	# interior): este quedaba de canto, como una lámina vertical, en vez
+	# de ser el suelo del patio
 	var ground := _plane(yard_w, yard_z1 - yard_z0, _mat(Color8(0x8a, 0x8f, 0x96), 0.95))
-	ground.rotation.x = -PI / 2.0
 	ground.position = Vector3(0.0, 0.0, yard_z0 + (yard_z1 - yard_z0) / 2.0)
 
 	for p in [[-yard_w / 2.0, 0.0], [yard_w / 2.0, 0.0]]:
@@ -432,7 +434,9 @@ func _build_bench_station() -> void:
 	var multi_body := _box(0.14, 0.04, 0.2, _mat(Color8(0xff, 0xcf, 0x3b)))
 	multi_body.position = Vector3(0.3, 0.92, bench_z)
 	var multi_screen := _plane(0.08, 0.05, _glow_mat(Color8(0x7c, 0xff, 0xb0), 0.5))
-	multi_screen.rotation.x = -PI / 2.0
+	# normal debe mirar hacia +Z (el jugador está en el lado +Z del banco,
+	# yaw=0 en el waypoint "workbench"); con -PI/2 miraba para el otro lado
+	multi_screen.rotation.x = PI / 2.0
 	multi_screen.position = Vector3(0.3, 0.945, bench_z - 0.03)
 
 	# monitor de pruebas — apoyado justo sobre la superficie del banco
@@ -443,6 +447,7 @@ func _build_bench_station() -> void:
 	var mon_body := _box(0.26, 0.2, 0.05, MAT_PLASTIC)
 	mon_body.position = Vector3(0.85, bench_top + 0.15 + 0.1, bench_z - 0.15)
 	var mon_screen := _plane(0.22, 0.15, _glow_mat(Color8(0x3e, 0xc1, 0xff), 0.5))
+	mon_screen.rotation.x = PI / 2.0
 	mon_screen.position = Vector3(0.85, mon_body.position.y, bench_z - 0.12)
 
 	# lámpara de brazo — una vara recta conecta base y cabeza para que
@@ -644,8 +649,11 @@ func _build_table_station() -> void:
 	models_group = Node3D.new()
 	add_child(models_group)
 
+	# un plano horizontal (normal +Y) necesita rotation.x=90° para quedar
+	# vertical antes de orientarlo con rotation.y, igual que en _wall():
+	# con solo rotation.y el póster quedaba flotando horizontal, invisible
 	var poster := _plane(0.7, 0.5, _mat(Color8(0x4a, 0x7f, 0xc9)))
-	poster.rotation.y = -PI / 2.0
+	poster.rotation = Vector3(PI / 2.0, -PI / 2.0, 0.0)
 	poster.position = Vector3(table_x - 0.02, 1.9, 1.3)
 
 
