@@ -57,11 +57,14 @@ const UPGRADES_DEF := [
 ]
 
 const REFORMS_DEF := [
-	{"id": "paredes",     "name": "Pintar y limpiar paredes", "cost": 40.0},
-	{"id": "estanterias", "name": "Limpiar estanterías",      "cost": 60.0},
-	{"id": "banco",       "name": "Reparar y ordenar banco",  "cost": 90.0},
-	{"id": "suelo",       "name": "Barrer el taller",         "cost": 25.0},
+	{"id": "paredes",     "name": "Pintar y limpiar paredes", "cost": 40.0, "bonus": 0.05, "desc": "+5% W/s (clientes ven un taller limpio)"},
+	{"id": "estanterias", "name": "Limpiar estanterías",      "cost": 60.0, "bonus": 0.05, "desc": "+5% W/s (piezas a mano, stock ordenado)"},
+	{"id": "banco",       "name": "Reparar y ordenar banco",  "cost": 90.0, "bonus": 0.10, "desc": "+10% W/s (mesa de soldadura operativa)"},
+	{"id": "suelo",       "name": "Barrer el taller",         "cost": 25.0, "bonus": 0.03, "desc": "+3% W/s (menos polvo en los conectores)"},
 ]
+
+## Cada reforma cuesta más según avanza la fase: el taller crece y las obras también.
+const REFORM_PHASE_SCALE := 2.0
 
 const PIECE_CRAFT_BATCH := 4
 
@@ -163,17 +166,22 @@ func buy_upgrade(idx: int) -> bool:
 	return true
 
 
+func reform_cost(id: String) -> int:
+	for r in REFORMS_DEF:
+		if r["id"] == id:
+			return int(ceil(r["cost"] * (1.0 + REFORM_PHASE_SCALE * phase_index())))
+	return 0
+
+
 func buy_reform(id: String) -> bool:
 	if reforms_done.get(id, false):
 		return false
-	var cost := 0.0
-	for r in REFORMS_DEF:
-		if r["id"] == id:
-			cost = r["cost"]
+	var cost := reform_cost(id)
 	if watts < cost:
 		return false
 	watts -= cost
 	reforms_done[id] = true
+	recompute_passive()
 	reform_bought.emit(id)
 	state_changed.emit()
 	return true
@@ -192,7 +200,11 @@ func recompute_passive() -> void:
 	# decreciente de facto porque cada punto de rep cuesta más que el
 	# anterior vía rep_gain en build_model)
 	var rep_mult: float = 1.0 + rep * 0.002
-	watts_per_sec = (base + models_wps) * rep_mult
+	var reform_mult := 1.0
+	for r in REFORMS_DEF:
+		if reforms_done.get(r["id"], false):
+			reform_mult += r["bonus"]
+	watts_per_sec = (base + models_wps) * rep_mult * reform_mult
 
 
 ## ---------------- Piezas ----------------

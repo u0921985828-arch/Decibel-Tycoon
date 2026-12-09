@@ -318,7 +318,7 @@ func _apply_reforms() -> void:
 			(node as Node3D).visible = not done
 		var area: Interactable = _reform_areas.get(rid)
 		if area:
-			area.label = ("Reformado: " if done else "Reformar: ") + r["name"] + ("" if done else " (" + str(int(r["cost"])) + " W)")
+			area.label = ("Reformado: " if done else "Reformar: ") + r["name"] + ("" if done else " (" + str(GameState.reform_cost(rid)) + " W) · " + r["desc"])
 
 
 func _ensure_mats() -> void:
