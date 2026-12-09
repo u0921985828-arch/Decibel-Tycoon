@@ -519,7 +519,9 @@ func _build_shelf_station() -> void:
 	for mi in range(3):
 		var mag_arc := _torus(0.06, 0.02, _mat(Color8(0xb2, 0x3b, 0x3b), 0.4, 0.3), 16)
 		mag_arc.rotation.x = PI / 2.0
-		mag_arc.position = Vector3(shelf_x + 0.05, 0.63, 0.15 + mi * 0.28)
+		# tumbado de lado, su radio (0.08) debe apoyarse sobre la balda
+		# baja (superficie en y=0.575), no quedar centrado 2.5cm hundido
+		mag_arc.position = Vector3(shelf_x + 0.05, 0.575 + 0.08, 0.15 + mi * 0.28)
 	var crate_low := _box(0.26, 0.2, 0.22, MAT_CARDBOARD)
 	crate_low.position = Vector3(shelf_x - 0.04, 0.68, 0.82)
 
@@ -527,18 +529,23 @@ func _build_shelf_station() -> void:
 	for i in GameState.upgrades.size():
 		_make_upgrade_mesh(i, shelf_x)
 
-	# balda superior: conos + bobinas de cobre decorativas
+	# balda superior: conos + bobinas de cobre decorativas — tumbados de
+	# lado (rotation.x=90°), su medio radio queda bajo el centro, así que
+	# tienen que apoyarse en radio + superficie de la balda (2.075), no a
+	# solo 0.03 de ella, o quedan casi enteros hundidos dentro de la tabla
+	const TOP_PLANK_SURFACE_Y := 2.075
 	for coi in range(4):
-		var cone_mesh := _cone(0.11 - coi * 0.01, 0.06, _mat(Color8(0x3a, 0x3a, 0x3a), 0.7), 16)
+		var cone_r: float = 0.11 - coi * 0.01
+		var cone_mesh := _cone(cone_r, 0.06, _mat(Color8(0x3a, 0x3a, 0x3a), 0.7), 16)
 		cone_mesh.rotation.x = PI / 2.0
-		cone_mesh.position = Vector3(shelf_x + 0.08, 2.08, -0.85 + coi * 0.2)
+		cone_mesh.position = Vector3(shelf_x + 0.08, TOP_PLANK_SURFACE_Y + cone_r, -0.85 + coi * 0.2)
 	for spi in range(3):
 		var spz: float = 0.15 + spi * 0.3
 		var spool_wire := _torus(0.05, 0.018, MAT_COPPER, 12)
 		spool_wire.rotation.y = PI / 2.0
-		spool_wire.position = Vector3(shelf_x + 0.07, 2.08, spz)
+		spool_wire.position = Vector3(shelf_x + 0.07, TOP_PLANK_SURFACE_Y + 0.018, spz)
 	var crate_top := _box(0.24, 0.18, 0.2, MAT_CARDBOARD)
-	crate_top.position = Vector3(shelf_x - 0.04, 2.14, 0.82)
+	crate_top.position = Vector3(shelf_x - 0.04, TOP_PLANK_SURFACE_Y + 0.09, 0.82)
 
 	# cajas de cartón apiladas
 	for cb in range(4):
@@ -623,10 +630,12 @@ func _build_table_station() -> void:
 	drafting.position = Vector3(table_x - 0.3, 0.86, 0.0)
 	_interactable(drafting, "editor_station", "Mesa de diseño", {"shape_size": Vector3(0.8, 0.3, 1.5)})
 
+	# rollos de papel apoyados sobre la mesa (superficie en y=0.845); a
+	# y=0.65 quedaban enteros hundidos dentro del cuerpo sólido de la mesa
 	for pr in range(3):
 		var roll_mesh := _cyl(0.025, 0.025, 0.5, _mat(Color8(0xf5, 0xef, 0xe0), 0.9), 10)
 		roll_mesh.rotation.z = PI / 2.0 + 0.08
-		roll_mesh.position = Vector3(table_x - 0.72, 0.65, -0.75 + pr * 0.06)
+		roll_mesh.position = Vector3(table_x - 0.72, 0.845 + 0.025, -0.75 + pr * 0.06)
 
 	var ruler := _box(0.4, 0.01, 0.04, _mat(Color8(0xe8, 0xc1, 0x5a), 0.5))
 	ruler.rotation.x = -0.12
