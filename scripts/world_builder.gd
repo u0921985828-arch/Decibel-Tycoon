@@ -391,53 +391,110 @@ func _hang_tool(x: float, y: float, type: String) -> void:
 	g.position = Vector3(x, y, -room.d / 2.0 + 0.08)
 	match type:
 		"hammer":
-			var handle := _cyl(0.025, 0.025, 0.42, MAT_WOOD, 8, g)
+			# mango de madera + collar metálico donde entra en la cabeza +
+			# cabeza con cara de golpear (cilindro) en un extremo y garra
+			# partida en dos puntas curvadas en el otro — antes la cabeza
+			# era un bloque liso sin ninguna de las dos señas de
+			# identidad reales de un martillo de carpintero
+			var handle := _cyl(0.024, 0.027, 0.4, MAT_WOOD, 10, g)
 			handle.rotation.z = PI / 2.0
-			var head := _box(0.16, 0.07, 0.07, MAT_METAL_DARK, g)
-			head.position.x = 0.22
+			var ferrule := _cyl(0.03, 0.03, 0.03, MAT_METAL, 10, g)
+			ferrule.rotation.z = PI / 2.0
+			ferrule.position.x = 0.19
+			var poll := _box(0.06, 0.065, 0.065, MAT_METAL_DARK, g)
+			poll.position.x = 0.22
+			var face := _cyl(0.034, 0.034, 0.045, MAT_METAL, 12, g)
+			face.rotation.z = PI / 2.0
+			face.position.x = 0.245
+			for side in [-1.0, 1.0]:
+				var claw := _box(0.018, 0.09, 0.022, MAT_METAL_DARK, g)
+				claw.rotation.y = side * 0.45
+				claw.rotation.x = -0.3
+				claw.position = Vector3(0.19, 0.0, side * 0.04)
 		"screwdriver":
-			var h2 := _cyl(0.03, 0.035, 0.14, _mat(Color8(0xd0, 0x39, 0x3a)), 8, g)
+			# mango con nervios de agarre (varios anillos finos en vez de
+			# un cilindro liso), collarín hexagonal donde empieza el
+			# vástago metálico, y punta plana aplanada al final
+			var h2 := _cyl(0.028, 0.034, 0.13, _mat(Color8(0xd0, 0x39, 0x3a)), 10, g)
 			h2.rotation.z = PI / 2.0
-			h2.position.x = -0.16
-			var shaft := _cyl(0.012, 0.012, 0.3, MAT_METAL, 8, g)
+			h2.position.x = -0.165
+			for ridge_i in range(4):
+				var ridge := _cyl(0.032, 0.032, 0.012, _mat(Color8(0x8c, 0x1f, 0x22)), 10, g)
+				ridge.rotation.z = PI / 2.0
+				ridge.position.x = -0.21 + ridge_i * 0.035
+			var bolster := _cyl(0.016, 0.02, 0.025, MAT_METAL, 6, g)
+			bolster.rotation.z = PI / 2.0
+			bolster.position.x = -0.09
+			var shaft := _cyl(0.011, 0.011, 0.26, MAT_METAL, 8, g)
 			shaft.rotation.z = PI / 2.0
-			shaft.position.x = 0.02
+			shaft.position.x = 0.03
+			var tip := _box(0.018, 0.022, 0.004, MAT_METAL, g)
+			tip.position.x = 0.165
 		"wrench":
-			_box(0.3, 0.035, 0.015, MAT_METAL, g)
-			# un toro por defecto yace plano (eje del agujero en Y): para
-			# que la boca de la llave inglesa mire hacia el jugador, que
-			# ve el pegboard de frente, hace falta tumbarlo a eje Z
-			var ring_a := _torus(0.05, 0.015, MAT_METAL, 12, g)
-			ring_a.rotation.x = PI / 2.0
-			ring_a.position.x = -0.17
-			var ring_b := _torus(0.04, 0.015, MAT_METAL, 12, g)
+			# llave combinada real: un extremo ABIERTO (dos puntas en U,
+			# no un anillo cerrado) y el otro CERRADO con hueco hexagonal
+			# — antes los dos extremos eran toros cerrados idénticos en
+			# proporción, sin diferenciar las dos bocas de una llave real
+			_box(0.26, 0.032, 0.014, MAT_METAL, g)
+			for side in [-1.0, 1.0]:
+				var open_jaw := _box(0.014, 0.075, 0.014, MAT_METAL, g)
+				open_jaw.position = Vector3(-0.17, side * 0.034, 0.0)
+			var ring_b := _torus(0.045, 0.016, MAT_METAL, 14, g)
 			ring_b.rotation.x = PI / 2.0
-			ring_b.position.x = 0.17
+			ring_b.position.x = 0.16
+			var hex_hole := _cyl(0.022, 0.022, 0.016, MAT_PLASTIC, 6, g)
+			hex_hole.rotation.x = PI / 2.0
+			hex_hole.position.x = 0.16
 		"pliers":
-			# versión anterior: dos barras casi paralelas, separadas 4cm
-			# y apenas inclinadas 10° — a la distancia de ver el pegboard
-			# se leía como un solo palo fino, no como unas tenazas. Ahora:
-			# remache central visible, mandíbulas finas que se cruzan
-			# arriba y mangos más anchos (con funda de color) que se
-			# abren mucho más abajo — la silueta en X real de unas tenazas
-			var pivot := _cyl(0.022, 0.022, 0.022, MAT_METAL, 8, g)
+			# cada lado es un único brazo continuo (mandíbula + mango en
+			# la misma barra, sin huecos) que cruza por el remache
+			# central; los dientes y la funda roja cuelgan del propio
+			# brazo como hijos, así heredan su rotación y no quedan
+			# flotando separados — antes mandíbula y mango eran piezas
+			# sueltas con un hueco visible entre ellas
+			var pivot := _cyl(0.024, 0.024, 0.024, MAT_METAL, 10, g)
 			pivot.rotation.x = PI / 2.0
 			for side in [-1.0, 1.0]:
-				var jaw := _box(0.022, 0.12, 0.016, MAT_METAL, g)
-				jaw.rotation.z = side * 0.2
-				jaw.position = Vector3(side * 0.03, 0.08, 0.0)
-				var grip := _box(0.032, 0.14, 0.022, _mat(Color8(0xd0, 0x39, 0x3a), 0.7), g)
-				grip.rotation.z = side * 0.32
-				grip.position = Vector3(side * 0.08, -0.1, 0.0)
+				var arm := _box(0.02, 0.22, 0.015, MAT_METAL, g)
+				arm.rotation.z = side * 0.22
+				arm.position = Vector3(side * 0.015, 0.0, 0.0)
+				for tooth_i in range(3):
+					var tooth := _box(0.024, 0.01, 0.02, MAT_METAL_DARK, arm)
+					tooth.position = Vector3(0.0, 0.055 + tooth_i * 0.022, 0.0)
+				var grip := _cyl(0.016, 0.012, 0.13, _mat(Color8(0xd0, 0x39, 0x3a), 0.6), 10, arm)
+				grip.rotation.x = PI / 2.0
+				grip.position = Vector3(0.0, -0.08, 0.0)
+			var spring := _torus(0.026, 0.006, MAT_METAL, 10, g)
+			spring.position = Vector3(0.0, -0.02, 0.0)
 		"tape":
+			# cinta métrica con hebilla y un trozo de cinta amarilla
+			# asomando — antes solo era un disco con un agujero, sin
+			# nada que lo distinguiera de un simple carrete
 			var body := _cyl(0.09, 0.09, 0.06, _mat(Color8(0xf2, 0xc2, 0x00)), 16, g)
 			body.rotation.x = PI / 2.0
 			var hole := _cyl(0.03, 0.03, 0.07, MAT_PLASTIC, 16, g)
 			hole.rotation.x = PI / 2.0
+			var belt_clip := _box(0.03, 0.05, 0.012, MAT_METAL_DARK, g)
+			belt_clip.position = Vector3(0.0, 0.08, 0.03)
+			var tape_tab := _box(0.025, 0.012, 0.01, _mat(Color8(0xf2, 0xc2, 0x00)), g)
+			tape_tab.position = Vector3(0.09, -0.04, 0.03)
 		"saw":
-			_box(0.3, 0.1, 0.01, MAT_METAL, g)
-			var handle_s := _box(0.1, 0.06, 0.03, MAT_PLASTIC, g)
-			handle_s.position.x = -0.18
+			# la hoja ahora lleva dientes de verdad (una fila de cuñas
+			# triangulares a lo largo del borde inferior) en vez de ser
+			# una simple lámina lisa, y el mango es un bucle cerrado
+			# (dos piezas uniéndose a la hoja) en vez de un bloque suelto
+			var blade := _box(0.3, 0.1, 0.01, MAT_METAL, g)
+			blade.position = Vector3(0.02, 0.0, 0.0)
+			for tooth_i in range(10):
+				var tooth := _cone(0.016, 0.02, MAT_METAL, 3, g)
+				tooth.rotation.x = -PI / 2.0
+				tooth.rotation.y = PI / 4.0
+				tooth.position = Vector3(-0.12 + tooth_i * 0.028, -0.05, 0.0)
+			var handle_hole := _torus(0.045, 0.014, MAT_PLASTIC, 12, g)
+			handle_hole.rotation.x = PI / 2.0
+			handle_hole.position.x = -0.2
+			var handle_s := _box(0.07, 0.07, 0.02, MAT_PLASTIC, g)
+			handle_s.position.x = -0.2
 
 
 ## ---------------- estación A: banco de soldar / dinamo ----------------
