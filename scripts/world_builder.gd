@@ -1017,9 +1017,17 @@ const MODEL_DRIVER_SCALE := {
 func _add_model_prop(model: Dictionary = {}) -> void:
 	if models_group == null:
 		return
+	# con el límite de 10 expositores, el más antiguo se retira para que
+	# el último altavoz construido siempre sea el que se ve en la mesa
+	while models_group.get_child_count() >= 10:
+		var oldest := models_group.get_child(0)
+		models_group.remove_child(oldest)
+		oldest.queue_free()
+		# los que quedan se recolocan en los huecos 0..k-1 para que el
+		# nuevo no caiga encima de uno existente
+		for k in models_group.get_child_count():
+			(models_group.get_child(k) as Node3D).position = _model_slot(k)
 	var n := models_group.get_child_count()
-	if n >= 10:
-		return
 	var cfg: Dictionary = model.get("cfg", {})
 	var liters: float = float(cfg.get("liters", 6.0))
 	var material: String = str(cfg.get("material", "mdf"))
@@ -1040,7 +1048,7 @@ func _add_model_prop(model: Dictionary = {}) -> void:
 
 	var wrapper := Node3D.new()
 	models_group.add_child(wrapper)
-	wrapper.position = Vector3(table_x - 0.1 + fmod(n, 3) * 0.24, 1.02 + floor(n / 3.0) * 0.17, -0.4 + fmod(n, 3) * 0.13)
+	wrapper.position = _model_slot(n)
 
 	_box(w, h, d, body_mat, wrapper)
 
@@ -1066,6 +1074,12 @@ func _add_model_prop(model: Dictionary = {}) -> void:
 	elif box_type == "bandpass":
 		var seam := _box(w * 1.01, 0.012, d * 0.3, _mat(Color8(0x14, 0x14, 0x16), 0.5), wrapper)
 		seam.position = Vector3(0.0, h / 2.0 + 0.007, -d * 0.3)
+
+
+## posición del expositor número "i" sobre la mesa de diseño (hasta 10)
+func _model_slot(i: int) -> Vector3:
+	var table_x: float = WorldData.TABLE_X
+	return Vector3(table_x - 0.1 + fmod(i, 3) * 0.24, 1.02 + floor(i / 3.0) * 0.17, -0.4 + fmod(i, 3) * 0.13)
 
 
 ## ---------------- decorado de la entrada ----------------
