@@ -301,7 +301,7 @@ func _build_hint_and_look_layer() -> void:
 	debug_hint.add_theme_font_size_override("font_size", FS_CAPTION)
 	debug_hint.add_theme_color_override("font_color", TEXT_HINT)
 	debug_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	debug_hint.position = Vector2(12, -24)
+	debug_hint.position = Vector2(12, -30)
 	debug_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(debug_hint)
 
@@ -311,8 +311,10 @@ func _build_hint_and_look_layer() -> void:
 	look_hint.add_theme_font_size_override("font_size", FS_CAPTION)
 	look_hint.add_theme_color_override("font_color", TEXT_HINT)
 	look_hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	look_hint.position = Vector2(-88, -120)
-	look_hint.custom_minimum_size = Vector2(70, 0)
+	look_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	# se separa del borde su propio ancho: con una x fija el texto se salía
+	# de la pantalla en cuanto crecía la fuente
+	look_hint.position = Vector2(-look_hint.get_combined_minimum_size().x - 16, -120)
 	look_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(look_hint)
 
@@ -394,7 +396,7 @@ func _make_notice(color: Color) -> Label:
 	l.add_theme_font_size_override("font_size", FS_LABEL)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_stylebox_override("normal", UITheme.plate())
-	l.custom_minimum_size = Vector2(240, 0)
+	l.custom_minimum_size = Vector2(NOTICE_W, 0)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
@@ -564,6 +566,9 @@ func _sheet_panel(title: String, max_h: float = SHEET_MAX_H) -> Panel:
 const EDITOR_PAGES_FIXED := 2
 ## Modelos por página: los que caben en el alto libre de la pestaña.
 const MODELS_PER_PAGE := 10
+
+## Ancho de las notificaciones: holgado para que un aviso normal no se parta.
+const NOTICE_W := 300
 
 const FORM_LABEL_W := 150
 const FORM_VALUE_W := 64

@@ -41,16 +41,16 @@ const FONT_DISPLAY_PATH := "res://assets/fonts/BebasNeue-Regular.ttf"
 const DISPLAY_VARIATION := "DisplayLabel"
 
 ## Escala: solo estos tamaños. Texto nuevo usa uno de ellos.
-const FS_DISPLAY := 32
-const FS_VALUE := 22
-const FS_TITLE := 22
+const FS_DISPLAY := 36
+const FS_VALUE := 26
+const FS_TITLE := 26
 ## Subtítulo de sección: Bebas, entre el título de la hoja y el cuerpo.
-const FS_SUBTITLE := 17
-const FS_ITEM := 16
-const FS_BODY := 15
-const FS_LABEL := 14
-const FS_SMALL := 13
-const FS_CAPTION := 12
+const FS_SUBTITLE := 21
+const FS_ITEM := 20
+const FS_BODY := 19
+const FS_LABEL := 18
+const FS_SMALL := 17
+const FS_CAPTION := 15
 
 # ---------- Forma y espaciado ----------
 const RADIUS_SHEET := 18
