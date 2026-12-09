@@ -77,7 +77,7 @@ var driver_count_label: Label
 var driver_cap_label: Label
 var stat_bars: Dictionary = {}
 var stat_labels: Dictionary = {}
-var req_box: VBoxContainer
+var req_box: GridContainer
 var build_btn: Button
 var build_cost_label: Label
 var models_list_box: VBoxContainer
@@ -546,6 +546,11 @@ func _sheet_panel(title: String, max_h: float = SHEET_MAX_H) -> Panel:
 
 ## Pestaña centrada de tamaño fijo: ancho y alto máximos de la hoja, sin
 ## llenar la pantalla. Se recalcula si cambia el tamaño de la ventana.
+## Rejilla de los formularios: etiqueta y valor con ancho fijo, para que las
+## filas de una misma hoja queden alineadas en columna.
+const FORM_LABEL_W := 150
+const FORM_VALUE_W := 64
+
 const SHEET_MAX_W := 760.0
 const SHEET_MAX_H := 480.0
 
@@ -921,7 +926,7 @@ func _render_upgrades() -> void:
 		sb.content_margin_top = 5
 		sb.content_margin_bottom = 5
 		panel.add_theme_stylebox_override("panel", sb)
-		panel.modulate = Color(1, 1, 1, 0.7) if locked else Color.WHITE
+		panel.modulate = Color(1, 1, 1, 0.88) if locked else Color.WHITE
 		var row := HBoxContainer.new()
 		panel.add_child(row)
 		var info := VBoxContainer.new()
@@ -982,11 +987,10 @@ func _chip_row(options: Array, selected: String, on_pick: Callable) -> HBoxConta
 
 
 func _build_sheet_editor() -> void:
-	sheet_editor = _sheet_panel("Mesa de diseño")
+	sheet_editor = _sheet_panel("Mesa de diseño", 440.0)
 	var vb: VBoxContainer = sheet_editor.get_meta("content")
 
-	vb.add_child(_field_label("Volumen interno", "vol"))
-	vol_val_label = vb.get_child(vb.get_child_count() - 1).get_node("Value")
+	vb.add_child(_section_label("Caja"))
 	vol_slider = HSlider.new()
 	vol_slider.min_value = 1
 	vol_slider.max_value = 100
@@ -997,10 +1001,8 @@ func _build_sheet_editor() -> void:
 		_clamp_driver_count()
 		_recompute_stats()
 	)
-	vb.add_child(vol_slider)
+	vol_val_label = _slider_field(vb, "Volumen interno", vol_slider)
 
-	vb.add_child(_field_label("Grosor de pared", "thick"))
-	thick_val_label = vb.get_child(vb.get_child_count() - 1).get_node("Value")
 	thick_slider = HSlider.new()
 	thick_slider.min_value = 2
 	thick_slider.max_value = 30
@@ -1011,7 +1013,7 @@ func _build_sheet_editor() -> void:
 		_clamp_driver_count()
 		_recompute_stats()
 	)
-	vb.add_child(thick_slider)
+	thick_val_label = _slider_field(vb, "Grosor de pared", thick_slider)
 
 	vb.add_child(_section_label("Tipo de caja"))
 	box_type_chips = _chip_row([
@@ -1073,76 +1075,98 @@ func _build_sheet_editor() -> void:
 	# página 2: estadísticas, pedido y botón de fabricar
 	var p1 := _add_page(sheet_editor)
 
+	p1.add_child(_section_label("Medidas del modelo"))
 	for stat_def in [["spl", "SPL (potencia)"], ["bass", "Graves"], ["pure", "Pureza"], ["eff", "Eficiencia"]]:
-		var key: String = stat_def[0]
-		var label: String = stat_def[1]
-		var row := HBoxContainer.new()
-		var l := Label.new()
-		l.text = label
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(l)
-		var n := Label.new()
-		n.text = "0"
-		row.add_child(n)
-		p1.add_child(row)
-		var bar := ProgressBar.new()
-		bar.min_value = 0
-		bar.max_value = 100
-		bar.show_percentage = false
-		bar.custom_minimum_size = Vector2(0, 9)
-		p1.add_child(bar)
-		stat_bars[key] = bar
-		stat_labels[key] = n
+		var made := _meter_row(p1, stat_def[1])
+		stat_bars[stat_def[0]] = made[0]
+		stat_labels[stat_def[0]] = made[1]
 
-	req_box = VBoxContainer.new()
+	p1.add_child(_section_label("Piezas necesarias"))
+	req_box = GridContainer.new()
+	req_box.columns = 4
+	req_box.add_theme_constant_override("h_separation", GAP_SM)
 	p1.add_child(req_box)
 
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	p1.add_child(spacer)
+
+	var hint_l := Label.new()
+	hint_l.text = "El volumen de la caja limita cuántos drivers caben. Cada modelo consume piezas del banco de soldar."
+	hint_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint_l.add_theme_font_size_override("font_size", FS_SMALL)
+	hint_l.add_theme_color_override("font_color", MUTED)
+	p1.add_child(hint_l)
+
 	build_btn = Button.new()
-	build_btn.custom_minimum_size = Vector2(0, 48)
+	build_btn.custom_minimum_size = Vector2(0, 44)
 	build_btn.pressed.connect(_on_build_pressed)
 	p1.add_child(build_btn)
 	build_cost_label = Label.new()
 	build_cost_label.visible = false
 	p1.add_child(build_cost_label)
 
-	var hint_l := Label.new()
-	hint_l.text = "El volumen de la caja limita cuántos drivers caben. Cada modelo consume piezas del banco de soldar."
-	hint_l.autowrap_mode = TextServer.AUTOWRAP_WORD
-	hint_l.add_theme_font_size_override("font_size", FS_SMALL)
-	hint_l.add_theme_color_override("font_color", MUTED)
-	p1.add_child(hint_l)
-
 	# página 3: modelos fabricados
 	var p2 := _add_page(sheet_editor)
-	var models_title := Label.new()
-	models_title.text = "Modelos fabricados"
-	models_title.add_theme_font_size_override("font_size", FS_BODY)
-	p2.add_child(models_title)
+	p2.add_child(_section_label("Modelos fabricados"))
 	models_list_box = VBoxContainer.new()
+	models_list_box.add_theme_constant_override("separation", GAP_SM)
+	models_list_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	p2.add_child(models_list_box)
 
 
-func _field_label(text: String, _id: String) -> HBoxContainer:
+## Fila de deslizador: etiqueta, barra de ancho fijo y valor. Devuelve el valor.
+func _slider_field(parent: Control, text: String, sl: HSlider) -> Label:
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", GAP_MD)
+	parent.add_child(row)
 	var l := Label.new()
 	l.text = text
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.custom_minimum_size = Vector2(FORM_LABEL_W, 0)
 	l.add_theme_color_override("font_color", MUTED)
 	l.add_theme_font_size_override("font_size", FS_LABEL)
 	row.add_child(l)
+	sl.custom_minimum_size = Vector2(260, 0)
+	sl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(sl)
 	var v := Label.new()
-	v.name = "Value"
+	v.custom_minimum_size = Vector2(FORM_VALUE_W, 0)
 	v.add_theme_font_size_override("font_size", FS_LABEL)
 	row.add_child(v)
-	return row
+	return v
+
+
+## Medidor en una línea: etiqueta, barra que se estira y cifra. Devuelve [barra, cifra].
+func _meter_row(parent: Control, text: String) -> Array:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", GAP_MD)
+	parent.add_child(row)
+	var l := Label.new()
+	l.text = text
+	l.custom_minimum_size = Vector2(FORM_LABEL_W, 0)
+	l.add_theme_color_override("font_color", MUTED)
+	l.add_theme_font_size_override("font_size", FS_LABEL)
+	row.add_child(l)
+	var bar := ProgressBar.new()
+	bar.min_value = 0
+	bar.max_value = 100
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 10)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(bar)
+	var n := Label.new()
+	n.text = "0"
+	n.custom_minimum_size = Vector2(FORM_VALUE_W, 0)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	n.add_theme_font_size_override("font_size", FS_LABEL)
+	row.add_child(n)
+	return [bar, n]
 
 
 func _section_label(text: String) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_color_override("font_color", MUTED)
-	l.add_theme_font_size_override("font_size", FS_LABEL)
-	return l
+	return _section_title(text)
 
 
 func _liters_from_slider(v: float) -> float:
@@ -1194,7 +1218,8 @@ func _clamp_driver_count() -> int:
 		driver_count = 1
 	driver_count_label.text = str(driver_count)
 	var size_label: String = GameState._driver_size_by_id(driver_size_id)["label"]
-	driver_cap_label.text = "Caben hasta %d driver(s) de %s en este volumen" % [max_allowed, size_label]
+	var unit := "driver" if max_allowed == 1 else "drivers"
+	driver_cap_label.text = "Caben hasta %d %s de %s en este volumen" % [max_allowed, unit, size_label]
 	return max_allowed
 
 
@@ -1235,19 +1260,23 @@ func _recompute_stats() -> void:
 		var need: float = check["cost"]["pieces"][k]
 		var have: int = int(floor(GameState.pieces[k]))
 		var short: bool = have < need
-		var row := HBoxContainer.new()
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", UITheme.slot_style(short))
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var cell := VBoxContainer.new()
+		cell.add_theme_constant_override("separation", 0)
+		card.add_child(cell)
 		var l := Label.new()
 		l.text = piece_names[k]
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.add_theme_font_size_override("font_size", FS_SMALL)
 		l.add_theme_color_override("font_color", BAD if short else MUTED)
-		row.add_child(l)
+		cell.add_child(l)
 		var v := Label.new()
 		v.text = "%d / %d" % [have, int(need)]
-		v.add_theme_font_size_override("font_size", FS_SMALL)
-		v.add_theme_color_override("font_color", BAD if short else Color.WHITE)
-		row.add_child(v)
-		req_box.add_child(row)
+		v.add_theme_font_size_override("font_size", FS_ITEM)
+		v.add_theme_color_override("font_color", BAD if short else TEXT)
+		cell.add_child(v)
+		req_box.add_child(card)
 
 
 func _on_build_pressed() -> void:
@@ -1269,15 +1298,21 @@ func _render_models_list() -> void:
 		c.queue_free()
 	if GameState.models.is_empty():
 		var l := Label.new()
-		l.text = "Aún no has fabricado ningún modelo."
+		l.text = "Aún no has fabricado ningún modelo.\nDiseña uno en la página 1 y fabrícalo en la 2."
 		l.add_theme_font_size_override("font_size", FS_SMALL)
 		l.add_theme_color_override("font_color", MUTED)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		models_list_box.add_child(l)
 		return
 	var rev: Array = GameState.models.duplicate()
 	rev.reverse()
 	for m in rev:
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", UITheme.slot_style(false))
 		var row := HBoxContainer.new()
+		card.add_child(row)
 		var name_l := Label.new()
 		name_l.text = m["name"]
 		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1286,5 +1321,6 @@ func _render_models_list() -> void:
 		var wps_l := Label.new()
 		wps_l.text = "+%s W/s" % str(m["wps"])
 		wps_l.add_theme_font_size_override("font_size", FS_LABEL)
+		wps_l.add_theme_color_override("font_color", ACCENT)
 		row.add_child(wps_l)
-		models_list_box.add_child(row)
+		models_list_box.add_child(card)
