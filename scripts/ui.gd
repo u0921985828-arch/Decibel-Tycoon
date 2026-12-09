@@ -422,11 +422,12 @@ func _build_overlay_once() -> void:
 ## Hoja de altura fija: cabecera arriba, páginas en horizontal y barra de
 ## navegación abajo. Nada se desplaza en vertical; el contenido se reparte
 ## en páginas (ver _add_page) y se cambia de página con ‹ › o arrastrando.
-func _sheet_panel(title: String) -> Panel:
+func _sheet_panel(title: String, max_h: float = SHEET_MAX_H) -> Panel:
 	_build_overlay_once()
 	var panel := Panel.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.visible = false
+	panel.set_meta("max_h", max_h)
 	root.add_child(panel)
 	_fit_sheet(panel)
 	get_viewport().size_changed.connect(func(): _fit_sheet(panel))
@@ -510,7 +511,7 @@ const SHEET_MAX_H := 480.0
 func _fit_sheet(panel: Control) -> void:
 	var vp := get_viewport().get_visible_rect().size
 	var w := minf(SHEET_MAX_W, vp.x - 40.0)
-	var h := minf(SHEET_MAX_H, vp.y - 160.0)
+	var h := minf(float(panel.get_meta("max_h", SHEET_MAX_H)), vp.y - 160.0)
 	panel.offset_left = -w / 2.0
 	panel.offset_right = w / 2.0
 	panel.offset_top = -h / 2.0
@@ -587,7 +588,7 @@ var _menu_pages: Array[Control] = []
 
 
 func _build_sheet_menu() -> void:
-	sheet_menu = _sheet_panel("Menú")
+	sheet_menu = _sheet_panel("Menú", 300.0)
 	var vb: VBoxContainer = sheet_menu.get_meta("content")
 
 	# fila de pestañas: la activa lleva fondo gris claro (UITheme.tab_style)
