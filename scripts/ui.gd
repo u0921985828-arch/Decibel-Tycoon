@@ -489,18 +489,22 @@ func _sheet_panel(title: String, max_h: float = SHEET_MAX_H) -> Panel:
 
 	var header := HBoxContainer.new()
 	frame.add_child(header)
+	# hueco izquierdo del ancho del botón de cerrar: así el título queda
+	# centrado en la hoja y no desplazado por el botón
+	var lspacer := Control.new()
+	lspacer.custom_minimum_size = Vector2(CLOSE_BTN_W, 0)
+	header.add_child(lspacer)
 	var title_label := Label.new()
 	title_label.text = title
 	title_label.theme_type_variation = UITheme.DISPLAY_VARIATION
 	title_label.add_theme_font_size_override("font_size", FS_TITLE)
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title_label)
-	var hspacer := Control.new()
-	hspacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(hspacer)
 	var close_btn := Button.new()
 	close_btn.text = "×"
 	close_btn.add_theme_font_size_override("font_size", FS_TITLE)
-	close_btn.custom_minimum_size = Vector2(36, 32)
+	close_btn.custom_minimum_size = Vector2(CLOSE_BTN_W, 32)
 	close_btn.pressed.connect(close_sheets)
 	header.add_child(close_btn)
 
@@ -566,12 +570,15 @@ func _sheet_panel(title: String, max_h: float = SHEET_MAX_H) -> Panel:
 const EDITOR_PAGES_FIXED := 2
 ## Modelos por página: los que caben en el alto libre de la pestaña.
 const MODELS_PER_PAGE := 10
+## Mejoras: en la primera página comparten sitio con las piezas, así que
+## caben menos que en las siguientes.
+const UPGRADES_FIRST_PAGE := 4
+const UPGRADES_PER_PAGE := 5
 
 ## Ancho de las notificaciones: holgado para que un aviso normal no se parta.
 const NOTICE_W := 300
-
-const FORM_LABEL_W := 150
-const FORM_VALUE_W := 64
+## Ancho del botón de cerrar, también del hueco que lo equilibra a la izquierda.
+const CLOSE_BTN_W := 40
 
 const SHEET_MAX_W := 760.0
 const SHEET_MAX_H := 480.0
@@ -765,12 +772,15 @@ func _build_sheet_menu() -> void:
 	ajustes.add_theme_constant_override("separation", GAP_MD)
 	_menu_body.add_child(ajustes)
 	_menu_pages.append(ajustes)
-	_add_slider_row(ajustes, "Sensibilidad de mirada", 0.4, 2.0, 0.05, GameState.settings["sens"], "sens")
-	_add_slider_row(ajustes, "Volumen de efectos", 0.0, 1.0, 0.05, GameState.settings["volume"], "volume")
+	var form := _form_grid(ajustes)
+	_add_slider_row(form, "Sensibilidad de mirada", 0.4, 2.0, 0.05, GameState.settings["sens"], "sens")
+	_add_slider_row(form, "Volumen de efectos", 0.0, 1.0, 0.05, GameState.settings["volume"], "volume")
 	ajustes.add_child(_section_title("Controles"))
+	# cuatro columnas: teclas y descripción, dos parejas por fila, para que
+	# todas las teclas y todas las descripciones queden en vertical
 	var keys := GridContainer.new()
-	keys.columns = 2
-	keys.add_theme_constant_override("h_separation", GAP_LG)
+	keys.columns = 4
+	keys.add_theme_constant_override("h_separation", GAP_MD)
 	keys.add_theme_constant_override("v_separation", GAP_SM)
 	ajustes.add_child(keys)
 	_add_key_row(keys, ["W", "A", "S", "D"], "Moverse")
@@ -842,28 +852,36 @@ func _build_sheet_menu() -> void:
 	_show_menu_tab(0)
 
 
-func _add_slider_row(parent: Control, text: String, lo: float, hi: float, step: float, value: float, key: String) -> void:
-	var row := HBoxContainer.new()
-	parent.add_child(row)
+## Rejilla de formulario: etiqueta, control y valor. Las columnas se alinean
+## solas con el texto más ancho, sin anchos fijos que se quedan cortos al
+## cambiar el tamaño de letra.
+func _form_grid(parent: Control) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", GAP_MD)
+	g.add_theme_constant_override("v_separation", GAP_SM)
+	parent.add_child(g)
+	return g
+
+
+func _add_slider_row(grid: GridContainer, text: String, lo: float, hi: float, step: float, value: float, key: String) -> void:
 	var lbl := Label.new()
 	lbl.text = text
-	lbl.custom_minimum_size = Vector2(170, 0)
-	row.add_child(lbl)
+	grid.add_child(lbl)
 	var sl := HSlider.new()
 	sl.min_value = lo
 	sl.max_value = hi
 	sl.step = step
 	sl.value = value
 	sl.custom_minimum_size = Vector2(220, 0)
-	sl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	row.add_child(sl)
+	sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	grid.add_child(sl)
 	var val := Label.new()
-	val.custom_minimum_size = Vector2(56, 0)
 	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	val.add_theme_color_override("font_color", TEXT_HINT)
 	val.add_theme_font_size_override("font_size", FS_LABEL)
 	val.text = _fmt_slider(key, value)
-	row.add_child(val)
+	grid.add_child(val)
 	sl.value_changed.connect(func(v):
 		GameState.settings[key] = v
 		val.text = _fmt_slider(key, v)
@@ -888,13 +906,13 @@ func _section_title(text: String) -> Label:
 
 
 func _add_key_row(grid: GridContainer, keys: Array, desc: String) -> void:
-	var cell := HBoxContainer.new()
-	cell.add_theme_constant_override("separation", GAP_SM)
-	grid.add_child(cell)
+	var caps := HBoxContainer.new()
+	caps.add_theme_constant_override("separation", GAP_SM)
+	grid.add_child(caps)
 	for k in keys:
 		var pc := PanelContainer.new()
 		pc.add_theme_stylebox_override("panel", UITheme.keybind_style())
-		cell.add_child(pc)
+		caps.add_child(pc)
 		var l := Label.new()
 		l.text = k
 		l.add_theme_font_size_override("font_size", FS_SMALL)
@@ -903,7 +921,8 @@ func _add_key_row(grid: GridContainer, keys: Array, desc: String) -> void:
 	d.text = desc
 	d.add_theme_color_override("font_color", TEXT_HINT)
 	d.add_theme_font_size_override("font_size", FS_LABEL)
-	cell.add_child(d)
+	d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	grid.add_child(d)
 
 
 func _refresh_partida() -> void:
@@ -1017,11 +1036,39 @@ func _render_pieces() -> void:
 		piece_grid_box.add_child(card)
 
 
+## Mejoras. La lista puede crecer, así que lo que no cabe en la primera
+## página (donde están también las piezas) pasa a páginas siguientes.
 func _render_upgrades() -> void:
 	for c in upgrade_list_box.get_children():
 		c.queue_free()
-	var ph := GameState.phase_index()
-	for i in GameState.upgrades.size():
+	var pages: Array = sheet_upgrades.get_meta("pages")
+	while pages.size() > 1:
+		(pages.pop_back() as Control).queue_free()
+
+	var total := GameState.upgrades.size()
+	# si hay más de una página aparece la fila de flechas y la primera pierde
+	# alto, así que cabe una mejora menos
+	var first := UPGRADES_FIRST_PAGE if total <= UPGRADES_FIRST_PAGE else UPGRADES_FIRST_PAGE - 1
+	var box: VBoxContainer = upgrade_list_box
+	for i in total:
+		if i >= first:
+			var into := (i - first) % UPGRADES_PER_PAGE
+			if into == 0:
+				var part := (i - first) / UPGRADES_PER_PAGE + 2
+				var pg := _add_page(sheet_upgrades)
+				pg.add_child(_page_title("Mejoras · página %d" % part))
+				box = VBoxContainer.new()
+				box.add_theme_constant_override("separation", GAP_SM)
+				pg.add_child(box)
+				var fill := Control.new()
+				fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+				pg.add_child(fill)
+		box.add_child(_upgrade_row(i))
+	_go_page(sheet_upgrades, int(sheet_upgrades.get_meta("page_idx", 0)))
+
+
+func _upgrade_row(i: int) -> Control:
+		var ph := GameState.phase_index()
 		var u: Dictionary = GameState.upgrades[i]
 		var locked: bool = u.get("minPhase", 0) > 0 and ph < u["minPhase"]
 		var cost := GameState.upgrade_cost(u)
@@ -1067,7 +1114,7 @@ func _render_upgrades() -> void:
 				toast("¡Pieza montada en el taller!")
 		)
 		row.add_child(buy_btn)
-		upgrade_list_box.add_child(panel)
+		return panel
 
 
 ## ---------------- sheet: mesa de diseño ----------------
@@ -1112,7 +1159,8 @@ func _build_sheet_editor() -> void:
 		_clamp_driver_count()
 		_recompute_stats()
 	)
-	vol_val_label = _slider_field(vb, "Volumen interno", vol_slider)
+	var box_form := _form_grid(vb)
+	vol_val_label = _slider_field(box_form, "Volumen interno", vol_slider)
 
 	thick_slider = HSlider.new()
 	thick_slider.min_value = 2
@@ -1124,7 +1172,7 @@ func _build_sheet_editor() -> void:
 		_clamp_driver_count()
 		_recompute_stats()
 	)
-	thick_val_label = _slider_field(vb, "Grosor de pared", thick_slider)
+	thick_val_label = _slider_field(box_form, "Grosor de pared", thick_slider)
 
 	vb.add_child(_section_label("Tipo de caja"))
 	box_type_chips = _chip_row([
@@ -1187,8 +1235,9 @@ func _build_sheet_editor() -> void:
 	var p1 := _add_page(sheet_editor)
 
 	p1.add_child(_section_label("Medidas del modelo"))
+	var stat_form := _form_grid(p1)
 	for stat_def in [["spl", "SPL (potencia)"], ["bass", "Graves"], ["pure", "Pureza"], ["eff", "Eficiencia"]]:
-		var made := _meter_row(p1, stat_def[1])
+		var made := _meter_row(stat_form, stat_def[1])
 		stat_bars[stat_def[0]] = made[0]
 		stat_labels[stat_def[0]] = made[1]
 
@@ -1222,57 +1271,57 @@ func _build_sheet_editor() -> void:
 
 
 ## Fila de deslizador: etiqueta, barra de ancho fijo y valor. Devuelve el valor.
-func _slider_field(parent: Control, text: String, sl: HSlider) -> Label:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", GAP_MD)
-	parent.add_child(row)
+func _slider_field(grid: GridContainer, text: String, sl: HSlider) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.custom_minimum_size = Vector2(FORM_LABEL_W, 0)
 	l.add_theme_color_override("font_color", MUTED)
 	l.add_theme_font_size_override("font_size", FS_LABEL)
-	row.add_child(l)
+	grid.add_child(l)
 	sl.custom_minimum_size = Vector2(260, 0)
-	sl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(sl)
+	grid.add_child(sl)
 	var v := Label.new()
-	v.custom_minimum_size = Vector2(FORM_VALUE_W, 0)
+	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_theme_font_size_override("font_size", FS_LABEL)
-	row.add_child(v)
+	grid.add_child(v)
 	return v
 
 
 ## Medidor en una línea: etiqueta, barra que se estira y cifra. Devuelve [barra, cifra].
-func _meter_row(parent: Control, text: String) -> Array:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", GAP_MD)
-	parent.add_child(row)
+func _meter_row(grid: GridContainer, text: String) -> Array:
 	var l := Label.new()
 	l.text = text
-	l.custom_minimum_size = Vector2(FORM_LABEL_W, 0)
 	l.add_theme_color_override("font_color", MUTED)
 	l.add_theme_font_size_override("font_size", FS_LABEL)
-	row.add_child(l)
+	grid.add_child(l)
 	var bar := ProgressBar.new()
 	bar.min_value = 0
 	bar.max_value = 100
 	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 10)
+	bar.custom_minimum_size = Vector2(260, 10)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(bar)
+	grid.add_child(bar)
 	var n := Label.new()
 	n.text = "0"
-	n.custom_minimum_size = Vector2(FORM_VALUE_W, 0)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	n.add_theme_font_size_override("font_size", FS_LABEL)
-	row.add_child(n)
+	grid.add_child(n)
 	return [bar, n]
 
 
 func _section_label(text: String) -> Label:
 	return _section_title(text)
+
+
+## Título de una página que es una lista entera (modelos, mejoras): va
+## centrado como el de la hoja. Los rótulos de sección de un formulario se
+## quedan a la izquierda, que es donde empiezan sus filas.
+func _page_title(text: String) -> Label:
+	var l := _section_title(text)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
 
 
 func _liters_from_slider(v: float) -> float:
@@ -1409,7 +1458,7 @@ func _render_models_list() -> void:
 
 	if GameState.models.is_empty():
 		var pg := _add_page(sheet_editor)
-		pg.add_child(_section_label("Modelos fabricados"))
+		pg.add_child(_page_title("Modelos fabricados"))
 		var l := Label.new()
 		l.text = "Aún no has fabricado ningún modelo.\nDiseña uno en la página 1 y fabrícalo en la 2."
 		l.add_theme_font_size_override("font_size", FS_SMALL)
@@ -1427,7 +1476,7 @@ func _render_models_list() -> void:
 			var head := "Modelos fabricados"
 			if total > 1:
 				head += " · %d de %d" % [part + 1, total]
-			pg.add_child(_section_label(head))
+			pg.add_child(_page_title(head))
 			var box := VBoxContainer.new()
 			box.add_theme_constant_override("separation", GAP_SM)
 			pg.add_child(box)
