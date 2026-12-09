@@ -69,6 +69,23 @@ static func slot_style(active: bool) -> StyleBoxFlat:
 	return sb
 
 
+## Tirador de deslizador: rectángulo blanco pequeño.
+static func _knob(color: Color) -> ImageTexture:
+	var img := Image.create(8, 14, false, Image.FORMAT_RGBA8)
+	img.fill(color)
+	return ImageTexture.create_from_image(img)
+
+
+## Pestaña: la activa lleva fondo gris claro; las demás, transparente.
+static func tab_style(active: bool) -> StyleBoxFlat:
+	return _box(Color(1, 1, 1, 0.12) if active else Color(0, 0, 0, 0), 6, Color(0, 0, 0, 0), 12, 6)
+
+
+## Botón de tecla: gris medio, plano, redondeado; tecla centrada en blanco.
+static func keybind_style() -> StyleBoxFlat:
+	return _box(Color8(0x4a, 0x4d, 0x58), 8, Color(0, 0, 0, 0), 8, 8)
+
+
 static func _box(color: Color, radius: int, border: Color = Color(0, 0, 0, 0), pad_h: int = 12, pad_v: int = 6) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = color
@@ -112,20 +129,23 @@ static func build() -> Theme:
 	# Paneles de hoja
 	t.set_stylebox("panel", "Panel", _box(PANEL, RADIUS_SHEET, Color(0, 0, 0, 0), GAP_LG + 4, GAP_MD + 6))
 
-	# Sliders: pista sobre LINE, relleno en REP
+	# Sliders: pista gris estrecha y tirador blanco (patrón de ajustes de referencia)
 	var track := StyleBoxFlat.new()
-	track.bg_color = LINE
-	track.set_corner_radius_all(4)
-	track.content_margin_top = 3
-	track.content_margin_bottom = 3
+	track.bg_color = Color8(0x5a, 0x5e, 0x6c)
+	track.set_corner_radius_all(2)
+	track.content_margin_top = 2
+	track.content_margin_bottom = 2
 	var fill := StyleBoxFlat.new()
-	fill.bg_color = REP
-	fill.set_corner_radius_all(4)
-	fill.content_margin_top = 3
-	fill.content_margin_bottom = 3
+	fill.bg_color = Color8(0x8a, 0x8f, 0xa3)
+	fill.set_corner_radius_all(2)
+	fill.content_margin_top = 2
+	fill.content_margin_bottom = 2
 	t.set_stylebox("slider", "HSlider", track)
 	t.set_stylebox("grabber_area", "HSlider", fill)
 	t.set_stylebox("grabber_area_highlight", "HSlider", fill)
+	t.set_icon("grabber", "HSlider", _knob(Color.WHITE))
+	t.set_icon("grabber_highlight", "HSlider", _knob(Color.WHITE))
+	t.set_icon("grabber_disabled", "HSlider", _knob(TEXT_MUTED))
 
 	# Barras de desplazamiento: discretas
 	var scroll := StyleBoxFlat.new()

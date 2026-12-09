@@ -24,5 +24,13 @@ Fuente de verdad: `scripts/ui_theme.gd`. Ningún control define colores ni tama�
 - Objetivos: icono circular de color + título + detalle en una línea.
 - Brújula: franja fina arriba, letras en `TEXT_MUTED`.
 
+## Menús de ajustes
+- Panel translúcido oscuro sobre el juego atenuado; título centrado en negrita.
+- Pestañas en fila: la activa con fondo gris claro (`tab_style(true)`).
+- Deslizador: pista gris estrecha con tirador blanco (`_knob`).
+- Interruptor: círculo blanco, sin texto de estado.
+- Asignación de teclas: `keybind_style()` en dos columnas, tecla centrada.
+- Ayuda bajo el control: cursiva gris (`TEXT_HINT`).
+
 ## Referencia
-Capturas de Schedule I usadas como guía de patrones (hotbar translúcido, sombra de texto, teclas en caja, columna de objetivos). No se copia su paleta ni su marca.
+Capturas de Schedule I usadas como guía de patrones (hotbar translúcido, sombra de texto, teclas en caja, columna de objetivos, menús de ajustes). No se copia su paleta ni su marca.
