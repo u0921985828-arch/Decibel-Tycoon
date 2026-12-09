@@ -13,7 +13,7 @@ const LINE := Color8(0x2c, 0x30, 0x42)
 ## Texto.
 const TEXT := Color(1, 1, 1, 0.92)
 const TEXT_MUTED := Color8(0x8a, 0x8f, 0xa3)
-const TEXT_HINT := Color(1, 1, 1, 0.55)
+const TEXT_HINT := Color8(0xa4, 0xa9, 0xbb)
 
 ## Acentos con significado fijo: nunca se usan para decorar.
 const WATTS := Color8(0xff, 0xb0, 0x20)   # dinero (W)
@@ -40,14 +40,14 @@ const FONT_DISPLAY_PATH := "res://assets/fonts/BebasNeue-Regular.ttf"
 const DISPLAY_VARIATION := "DisplayLabel"
 
 ## Escala: solo estos tamaños. Texto nuevo usa uno de ellos.
-const FS_DISPLAY := 24
-const FS_VALUE := 18
-const FS_TITLE := 16
-const FS_ITEM := 14
-const FS_BODY := 13
-const FS_LABEL := 12
-const FS_SMALL := 11
-const FS_CAPTION := 10
+const FS_DISPLAY := 30
+const FS_VALUE := 20
+const FS_TITLE := 20
+const FS_ITEM := 15
+const FS_BODY := 14
+const FS_LABEL := 13
+const FS_SMALL := 12
+const FS_CAPTION := 11
 
 # ---------- Forma y espaciado ----------
 const RADIUS_SHEET := 18

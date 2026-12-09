@@ -283,7 +283,7 @@ func _build_hint_and_look_layer() -> void:
 	sprint_hint = Label.new()
 	sprint_hint.text = "doble toque en el joystick: correr"
 	sprint_hint.add_theme_font_size_override("font_size", FS_CAPTION)
-	sprint_hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
+	sprint_hint.add_theme_color_override("font_color", TEXT_HINT)
 	sprint_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	sprint_hint.position = Vector2(22, -170)
 	sprint_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -292,7 +292,7 @@ func _build_hint_and_look_layer() -> void:
 	var debug_hint := Label.new()
 	debug_hint.text = "F3: cajas de colisión (debug)"
 	debug_hint.add_theme_font_size_override("font_size", FS_CAPTION)
-	debug_hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.35))
+	debug_hint.add_theme_color_override("font_color", TEXT_HINT)
 	debug_hint.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	debug_hint.position = Vector2(12, 140)
 	debug_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -302,7 +302,7 @@ func _build_hint_and_look_layer() -> void:
 	look_hint.text = "deslizar aquí\npara mirar"
 	look_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	look_hint.add_theme_font_size_override("font_size", FS_CAPTION)
-	look_hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.65))
+	look_hint.add_theme_color_override("font_color", TEXT_HINT)
 	look_hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	look_hint.position = Vector2(-88, -120)
 	look_hint.custom_minimum_size = Vector2(70, 0)
@@ -771,7 +771,7 @@ func _render_upgrades() -> void:
 		sb.content_margin_top = 5
 		sb.content_margin_bottom = 5
 		panel.add_theme_stylebox_override("panel", sb)
-		panel.modulate = Color(1, 1, 1, 0.45) if locked else Color.WHITE
+		panel.modulate = Color(1, 1, 1, 0.7) if locked else Color.WHITE
 		var row := HBoxContainer.new()
 		panel.add_child(row)
 		var info := VBoxContainer.new()
