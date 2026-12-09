@@ -472,6 +472,7 @@ func open_sheet(name: String) -> void:
 		sheet_menu.visible = true
 		_reset_armed = false
 		_reset_btn.text = "Reiniciar partida"
+		_show_menu_tab(0)
 		_refresh_achievements()
 
 
@@ -489,58 +490,92 @@ func any_sheet_open() -> bool:
 
 ## ---------------- sheet: menú (ajustes, logros, reinicio) ----------------
 
+var _menu_tab_btns: Array[Button] = []
+var _menu_pages: Array[Control] = []
+
+
 func _build_sheet_menu() -> void:
 	sheet_menu = _sheet_panel("Menú")
 	var vb: VBoxContainer = sheet_menu.get_meta("content")
 
-	var sens_row := HBoxContainer.new()
-	vb.add_child(sens_row)
-	var sens_lbl := Label.new()
-	sens_lbl.text = "Sensibilidad de mirada"
-	sens_lbl.custom_minimum_size = Vector2(170, 0)
-	sens_row.add_child(sens_lbl)
-	var sens := HSlider.new()
-	sens.min_value = 0.4
-	sens.max_value = 2.0
-	sens.step = 0.05
-	sens.value = GameState.settings["sens"]
-	sens.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sens.value_changed.connect(func(v):
-		GameState.settings["sens"] = v
-		GameState.save_settings())
-	sens_row.add_child(sens)
+	# fila de pestañas: la activa lleva fondo gris claro (UITheme.tab_style)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", GAP_SM)
+	vb.add_child(tabs)
+	var names := ["Ajustes", "Logros", "Partida"]
+	for i in names.size():
+		var b := Button.new()
+		b.text = names[i]
+		b.flat = true
+		b.add_theme_font_size_override("font_size", FS_LABEL)
+		b.pressed.connect(func(): _show_menu_tab(i))
+		tabs.add_child(b)
+		_menu_tab_btns.append(b)
 
-	var vol_row := HBoxContainer.new()
-	vb.add_child(vol_row)
-	var vol_lbl := Label.new()
-	vol_lbl.text = "Volumen de efectos"
-	vol_lbl.custom_minimum_size = Vector2(170, 0)
-	vol_row.add_child(vol_lbl)
-	var vol := HSlider.new()
-	vol.min_value = 0.0
-	vol.max_value = 1.0
-	vol.step = 0.05
-	vol.value = GameState.settings["volume"]
-	vol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vol.value_changed.connect(func(v):
-		GameState.settings["volume"] = v
-		GameState.save_settings())
-	vol_row.add_child(vol)
+	# páginas: una visible a la vez
+	var ajustes := VBoxContainer.new()
+	ajustes.add_theme_constant_override("separation", GAP_MD)
+	vb.add_child(ajustes)
+	_menu_pages.append(ajustes)
+	_add_slider_row(ajustes, "Sensibilidad de mirada", 0.4, 2.0, 0.05, GameState.settings["sens"], "sens")
+	_add_slider_row(ajustes, "Volumen de efectos", 0.0, 1.0, 0.05, GameState.settings["volume"], "volume")
 
-	var ach_title := Label.new()
-	ach_title.text = "Logros"
-	ach_title.add_theme_color_override("font_color", ACCENT2)
-	vb.add_child(ach_title)
+	var logros := VBoxContainer.new()
+	logros.add_theme_constant_override("separation", GAP_SM)
+	vb.add_child(logros)
+	_menu_pages.append(logros)
 	for a in GameState.ACHIEVEMENTS_DEF:
 		var l := Label.new()
 		l.add_theme_font_size_override("font_size", FS_LABEL)
-		vb.add_child(l)
+		logros.add_child(l)
 		_ach_labels[a["id"]] = l
 
+	var partida := VBoxContainer.new()
+	partida.add_theme_constant_override("separation", GAP_MD)
+	vb.add_child(partida)
+	_menu_pages.append(partida)
+	var warn := Label.new()
+	warn.text = "Borra el progreso y vuelve al taller vacío."
+	warn.add_theme_color_override("font_color", TEXT_HINT)
+	warn.add_theme_font_size_override("font_size", FS_LABEL)
+	partida.add_child(warn)
 	_reset_btn = Button.new()
 	_reset_btn.text = "Reiniciar partida"
 	_reset_btn.pressed.connect(_on_reset_pressed)
-	vb.add_child(_reset_btn)
+	partida.add_child(_reset_btn)
+
+	_show_menu_tab(0)
+
+
+func _add_slider_row(parent: Control, text: String, lo: float, hi: float, step: float, value: float, key: String) -> void:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.custom_minimum_size = Vector2(170, 0)
+	row.add_child(lbl)
+	var sl := HSlider.new()
+	sl.min_value = lo
+	sl.max_value = hi
+	sl.step = step
+	sl.value = value
+	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sl.value_changed.connect(func(v):
+		GameState.settings[key] = v
+		GameState.save_settings())
+	row.add_child(sl)
+
+
+func _show_menu_tab(idx: int) -> void:
+	for i in _menu_pages.size():
+		_menu_pages[i].visible = i == idx
+		var on := i == idx
+		var btn := _menu_tab_btns[i]
+		var sb := UITheme.tab_style(on)
+		btn.add_theme_stylebox_override("normal", sb)
+		btn.add_theme_stylebox_override("hover", sb)
+		btn.add_theme_stylebox_override("pressed", sb)
+		btn.add_theme_color_override("font_color", TEXT if on else MUTED)
 
 
 func _refresh_achievements() -> void:
