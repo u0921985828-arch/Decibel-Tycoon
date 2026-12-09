@@ -220,16 +220,41 @@ func _film_mat(color: Color, alpha: float) -> StandardMaterial3D:
 	return m
 
 
+func _blob_mesh(rx: float, ry: float, seed_value: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var n := 14
+	var pts: Array[Vector2] = []
+	for i in n:
+		var a := TAU * float(i) / n
+		var r := 0.55 + rng.randf() * 0.45
+		pts.append(Vector2(cos(a) * rx * r, sin(a) * ry * r))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.BACK)
+	for i in n:
+		st.add_vertex(Vector3.ZERO)
+		st.add_vertex(Vector3(pts[i].x, pts[i].y, 0.0))
+		st.add_vertex(Vector3(pts[(i + 1) % n].x, pts[(i + 1) % n].y, 0.0))
+	return st.commit()
+
+
 func _build_wear() -> void:
 	var room: Dictionary = WorldData.ROOM
 	var stain := _film_mat(Color(0.55, 0.45, 0.3), 0.22)
-	for sp in [[-2.8, 1.6, 0.9, 0.7], [-1.0, 0.8, 1.4, 1.0], [2.4, 2.2, 0.7, 0.5]]:
-		var s := _plane(sp[2], sp[3], stain)
-		s.rotation.x = PI / 2.0
+	stain.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for sp in [[-2.8, 1.6, 0.45, 0.32, 11], [-1.0, 0.8, 0.7, 0.5, 23], [2.4, 2.2, 0.35, 0.25, 37]]:
+		var s := MeshInstance3D.new()
+		s.mesh = _blob_mesh(sp[2], sp[3], sp[4])
+		s.material_override = stain
 		s.position = Vector3(sp[0], sp[1], -room.d / 2.0 + 0.012)
-	var side_stain := _plane(1.2, 0.9, stain)
-	side_stain.rotation = Vector3(PI / 2.0, -PI / 2.0, 0.0)
+		add_child(s)
+	var side_stain := MeshInstance3D.new()
+	side_stain.mesh = _blob_mesh(0.5, 0.38, 53)
+	side_stain.material_override = stain
+	side_stain.rotation = Vector3(0.0, -PI / 2.0, 0.0)
 	side_stain.position = Vector3(room.w / 2.0 - 0.012, 2.5, 1.2)
+	add_child(side_stain)
 
 	var dust := _film_mat(Color(0.72, 0.7, 0.62), 0.35)
 	for s in range(3):
