@@ -166,6 +166,14 @@ func buy_upgrade(idx: int) -> bool:
 	return true
 
 
+## El golpe de dinamo rinde más en fases altas: la misma manivela mueve más
+## potencia cuando el taller produce monitores y torres, no radios de bolsillo.
+const CLICK_PHASE_SCALE := 0.5
+
+func click_gain() -> float:
+	return click_value * (1.0 + CLICK_PHASE_SCALE * phase_index())
+
+
 func reform_cost(id: String) -> int:
 	for r in REFORMS_DEF:
 		if r["id"] == id:

@@ -31,8 +31,8 @@ func _on_interacted(node: Node3D) -> void:
 			player.teleport_to(it.waypoint_key)
 			ui.hide_walk_hint()
 		"click_station":
-			GameState.gain_watts(GameState.click_value)
-			ui.toast("+" + ui.fmt(GameState.click_value) + " W")
+			GameState.gain_watts(GameState.click_gain())
+			ui.toast("+" + ui.fmt(GameState.click_gain()) + " W")
 			it.pulse()
 			world_builder.spin_crank()
 		"upgrade":
