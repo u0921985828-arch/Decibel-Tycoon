@@ -25,8 +25,8 @@ static func waypoints() -> Dictionary:
 	return {
 		"overview": {"pos": Vector3(0.0, EYE_Y, 3.5), "yaw": 0.0, "pitch": -0.05},
 		"workbench": {"pos": Vector3(0.0, EYE_Y, -1.3), "yaw": 0.0, "pitch": -0.18},
-		"shelf": {"pos": Vector3(SHELF_X + 1.9, EYE_Y, 0.0), "yaw": -PI / 2.0, "pitch": -0.08},
-		"table": {"pos": Vector3(TABLE_X - 1.9, EYE_Y, 0.0), "yaw": PI / 2.0, "pitch": -0.08},
+		"shelf": {"pos": Vector3(SHELF_X + 1.9, EYE_Y, 0.0), "yaw": PI / 2.0, "pitch": -0.08},
+		"table": {"pos": Vector3(TABLE_X - 1.9, EYE_Y, 0.0), "yaw": -PI / 2.0, "pitch": -0.08},
 	}
 
 

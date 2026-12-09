@@ -102,6 +102,21 @@ func _torus(r: float, tube: float, mat: Material, segs: int = 16, parent: Node3D
 	return _mesh_instance(tm, mat, parent)
 
 
+## vara/brazo recto entre dos puntos — evita cabezas de lámpara u otras
+## piezas "flotando" desconectadas de su base por falta de una pieza
+## que las una visualmente
+func _rod_between(a: Vector3, b: Vector3, radius: float, mat: Material, parent: Node3D = self) -> MeshInstance3D:
+	var diff := b - a
+	var rod := _cyl(radius, radius, diff.length(), mat, 8, parent)
+	rod.position = (a + b) * 0.5
+	var y_axis := diff.normalized()
+	var ref := Vector3.FORWARD if absf(y_axis.dot(Vector3.FORWARD)) < 0.99 else Vector3.RIGHT
+	var x_axis := y_axis.cross(ref).normalized()
+	var z_axis := x_axis.cross(y_axis).normalized()
+	rod.transform.basis = Basis(x_axis, y_axis, z_axis)
+	return rod
+
+
 func _plane(w: float, h: float, mat: Material, parent: Node3D = self) -> MeshInstance3D:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(w, h)
@@ -179,11 +194,14 @@ func _build_room() -> void:
 	_ensure_mats()
 	var room: Dictionary = WorldData.ROOM
 
+	# un plano horizontal ya mira hacia +Y (arriba) sin rotación: el
+	# suelo no necesita ninguna. El techo, en cambio, necesita 180° (no
+	# 90°) para mirar hacia abajo sin quedar de canto como una lámina
+	# vertical gigante que tapaba todo el cielo
 	var floor_mesh := _plane(room.w, room.d, MAT_FLOOR)
-	floor_mesh.rotation.x = -PI / 2.0
 
 	var ceil_mesh := _plane(room.w, room.d, MAT_CEIL)
-	ceil_mesh.rotation.x = PI / 2.0
+	ceil_mesh.rotation.x = PI
 	ceil_mesh.position.y = room.h
 
 	_wall(room.w, room.h, Vector3(0.0, room.h / 2.0, -room.d / 2.0), 0.0)
@@ -209,16 +227,20 @@ func _build_room() -> void:
 	frame_r.position = Vector3(door_w / 2.0, door_h / 2.0, room.d / 2.0)
 
 	var sign_ring := _torus(0.55, 0.08, _glow_mat(Color8(0xff, 0x6a, 0x3d), 0.4), 20)
+	sign_ring.rotation.x = PI / 2.0
 	sign_ring.position = Vector3(0.0, door_h + 0.55, room.d / 2.0 - 0.05)
 	var sign_cone := _cone(0.5, 0.35, _mat(Color8(0x2b, 0x2d, 0x33), 0.5), 20)
 	sign_cone.rotation.x = PI / 2.0
 	sign_cone.position = Vector3(0.0, door_h + 0.55, room.d / 2.0 - 0.02)
 
-	# ventana lateral
-	var win_frame := _box(1.6, 1.1, 0.06, MAT_METAL_DARK)
-	win_frame.position = Vector3(3.1, 1.9, -room.d / 2.0 + 0.03)
+	# ventana lateral — montada en la pared lateral derecha (no en la
+	# trasera, que es donde quedaba antes pese al nombre), con el marco
+	# y el cristal orientados en el mismo plano que esa pared (ry=-90°)
+	var win_frame := _box(0.06, 1.1, 1.6, MAT_METAL_DARK)
+	win_frame.position = Vector3(room.w / 2.0 - 0.03, 1.9, -1.6)
 	var win_glass := _plane(1.4, 0.9, MAT_GLASS)
-	win_glass.position = Vector3(3.1, 1.9, -room.d / 2.0 + 0.065)
+	win_glass.rotation = Vector3(PI / 2.0, -PI / 2.0, 0.0)
+	win_glass.position = Vector3(room.w / 2.0 - 0.065, 1.9, -1.6)
 
 	# conducto de ventilación
 	var duct := _box(0.5, 0.4, room.d - 1.0, MAT_METAL)
@@ -255,7 +277,11 @@ func _build_room() -> void:
 
 func _wall(w: float, h: float, pos: Vector3, ry: float) -> void:
 	var seg := _plane(w, h, MAT_WALL)
-	seg.rotation.y = ry
+	# un plano por defecto queda horizontal (normal +Y): hay que
+	# levantarlo a vertical con rotation.x=90° antes de orientarlo con
+	# ry, o la pared entera queda invisible (normal mirando al techo/
+	# suelo en vez de hacia la sala)
+	seg.rotation = Vector3(PI / 2.0, ry, 0.0)
 	seg.position = pos
 	var base := _box(w, 0.12, 0.035, MAT_METAL_DARK)
 	base.rotation.y = ry
@@ -315,6 +341,7 @@ func _build_yard() -> void:
 func _build_pegboard() -> void:
 	var room: Dictionary = WorldData.ROOM
 	var pegboard := _plane(3.4, 2.0, _mat(Color8(0x4a, 0x7f, 0xc9)))
+	pegboard.rotation.x = PI / 2.0
 	pegboard.position = Vector3(0.0, 2.05, -room.d / 2.0 + 0.02)
 
 	var tool_kit := ["hammer", "screwdriver", "wrench", "pliers", "tape", "saw"]
@@ -418,12 +445,16 @@ func _build_bench_station() -> void:
 	var mon_screen := _plane(0.22, 0.15, _glow_mat(Color8(0x3e, 0xc1, 0xff), 0.5))
 	mon_screen.position = Vector3(0.85, mon_body.position.y, bench_z - 0.12)
 
-	# lámpara de brazo
+	# lámpara de brazo — una vara recta conecta base y cabeza para que
+	# no quede flotando desconectada
+	var lamp_base_pos := Vector3(-0.9, 0.91, bench_z + 0.35)
+	var lamp_head_pos := Vector3(-0.6, 1.42, bench_z + 0.6)
 	var lamp_base := _cyl(0.09, 0.09, 0.03, MAT_METAL_DARK, 16)
-	lamp_base.position = Vector3(-0.9, 0.91, bench_z + 0.35)
+	lamp_base.position = lamp_base_pos
+	_rod_between(lamp_base_pos + Vector3(0.0, 0.02, 0.0), lamp_head_pos, 0.025, MAT_METAL_DARK)
 	var lamp_head := _cone(0.09, 0.12, MAT_METAL_DARK, 16)
 	lamp_head.rotation.z = PI * 0.65
-	lamp_head.position = Vector3(-0.6, 1.42, bench_z + 0.6)
+	lamp_head.position = lamp_head_pos
 	_bulb_light(Vector3(-0.6, 1.37, bench_z + 0.6), Color8(0xff, 0xd9, 0xa0), 0.4, 4.0)
 
 	# taburete
@@ -597,11 +628,14 @@ func _build_table_station() -> void:
 	ruler.rotation.y = 0.3
 	ruler.position = Vector3(table_x + 0.1, 0.885, 0.5)
 
+	var lamp_base_pos := Vector3(table_x + 0.35, 0.87, -0.8)
+	var lamp_head_pos := Vector3(table_x + 0.55, 1.3, -0.65)
 	var lamp_base := _cyl(0.08, 0.08, 0.03, MAT_METAL_DARK, 16)
-	lamp_base.position = Vector3(table_x + 0.35, 0.87, -0.8)
+	lamp_base.position = lamp_base_pos
+	_rod_between(lamp_base_pos + Vector3(0.0, 0.02, 0.0), lamp_head_pos, 0.022, MAT_METAL_DARK)
 	var lamp_head := _cone(0.09, 0.11, MAT_METAL_DARK, 16)
 	lamp_head.rotation.z = PI * 0.6
-	lamp_head.position = Vector3(table_x + 0.55, 1.3, -0.65)
+	lamp_head.position = lamp_head_pos
 	_bulb_light(Vector3(table_x + 0.5, 1.26, -0.65), Color8(0xbf, 0xe9, 0xff), 0.35, 4.0)
 
 	var display_shelf := _box(1.0, 0.04, 0.3, MAT_METAL_DARK)
