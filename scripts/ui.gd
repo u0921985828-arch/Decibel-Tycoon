@@ -414,6 +414,9 @@ func _build_overlay_once() -> void:
 	)
 
 
+## Hoja de altura fija: cabecera arriba, páginas en horizontal y barra de
+## navegación abajo. Nada se desplaza en vertical; el contenido se reparte
+## en páginas (ver _add_page) y se cambia de página con ‹ › o arrastrando.
 func _sheet_panel(title: String) -> Panel:
 	_build_overlay_once()
 	var panel := Panel.new()
@@ -424,21 +427,17 @@ func _sheet_panel(title: String) -> Panel:
 	panel.visible = false
 	root.add_child(panel)
 
-	var scroll := ScrollContainer.new()
-	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
-	# el margen del estilo "panel" no desplaza a los hijos: se aplica aquí
-	scroll.offset_left = UITheme.SHEET_PAD_X
-	scroll.offset_right = -UITheme.SHEET_PAD_X
-	scroll.offset_top = UITheme.SHEET_PAD_Y
-	scroll.offset_bottom = -UITheme.SHEET_PAD_Y
-	panel.add_child(scroll)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
-	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(vb)
+	var frame := VBoxContainer.new()
+	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame.offset_left = UITheme.SHEET_PAD_X
+	frame.offset_right = -UITheme.SHEET_PAD_X
+	frame.offset_top = UITheme.SHEET_PAD_Y
+	frame.offset_bottom = -UITheme.SHEET_PAD_Y
+	frame.add_theme_constant_override("separation", GAP_MD)
+	panel.add_child(frame)
 
 	var header := HBoxContainer.new()
-	vb.add_child(header)
+	frame.add_child(header)
 	var title_label := Label.new()
 	title_label.text = title
 	title_label.theme_type_variation = UITheme.DISPLAY_VARIATION
@@ -454,8 +453,78 @@ func _sheet_panel(title: String) -> Panel:
 	close_btn.pressed.connect(close_sheets)
 	header.add_child(close_btn)
 
-	panel.set_meta("content", vb)
+	var pager := ScrollContainer.new()
+	pager.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pager.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pager.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	frame.add_child(pager)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 0)
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pager.add_child(row)
+
+	var nav := HBoxContainer.new()
+	nav.alignment = BoxContainer.ALIGNMENT_CENTER
+	nav.add_theme_constant_override("separation", GAP_MD)
+	frame.add_child(nav)
+	var prev_btn := Button.new()
+	prev_btn.text = "‹"
+	prev_btn.custom_minimum_size = Vector2(40, 32)
+	nav.add_child(prev_btn)
+	var page_label := Label.new()
+	page_label.add_theme_color_override("font_color", MUTED)
+	page_label.add_theme_font_size_override("font_size", FS_LABEL)
+	nav.add_child(page_label)
+	var next_btn := Button.new()
+	next_btn.text = "›"
+	next_btn.custom_minimum_size = Vector2(40, 32)
+	nav.add_child(next_btn)
+
+	panel.set_meta("pager", pager)
+	panel.set_meta("pages_row", row)
+	panel.set_meta("pages", [])
+	panel.set_meta("page_idx", 0)
+	panel.set_meta("page_label", page_label)
+	panel.set_meta("nav", nav)
+	prev_btn.pressed.connect(func(): _go_page(panel, int(panel.get_meta("page_idx")) - 1))
+	next_btn.pressed.connect(func(): _go_page(panel, int(panel.get_meta("page_idx")) + 1))
+	pager.resized.connect(func():
+		for pg in panel.get_meta("pages"):
+			(pg as Control).custom_minimum_size.x = pager.size.x)
+
+	var first := _add_page(panel)
+	panel.set_meta("content", first)
 	return panel
+
+
+## Añade una página al final de la hoja y devuelve su VBox de contenido.
+func _add_page(panel: Control) -> VBoxContainer:
+	var pager: ScrollContainer = panel.get_meta("pager")
+	var pg := VBoxContainer.new()
+	pg.add_theme_constant_override("separation", 6)
+	pg.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pg.custom_minimum_size.x = pager.size.x
+	(panel.get_meta("pages_row") as HBoxContainer).add_child(pg)
+	(panel.get_meta("pages") as Array).append(pg)
+	_update_page_label(panel)
+	return pg
+
+
+func _go_page(panel: Control, idx: int) -> void:
+	var pages: Array = panel.get_meta("pages")
+	idx = clampi(idx, 0, pages.size() - 1)
+	panel.set_meta("page_idx", idx)
+	var pager: ScrollContainer = panel.get_meta("pager")
+	var tw := create_tween()
+	tw.tween_property(pager, "scroll_horizontal", int(idx * pager.size.x), 0.18)
+	_update_page_label(panel)
+
+
+func _update_page_label(panel: Control) -> void:
+	var pages: Array = panel.get_meta("pages")
+	var lbl: Label = panel.get_meta("page_label")
+	lbl.text = "%d / %d" % [int(panel.get_meta("page_idx")) + 1, pages.size()]
+	(panel.get_meta("nav") as Control).visible = pages.size() > 1
 
 
 func open_sheet(name: String) -> void:
@@ -467,6 +536,7 @@ func open_sheet(name: String) -> void:
 		_render_upgrades()
 	elif name == "editor":
 		sheet_editor.visible = true
+		_go_page(sheet_editor, 0)
 		_render_driver_size_chips()
 		_recompute_stats()
 		_render_models_list()
@@ -835,6 +905,9 @@ func _build_sheet_editor() -> void:
 	driver_cap_label.add_theme_color_override("font_color", MUTED)
 	vb.add_child(driver_cap_label)
 
+	# página 2: estadísticas, pedido y botón de fabricar
+	var p1 := _add_page(sheet_editor)
+
 	for stat_def in [["spl", "SPL (potencia)"], ["bass", "Graves"], ["pure", "Pureza"], ["eff", "Eficiencia"]]:
 		var key: String = stat_def[0]
 		var label: String = stat_def[1]
@@ -846,40 +919,42 @@ func _build_sheet_editor() -> void:
 		var n := Label.new()
 		n.text = "0"
 		row.add_child(n)
-		vb.add_child(row)
+		p1.add_child(row)
 		var bar := ProgressBar.new()
 		bar.min_value = 0
 		bar.max_value = 100
 		bar.show_percentage = false
 		bar.custom_minimum_size = Vector2(0, 9)
-		vb.add_child(bar)
+		p1.add_child(bar)
 		stat_bars[key] = bar
 		stat_labels[key] = n
 
 	req_box = VBoxContainer.new()
-	vb.add_child(req_box)
+	p1.add_child(req_box)
 
 	build_btn = Button.new()
 	build_btn.custom_minimum_size = Vector2(0, 48)
 	build_btn.pressed.connect(_on_build_pressed)
-	vb.add_child(build_btn)
+	p1.add_child(build_btn)
 	build_cost_label = Label.new()
 	build_cost_label.visible = false
-	vb.add_child(build_cost_label)
+	p1.add_child(build_cost_label)
 
 	var hint_l := Label.new()
 	hint_l.text = "El volumen de la caja limita cuántos drivers caben. Cada modelo consume piezas del banco de soldar."
 	hint_l.autowrap_mode = TextServer.AUTOWRAP_WORD
 	hint_l.add_theme_font_size_override("font_size", FS_SMALL)
 	hint_l.add_theme_color_override("font_color", MUTED)
-	vb.add_child(hint_l)
+	p1.add_child(hint_l)
 
+	# página 3: modelos fabricados
+	var p2 := _add_page(sheet_editor)
 	var models_title := Label.new()
 	models_title.text = "Modelos fabricados"
 	models_title.add_theme_font_size_override("font_size", FS_BODY)
-	vb.add_child(models_title)
+	p2.add_child(models_title)
 	models_list_box = VBoxContainer.new()
-	vb.add_child(models_list_box)
+	p2.add_child(models_list_box)
 
 
 func _field_label(text: String, _id: String) -> HBoxContainer:
