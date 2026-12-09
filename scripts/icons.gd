@@ -1,106 +1,170 @@
 extends RefCounted
-## Iconos de interfaz dibujados en código (sin assets externos): cada
-## sprite es una imagen de 24x24 construida con primitivas (polígonos,
-## discos, arcos y cápsulas) y se cachea la primera vez que se pide.
+## Iconos de interfaz como modelos 3D low poly: cada icono se construye
+## con primitivas y prismas extruidos en un SubViewport propio que se
+## renderiza una sola vez; la textura resultante se cachea y se usa
+## como cualquier Texture2D.
 
-const SIZE := 24
+const VIEW_PX := 96
 static var _cache: Dictionary = {}
 
 
-static func get_tex(name: String) -> Texture2D:
+static func get_tex(name: String, host: Node) -> Texture2D:
 	if _cache.has(name):
 		return _cache[name]
-	var img := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	match name:
-		"bolt":
-			_poly(img, [Vector2(15, 1), Vector2(5, 13), Vector2(11, 13), Vector2(8, 23), Vector2(19, 10), Vector2(13, 10), Vector2(17, 1)], Color8(0xff, 0xc8, 0x3d))
-		"rep":
-			_poly(img, [Vector2(5, 1), Vector2(10, 1), Vector2(9, 11), Vector2(5, 9)], Color8(0xd9, 0x42, 0x3f))
-			_poly(img, [Vector2(14, 1), Vector2(19, 1), Vector2(19, 9), Vector2(15, 11)], Color8(0xd9, 0x42, 0x3f))
-			_disc(img, Vector2(12, 15), 7.5, Color8(0xff, 0xc8, 0x3d))
-			_ring(img, Vector2(12, 15), 4.5, 5.5, Color8(0xc9, 0x8f, 0x1e))
-		"cone":
-			_poly(img, [Vector2(12, 2), Vector2(3, 19), Vector2(21, 19)], Color8(0x8a, 0x94, 0xa6))
-			_rect(img, Rect2(3, 19, 18, 3), Color8(0x5c, 0x66, 0x78))
-			_disc(img, Vector2(12, 19), 2.0, Color8(0x2b, 0x2d, 0x33))
-		"magnet":
-			_ring_arc(img, Vector2(12, 13), 6.5, 10.0, Color8(0xd9, 0x42, 0x3f), true)
-			_rect(img, Rect2(2, 13, 6, 9), Color8(0xd9, 0x42, 0x3f))
-			_rect(img, Rect2(16, 13, 6, 9), Color8(0xe8, 0xe8, 0xe8))
-		"coil":
-			_ring(img, Vector2(12, 12), 6.0, 10.0, Color8(0xe0, 0x8a, 0x3a))
-			_ring(img, Vector2(12, 12), 2.5, 4.0, Color8(0xb8, 0x62, 0x22))
-		"panel":
-			_rect(img, Rect2(3, 3, 18, 18), Color8(0xb9, 0x7a, 0x3f))
-			for gy in [7, 11, 15, 19]:
-				_rect(img, Rect2(4, gy, 16, 1), Color8(0x8a, 0x55, 0x26))
-		"wrench":
-			_capsule(img, Vector2(4, 20), Vector2(16, 8), 3.0, Color8(0xc7, 0xcc, 0xd6))
-			_ring(img, Vector2(18, 6), 2.5, 5.0, Color8(0xc7, 0xcc, 0xd6))
-		"ruler":
-			_poly(img, [Vector2(3, 21), Vector2(3, 3), Vector2(19, 21)], Color8(0xe8, 0xc1, 0x5a))
-			_poly(img, [Vector2(6, 19), Vector2(6, 9), Vector2(14, 19)], Color8(0xff, 0xf0, 0xd6))
-		"lock":
-			_ring_arc(img, Vector2(12, 10), 4.0, 6.5, Color8(0xc7, 0xcc, 0xd6), false)
-			_rect(img, Rect2(5, 10, 14, 12), Color8(0xc7, 0xcc, 0xd6))
-			_disc(img, Vector2(12, 15), 1.8, Color8(0x2b, 0x2d, 0x33))
-		"close":
-			_capsule(img, Vector2(5, 5), Vector2(19, 19), 1.6, Color8(0xf2, 0xf0, 0xe8))
-			_capsule(img, Vector2(19, 5), Vector2(5, 19), 1.6, Color8(0xf2, 0xf0, 0xe8))
-	var tex := ImageTexture.create_from_image(img)
+	var vp := SubViewport.new()
+	vp.size = Vector2i(VIEW_PX, VIEW_PX)
+	vp.transparent_bg = true
+	vp.own_world_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	host.add_child(vp)
+	var root := Node3D.new()
+	root.scale = Vector3.ONE * 0.8
+	vp.add_child(root)
+	_add_stage(vp)
+	_build(name, root)
+	var tex := vp.get_texture()
 	_cache[name] = tex
 	return tex
 
 
-static func _inside_poly(p: Vector2, pts: Array) -> bool:
-	return Geometry2D.is_point_in_polygon(p, pts)
+static func _add_stage(vp: SubViewport) -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(1, 1, 1)
+	env.ambient_light_energy = 0.75
+	var we := WorldEnvironment.new()
+	we.environment = env
+	vp.add_child(we)
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-45, 35, 0)
+	light.light_energy = 1.1
+	vp.add_child(light)
+	var cam := Camera3D.new()
+	cam.fov = 28.0
+	cam.position = Vector3(0, 0.3, 4.2)
+	vp.add_child(cam)
+	cam.current = true
+	cam.look_at(Vector3.ZERO)
 
 
-static func _poly(img: Image, pts: Array, col: Color) -> void:
-	for y in SIZE:
-		for x in SIZE:
-			if _inside_poly(Vector2(x + 0.5, y + 0.5), pts):
-				img.set_pixel(x, y, col)
+static func _mat(col: Color, metallic: float, rough: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.metallic = metallic
+	m.roughness = rough
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
 
 
-static func _disc(img: Image, c: Vector2, r: float, col: Color) -> void:
-	for y in SIZE:
-		for x in SIZE:
-			if Vector2(x + 0.5, y + 0.5).distance_to(c) <= r:
-				img.set_pixel(x, y, col)
+static func _part(root: Node3D, mesh: Mesh, col: Color, metallic: float, rough: float, pos: Vector3 = Vector3.ZERO, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = _mat(col, metallic, rough)
+	mi.position = pos
+	mi.rotation = rot
+	root.add_child(mi)
+	return mi
 
 
-static func _ring(img: Image, c: Vector2, r_in: float, r_out: float, col: Color) -> void:
-	for y in SIZE:
-		for x in SIZE:
-			var d := Vector2(x + 0.5, y + 0.5).distance_to(c)
-			if d >= r_in and d <= r_out:
-				img.set_pixel(x, y, col)
+static func _box(size: Vector3) -> BoxMesh:
+	var b := BoxMesh.new()
+	b.size = size
+	return b
 
 
-static func _ring_arc(img: Image, c: Vector2, r_in: float, r_out: float, col: Color, lower_half: bool) -> void:
-	for y in SIZE:
-		for x in SIZE:
-			var p := Vector2(x + 0.5, y + 0.5)
-			var d := p.distance_to(c)
-			var in_half := (p.y >= c.y) if lower_half else (p.y <= c.y)
-			if d >= r_in and d <= r_out and in_half:
-				img.set_pixel(x, y, col)
+static func _cyl(top_r: float, bottom_r: float, h: float, segs: int) -> CylinderMesh:
+	var c := CylinderMesh.new()
+	c.top_radius = top_r
+	c.bottom_radius = bottom_r
+	c.height = h
+	c.radial_segments = segs
+	return c
 
 
-static func _rect(img: Image, r: Rect2, col: Color) -> void:
-	for y in range(int(r.position.y), int(r.end.y)):
-		for x in range(int(r.position.x), int(r.end.x)):
-			if x >= 0 and y >= 0 and x < SIZE and y < SIZE:
-				img.set_pixel(x, y, col)
+static func _torus(inner_r: float, outer_r: float, rings: int, segs: int) -> TorusMesh:
+	var t := TorusMesh.new()
+	t.inner_radius = inner_r
+	t.outer_radius = outer_r
+	t.rings = rings
+	t.ring_segments = segs
+	return t
 
 
-static func _capsule(img: Image, a: Vector2, b: Vector2, w: float, col: Color) -> void:
-	for y in SIZE:
-		for x in SIZE:
-			var p := Vector2(x + 0.5, y + 0.5)
-			var ab := b - a
-			var t := clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
-			if p.distance_to(a + ab * t) <= w:
-				img.set_pixel(x, y, col)
+static func _half_ring_pts(r_in: float, r_out: float, segs: int) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in range(segs + 1):
+		var a := PI * float(i) / segs
+		pts.append(Vector2(cos(a) * r_out, sin(a) * r_out))
+	for i in range(segs, -1, -1):
+		var a := PI * float(i) / segs
+		pts.append(Vector2(cos(a) * r_in, sin(a) * r_in))
+	return pts
+
+
+static func _prism(pts: PackedVector2Array, depth: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var h := depth * 0.5
+	var tris := Geometry2D.triangulate_polygon(pts)
+	for i in range(0, tris.size(), 3):
+		for k in [0, 1, 2]:
+			var p: Vector2 = pts[tris[i + k]]
+			st.add_vertex(Vector3(p.x, p.y, h))
+		for k in [2, 1, 0]:
+			var p: Vector2 = pts[tris[i + k]]
+			st.add_vertex(Vector3(p.x, p.y, -h))
+	var n := pts.size()
+	for i in n:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[(i + 1) % n]
+		st.add_vertex(Vector3(a.x, a.y, h))
+		st.add_vertex(Vector3(b.x, b.y, h))
+		st.add_vertex(Vector3(b.x, b.y, -h))
+		st.add_vertex(Vector3(a.x, a.y, h))
+		st.add_vertex(Vector3(b.x, b.y, -h))
+		st.add_vertex(Vector3(a.x, a.y, -h))
+	st.generate_normals()
+	return st.commit()
+
+
+static func _build(name: String, root: Node3D) -> void:
+	match name:
+		"bolt":
+			var pts := PackedVector2Array([Vector2(0.28, 1.0), Vector2(-0.32, 0.08), Vector2(-0.02, 0.08), Vector2(-0.22, -1.0), Vector2(0.34, 0.02), Vector2(0.04, 0.02), Vector2(0.3, 1.0)])
+			_part(root, _prism(pts, 0.3), Color8(0xff, 0xc8, 0x3d), 0.2, 0.35)
+		"rep":
+			_part(root, _cyl(0.55, 0.55, 0.12, 10), Color8(0xf0, 0xb4, 0x3c), 0.7, 0.3, Vector3.ZERO, Vector3(PI / 2.0, 0, 0))
+			_part(root, _box(Vector3(0.32, 1.0, 0.05)), Color8(0xd9, 0x42, 0x3f), 0.0, 0.6, Vector3(-0.22, 0.85, -0.12), Vector3(0, 0, 0.28))
+			_part(root, _box(Vector3(0.32, 1.0, 0.05)), Color8(0xd9, 0x42, 0x3f), 0.0, 0.6, Vector3(0.22, 0.85, -0.12), Vector3(0, 0, -0.28))
+		"cone":
+			_part(root, _cyl(0.08, 0.6, 0.9, 8), Color8(0x8a, 0x94, 0xa6), 0.1, 0.5, Vector3.ZERO, Vector3(-PI / 2.0, 0, 0))
+			_part(root, _cyl(0.7, 0.7, 0.12, 10), Color8(0x2b, 0x2d, 0x33), 0.2, 0.6, Vector3(0, 0, 0.45), Vector3(-PI / 2.0, 0, 0))
+		"magnet":
+			_part(root, _prism(_half_ring_pts(0.36, 0.66, 12), 0.2), Color8(0xd9, 0x42, 0x3f), 0.0, 0.5)
+			_part(root, _box(Vector3(0.28, 0.5, 0.2)), Color8(0xd9, 0x42, 0x3f), 0.0, 0.5, Vector3(-0.48, -0.25, 0))
+			_part(root, _box(Vector3(0.28, 0.5, 0.2)), Color8(0xdd, 0xdf, 0xe4), 0.6, 0.35, Vector3(0.48, -0.25, 0))
+		"coil":
+			_part(root, _torus(0.26, 0.6, 10, 6), Color8(0xe0, 0x8a, 0x3a), 0.5, 0.4, Vector3.ZERO, Vector3(PI / 2.0, 0, 0))
+		"panel":
+			_part(root, _box(Vector3(1.2, 1.2, 0.14)), Color8(0xb9, 0x7a, 0x3f), 0.0, 0.8)
+			for gy in [-0.4, 0.0, 0.4]:
+				_part(root, _box(Vector3(1.0, 0.05, 0.02)), Color8(0x8a, 0x55, 0x26), 0.0, 0.8, Vector3(0, gy, 0.08))
+		"wrench":
+			var w := Node3D.new()
+			w.rotation = Vector3(0, 0, 0.5)
+			root.add_child(w)
+			_part(w, _box(Vector3(1.2, 0.2, 0.12)), Color8(0xc7, 0xcc, 0xd6), 0.8, 0.3)
+			for sy in [-0.22, 0.22]:
+				_part(w, _box(Vector3(0.22, 0.42, 0.14)), Color8(0xc7, 0xcc, 0xd6), 0.8, 0.3, Vector3(-0.78, sy, 0))
+			_part(w, _torus(0.14, 0.33, 10, 6), Color8(0xc7, 0xcc, 0xd6), 0.8, 0.3, Vector3(0.72, 0, 0), Vector3(PI / 2.0, 0, 0))
+			_part(w, _cyl(0.14, 0.14, 0.16, 6), Color8(0x2b, 0x2d, 0x33), 0.0, 0.8, Vector3(0.72, 0, 0), Vector3(PI / 2.0, 0, 0))
+		"ruler":
+			_part(root, _prism(PackedVector2Array([Vector2(-0.75, -0.75), Vector2(-0.75, 0.75), Vector2(0.75, -0.75)]), 0.12), Color8(0xe8, 0xc1, 0x5a), 0.0, 0.5)
+		"lock":
+			_part(root, _box(Vector3(0.9, 0.72, 0.26)), Color8(0xc7, 0xcc, 0xd6), 0.7, 0.35, Vector3(0, -0.2, 0))
+			_part(root, _prism(_half_ring_pts(0.2, 0.34, 12), 0.16), Color8(0xc7, 0xcc, 0xd6), 0.7, 0.35, Vector3(0, 0.3, 0))
+			_part(root, _cyl(0.08, 0.08, 0.04, 8), Color8(0x2b, 0x2d, 0x33), 0.0, 0.6, Vector3(0, -0.15, 0.14), Vector3(PI / 2.0, 0, 0))
+		"close":
+			_part(root, _box(Vector3(1.3, 0.26, 0.26)), Color8(0xf2, 0xf0, 0xe8), 0.0, 0.5, Vector3.ZERO, Vector3(0, 0, PI / 4.0))
+			_part(root, _box(Vector3(1.3, 0.26, 0.26)), Color8(0xf2, 0xf0, 0xe8), 0.0, 0.5, Vector3.ZERO, Vector3(0, 0, -PI / 4.0))

@@ -145,7 +145,7 @@ func _build_hud() -> void:
 	watts_label.add_theme_font_size_override("font_size", 24)
 	watts_label.add_theme_color_override("font_color", ACCENT)
 	var bolt_icon := TextureRect.new()
-	bolt_icon.texture = Icons.get_tex("bolt")
+	bolt_icon.texture = Icons.get_tex("bolt", self)
 	bolt_icon.custom_minimum_size = Vector2(22, 22)
 	bolt_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bolt_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -157,7 +157,7 @@ func _build_hud() -> void:
 	rep_label = Label.new()
 	rep_label.add_theme_color_override("font_color", ACCENT2)
 	var rep_icon := TextureRect.new()
-	rep_icon.texture = Icons.get_tex("rep")
+	rep_icon.texture = Icons.get_tex("rep", self)
 	rep_icon.custom_minimum_size = Vector2(22, 22)
 	rep_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rep_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -181,7 +181,7 @@ func _build_hud() -> void:
 		var hb := HBoxContainer.new()
 		hb.add_theme_constant_override("separation", 4)
 		var ic := TextureRect.new()
-		ic.texture = Icons.get_tex(entry[1])
+		ic.texture = Icons.get_tex(entry[1], self)
 		ic.custom_minimum_size = Vector2(18, 18)
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -414,7 +414,7 @@ func _sheet_panel(title: String) -> Panel:
 	hspacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(hspacer)
 	var close_btn := Button.new()
-	close_btn.icon = Icons.get_tex("close")
+	close_btn.icon = Icons.get_tex("close", self)
 	close_btn.expand_icon = true
 	close_btn.custom_minimum_size = Vector2(32, 32)
 	close_btn.pressed.connect(close_sheets)
@@ -491,7 +491,7 @@ func _render_pieces() -> void:
 		var head := HBoxContainer.new()
 		head.add_theme_constant_override("separation", 6)
 		var head_icon := TextureRect.new()
-		head_icon.texture = Icons.get_tex(def["icon"])
+		head_icon.texture = Icons.get_tex(def["icon"], self)
 		head_icon.custom_minimum_size = Vector2(18, 18)
 		head_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		head_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -581,7 +581,7 @@ func _chip_row(options: Array, selected: String, on_pick: Callable) -> HBoxConta
 		var locked: bool = opt.size() > 2 and opt[2]
 		var btn := Button.new()
 		btn.text = label
-		btn.icon = Icons.get_tex("lock") if locked else null
+		btn.icon = Icons.get_tex("lock", self) if locked else null
 		btn.toggle_mode = true
 		btn.button_pressed = id == selected
 		btn.disabled = locked
@@ -777,7 +777,7 @@ func _render_driver_size_chips() -> void:
 		var locked: bool = not unlocked_ids.has(d["id"])
 		var btn := Button.new()
 		btn.text = d["label"]
-		btn.icon = Icons.get_tex("lock") if locked else null
+		btn.icon = Icons.get_tex("lock", self) if locked else null
 		btn.toggle_mode = true
 		btn.button_pressed = d["id"] == driver_size_id
 		btn.disabled = locked
