@@ -39,6 +39,10 @@ var loading_screen: Control
 
 var sheet_upgrades: Control
 var sheet_editor: Control
+var sheet_menu: Control
+var _reset_armed: bool = false
+var _reset_btn: Button
+var _ach_labels: Dictionary = {}
 var overlay_bg: ColorRect
 var piece_grid_box: HBoxContainer
 var upgrade_list_box: VBoxContainer
@@ -82,6 +86,7 @@ func _ready() -> void:
 	_build_loading_screen()
 	_build_sheet_upgrades()
 	_build_sheet_editor()
+	_build_sheet_menu()
 
 	GameState.state_changed.connect(_render_hud)
 	GameState.offline_progress.connect(_on_offline_progress)
@@ -164,6 +169,11 @@ func _build_hud() -> void:
 	rep_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	row1.add_child(rep_icon)
 	row1.add_child(rep_label)
+	var menu_btn := Button.new()
+	menu_btn.text = "Menú"
+	menu_btn.add_theme_font_size_override("font_size", 11)
+	menu_btn.pressed.connect(func(): open_sheet("menu"))
+	row1.add_child(menu_btn)
 
 	wps_label = Label.new()
 	wps_label.add_theme_color_override("font_color", MUTED)
@@ -444,17 +454,97 @@ func open_sheet(name: String) -> void:
 		_render_driver_size_chips()
 		_recompute_stats()
 		_render_models_list()
+	elif name == "menu":
+		sheet_menu.visible = true
+		_reset_armed = false
+		_reset_btn.text = "Reiniciar partida"
+		_refresh_achievements()
 
 
 func close_sheets() -> void:
 	sheet_upgrades.visible = false
 	sheet_editor.visible = false
+	sheet_menu.visible = false
 	if overlay_bg:
 		overlay_bg.visible = false
 
 
 func any_sheet_open() -> bool:
-	return sheet_upgrades.visible or sheet_editor.visible
+	return sheet_upgrades.visible or sheet_editor.visible or sheet_menu.visible
+
+
+## ---------------- sheet: menú (ajustes, logros, reinicio) ----------------
+
+func _build_sheet_menu() -> void:
+	sheet_menu = _sheet_panel("Menú")
+	var vb: VBoxContainer = sheet_menu.get_meta("content")
+
+	var sens_row := HBoxContainer.new()
+	vb.add_child(sens_row)
+	var sens_lbl := Label.new()
+	sens_lbl.text = "Sensibilidad de mirada"
+	sens_lbl.custom_minimum_size = Vector2(170, 0)
+	sens_row.add_child(sens_lbl)
+	var sens := HSlider.new()
+	sens.min_value = 0.4
+	sens.max_value = 2.0
+	sens.step = 0.05
+	sens.value = GameState.settings["sens"]
+	sens.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sens.value_changed.connect(func(v):
+		GameState.settings["sens"] = v
+		GameState.save_settings())
+	sens_row.add_child(sens)
+
+	var vol_row := HBoxContainer.new()
+	vb.add_child(vol_row)
+	var vol_lbl := Label.new()
+	vol_lbl.text = "Volumen de efectos"
+	vol_lbl.custom_minimum_size = Vector2(170, 0)
+	vol_row.add_child(vol_lbl)
+	var vol := HSlider.new()
+	vol.min_value = 0.0
+	vol.max_value = 1.0
+	vol.step = 0.05
+	vol.value = GameState.settings["volume"]
+	vol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vol.value_changed.connect(func(v):
+		GameState.settings["volume"] = v
+		GameState.save_settings())
+	vol_row.add_child(vol)
+
+	var ach_title := Label.new()
+	ach_title.text = "Logros"
+	ach_title.add_theme_color_override("font_color", ACCENT2)
+	vb.add_child(ach_title)
+	for a in GameState.ACHIEVEMENTS_DEF:
+		var l := Label.new()
+		l.add_theme_font_size_override("font_size", 12)
+		vb.add_child(l)
+		_ach_labels[a["id"]] = l
+
+	_reset_btn = Button.new()
+	_reset_btn.text = "Reiniciar partida"
+	_reset_btn.pressed.connect(_on_reset_pressed)
+	vb.add_child(_reset_btn)
+
+
+func _refresh_achievements() -> void:
+	for a in GameState.ACHIEVEMENTS_DEF:
+		var l: Label = _ach_labels[a["id"]]
+		var done: bool = GameState.achievements.get(a["id"], false)
+		l.text = ("✔ " if done else "○ ") + a["name"] + " · " + a["desc"]
+		l.add_theme_color_override("font_color", ACCENT if done else MUTED)
+
+
+## primer toque: pide confirmar; el segundo borra la partida y recarga la escena
+func _on_reset_pressed() -> void:
+	if not _reset_armed:
+		_reset_armed = true
+		_reset_btn.text = "¿Seguro? Toca otra vez para borrar"
+		return
+	GameState.reset_progress()
+	get_tree().reload_current_scene()
 
 
 ## ---------------- sheet: banco de trabajo ----------------

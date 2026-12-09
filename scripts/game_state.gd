@@ -81,6 +81,31 @@ const ACHIEVEMENTS_DEF := [
 ]
 var achievements: Dictionary = {}
 
+## Ajustes de usuario (no forman parte de la partida): van en su propio fichero
+const SETTINGS_PATH := "user://decibel_tycoon_settings.cfg"
+var settings: Dictionary = {"sens": 1.0, "volume": 0.8}
+
+
+func load_settings() -> void:
+	var cf := ConfigFile.new()
+	if cf.load(SETTINGS_PATH) != OK:
+		return
+	settings["sens"] = float(cf.get_value("ajustes", "sens", 1.0))
+	settings["volume"] = float(cf.get_value("ajustes", "volume", 0.8))
+
+
+func save_settings() -> void:
+	var cf := ConfigFile.new()
+	cf.set_value("ajustes", "sens", settings["sens"])
+	cf.set_value("ajustes", "volume", settings["volume"])
+	cf.save(SETTINGS_PATH)
+
+
+## Borra la partida y deja el estado de nuevo; la escena se recarga desde main.
+func reset_progress() -> void:
+	_fresh_state()
+	save_game()
+
 const PIECE_CRAFT_BATCH := 4
 
 const SAVE_PATH := "user://decibel_tycoon_save.json"
@@ -109,6 +134,7 @@ var _last_save_unix: int = 0
 func _ready() -> void:
 	_fresh_state()
 	load_game()
+	load_settings()
 	check_achievements(true)
 	state_changed.connect(func(): check_achievements())
 

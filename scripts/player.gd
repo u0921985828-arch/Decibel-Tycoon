@@ -64,8 +64,9 @@ func teleport_to(key: String) -> void:
 func _on_look_delta(delta: Vector2) -> void:
 	if not _travel.is_empty():
 		return
-	yaw -= delta.x
-	pitch -= delta.y
+	var sens: float = GameState.settings["sens"]
+	yaw -= delta.x * sens
+	pitch -= delta.y * sens
 	pitch = clampf(pitch, PITCH_MIN, PITCH_MAX)
 
 

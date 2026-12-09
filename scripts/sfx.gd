@@ -16,7 +16,6 @@ var _next: int = 0
 func _ready() -> void:
 	for i in POOL:
 		var p := AudioStreamPlayer.new()
-		p.volume_db = -6.0
 		add_child(p)
 		_players.append(p)
 	_streams = {
@@ -36,6 +35,8 @@ func play(sound_name: String) -> void:
 	var p := _players[_next]
 	_next = (_next + 1) % POOL
 	p.stream = _streams[sound_name]
+	var vol: float = GameState.settings["volume"]
+	p.volume_db = linear_to_db(maxf(vol, 0.0001)) - 6.0
 	p.play()
 
 
