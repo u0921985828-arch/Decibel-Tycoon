@@ -1088,41 +1088,14 @@ func _build_waypoints() -> void:
 
 
 func _add_marker(key: String, pos: Vector3, label: String) -> void:
-	# anillo holográfico fino en vez de un disco macizo amarillo — mismo
-	# hitbox de siempre (radio 0.3), solo el aspecto cambia: un borde
-	# tenue cian-blanco, casi transparente, estilo "marcador técnico"
-	# en vez de un punto llamativo en el suelo
+	# sin aro visible en el suelo: solo la zona de interacción invisible
+	# (radio 0.3) para poder pulsar y ir a esa posición
 	var area := Interactable.new()
 	area.interact_type = "waypoint"
 	area.waypoint_key = key
 	area.label = "Ir a: " + label
 	add_child(area)
-	area.position = pos + Vector3(0.0, 0.015, 0.0)
-
-	# un TorusMesh por defecto YA yace plano (eje del agujero en Y,
-	# anillo en el plano XZ) — confirmado midiendo sus vértices
-	# (extent x=1, y=0.2, z=1 con radio exterior 0.5). Con
-	# rotation.x=90° el agujero pasa a Z y el anillo queda DE PIE,
-	# como un aro de cróquet saliendo del suelo (visto y confirmado en
-	# captura): justo lo contrario de "marcador plano en el suelo"
-	# tubo tan fino (0.012 sobre 0.28 de radio) se leía como un aro de
-	# alambre hueco en el suelo — grosor de tubo mucho mayor para que
-	# lea como una arandela/tuerca gruesa, con un hueco central
-	# pequeño en vez de un círculo vacío
-	var ring := _torus(0.28, 0.1, _glow_mat(Color8(0xa8, 0xe8, 0xff), 0.35), 24, area)
-	area.visual = ring
-
-	var core_mesh := CylinderMesh.new()
-	core_mesh.top_radius = 0.22
-	core_mesh.bottom_radius = 0.22
-	core_mesh.height = 0.005
-	var core := MeshInstance3D.new()
-	core.mesh = core_mesh
-	var core_mat := _glow_mat(Color8(0xa8, 0xe8, 0xff), 0.08)
-	core_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	core_mat.albedo_color.a = 0.12
-	core.material_override = core_mat
-	area.add_child(core)
+	area.position = pos
 
 	var shape := CollisionShape3D.new()
 	var cshape := CylinderShape3D.new()
