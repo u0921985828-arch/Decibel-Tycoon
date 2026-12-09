@@ -187,7 +187,10 @@ func _build_hud() -> void:
 	watts_label.add_theme_color_override("font_color", ACCENT)
 	var bolt_icon := TextureRect.new()
 	bolt_icon.texture = Icons.get_tex("bolt", self)
-	bolt_icon.custom_minimum_size = Vector2(22, 22)
+	# el rayo va contra la cifra grande (FS_DISPLAY), así que necesita más
+	# cuerpo que el resto de iconos para no quedar de adorno
+	bolt_icon.custom_minimum_size = Vector2(28, 28)
+	bolt_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bolt_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bolt_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	row1.add_child(bolt_icon)
@@ -197,6 +200,7 @@ func _build_hud() -> void:
 	var rep_icon := TextureRect.new()
 	rep_icon.texture = Icons.get_tex("rep", self)
 	rep_icon.custom_minimum_size = Vector2(22, 22)
+	rep_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	rep_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rep_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	row1.add_child(_vrule())
@@ -234,6 +238,7 @@ func _build_hud() -> void:
 		var ic := TextureRect.new()
 		ic.texture = Icons.get_tex(entry[1], self)
 		ic.custom_minimum_size = Vector2(18, 18)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		hb.add_child(ic)
@@ -1063,6 +1068,7 @@ func _render_pieces() -> void:
 		var head_icon := TextureRect.new()
 		head_icon.texture = Icons.get_tex(def["icon"], self)
 		head_icon.custom_minimum_size = Vector2(18, 18)
+		head_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		head_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		head_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		head.add_child(head_icon)
@@ -1175,6 +1181,12 @@ func _style_chip(btn: Button) -> void:
 	for kind in ["normal", "hover", "pressed", "disabled", "focus"]:
 		btn.add_theme_stylebox_override(kind, UITheme.chip_style(kind))
 	btn.add_theme_font_size_override("font_size", FS_SMALL)
+	# el icono 3D mide 96 px: se limita por tema, no con expand_icon, que no
+	# cuenta para el tamaño mínimo y dejaba el candado reducido a nada en un
+	# botón que se ciñe a su texto
+	btn.add_theme_constant_override("icon_max_width", 16)
+	btn.add_theme_constant_override("h_separation", 5)
+	btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
 	# el gris de botón deshabilitado del tema es casi el del texto normal
 	btn.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.3))
 
@@ -1189,8 +1201,6 @@ func _chip_row(options: Array, selected: String, on_pick: Callable) -> HBoxConta
 		var btn := Button.new()
 		btn.text = label
 		btn.icon = Icons.get_tex("lock", self) if locked else null
-		# el icono 3D es de 96 px: sin expand_icon empuja la altura de la fila
-		btn.expand_icon = true
 		btn.toggle_mode = true
 		btn.button_pressed = id == selected
 		btn.disabled = locked
@@ -1428,8 +1438,6 @@ func _render_driver_size_chips() -> void:
 		var btn := Button.new()
 		btn.text = d["label"]
 		btn.icon = Icons.get_tex("lock", self) if locked else null
-		# el icono 3D es de 96 px: sin expand_icon empuja la altura de la fila
-		btn.expand_icon = true
 		btn.toggle_mode = true
 		btn.button_pressed = d["id"] == driver_size_id
 		btn.disabled = locked
