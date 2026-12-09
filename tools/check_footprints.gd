@@ -41,7 +41,7 @@ func _initialize() -> void:
 				best_r = r
 		# la furgoneta se compone de dos mallas (carrocería + cabina): su huella es
 		# la unión de ambas, que no coincide con una sola malla; se comprueba a mano
-		var ok := best < 0.25 or k == "YARD_VAN"
+		var ok: bool = best < 0.25 or k == "YARD_VAN"
 		if not ok:
 			bad += 1
 		print("%-8s foot=%s  mejor_malla=%s  err=%.2f %s" % [k, fr, best_r, best, "OK" if ok else "REVISAR"])
