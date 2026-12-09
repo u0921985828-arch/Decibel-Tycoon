@@ -17,6 +17,15 @@ var models_group: Node3D
 var crank_pivot: Node3D
 var crank_target: float = 0.0
 
+## ---------------- modo desarrollador: cajas de colisión ----------------
+## F3 alterna una caja (wireframe) alrededor del AABB real de cada
+## MeshInstance3D del mapa — para ver de un vistazo si algo está mal
+## posicionado/hundido/flotando, sin tener que ir probando ángulos de
+## cámara a mano cada vez
+var _debug_box_nodes: Array = []
+var _debug_boxes_built: bool = false
+var _debug_boxes_visible: bool = false
+
 const UPGRADE_COLORS := [Color(1.0, 0.54, 0.24), Color(0.24, 0.76, 1.0), Color(0.29, 0.87, 0.5), Color(0.71, 0.48, 1.0)]
 const UPGRADE_Z_SLOTS := [-0.68, -0.22, 0.24, 0.70]
 
@@ -336,14 +345,21 @@ func _build_yard() -> void:
 	van_cab.position = Vector3(1.0, 0.42, 0.0)
 	for wp in [[-0.55, 0.4], [-0.55, -0.4], [0.6, 0.4], [0.6, -0.4]]:
 		var wheel := _cyl(0.18, 0.18, 0.1, _mat(Color8(0x1b, 0x1c, 0x1f), 0.9), 16, van)
-		wheel.rotation.z = PI / 2.0
+		# la furgoneta avanza en X (van_cab está en +X); una rueda
+		# necesita su eje (el Y del cilindro por defecto) alineado con Z
+		# (el ancho de vía), no con X — rotation.z la dejaba con la cara
+		# plana mirando al frente, como un platillo pegado al parachoques,
+		# en vez de verse de perfil como una rueda real
+		wheel.rotation.x = PI / 2.0
 		wheel.position = Vector3(wp[0], 0.18, wp[1])
 	van.position = Vector3(-1.8, 0.0, yard_z0 + 2.2)
 	van.rotation.y = 0.1
 
-	# farola
+	# farola — el brazo faltaba por completo: la bombilla quedaba a
+	# 0.45m del poste, flotando en el aire sin nada que la sostuviera
 	var lamp_post := _cyl(0.04, 0.06, 2.4, MAT_METAL_DARK, 10)
 	lamp_post.position = Vector3(2.4, 1.2, yard_z0 + 1.6)
+	_rod_between(Vector3(2.4, 2.35, yard_z0 + 1.6), Vector3(2.85, 2.3, yard_z0 + 1.6), 0.025, MAT_METAL_DARK)
 	_bulb_light(Vector3(2.85, 2.3, yard_z0 + 1.6), Color8(0xff, 0xf0, 0xc2), 0.45, 7.0)
 
 	# contenedor + bidones
@@ -815,6 +831,59 @@ func _build_entrance_decor() -> void:
 		radio_spk.position = Vector3(x - 0.05, y + 0.01, z + 0.06)
 		var radio_knob := _cyl(0.015, 0.015, 0.02, MAT_METAL, 8)
 		radio_knob.position = Vector3(x + 0.06, y + 0.01, z + 0.06)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
+		_build_debug_boxes()
+		_debug_boxes_visible = not _debug_boxes_visible
+		for box in _debug_box_nodes:
+			box.visible = _debug_boxes_visible
+
+
+func _build_debug_boxes() -> void:
+	if _debug_boxes_built:
+		return
+	_debug_boxes_built = true
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.15, 1.0, 0.35)
+	mat.no_depth_test = true
+	var meshes: Array = []
+	_collect_mesh_instances(self, meshes)
+	for mi in meshes:
+		var aabb: AABB = (mi as MeshInstance3D).get_aabb()
+		if aabb.size.length() < 0.001:
+			continue
+		var box := _wireframe_box_mesh(aabb, mat)
+		box.visible = false
+		mi.add_child(box)
+		_debug_box_nodes.append(box)
+
+
+func _collect_mesh_instances(node: Node, out: Array) -> void:
+	for child in node.get_children():
+		if child is MeshInstance3D:
+			out.append(child)
+		_collect_mesh_instances(child, out)
+
+
+func _wireframe_box_mesh(aabb: AABB, mat: Material) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_LINES)
+	var o: Vector3 = aabb.position
+	var s: Vector3 = aabb.size
+	var corners: Array = []
+	for i in range(8):
+		corners.append(o + Vector3(s.x * (i & 1), s.y * ((i >> 1) & 1), s.z * ((i >> 2) & 1)))
+	var edges := [[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 3], [2, 6], [3, 7], [4, 5], [4, 6], [5, 7], [6, 7]]
+	for e in edges:
+		st.add_vertex(corners[e[0]])
+		st.add_vertex(corners[e[1]])
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	return mi
 
 
 ## ---------------- cuerpo del jugador (primera persona) ----------------

@@ -231,6 +231,15 @@ func _build_hint_and_look_layer() -> void:
 	sprint_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(sprint_hint)
 
+	var debug_hint := Label.new()
+	debug_hint.text = "F3: cajas de colisión (debug)"
+	debug_hint.add_theme_font_size_override("font_size", 9)
+	debug_hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.35))
+	debug_hint.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	debug_hint.position = Vector2(12, 140)
+	debug_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(debug_hint)
+
 	var look_hint := Label.new()
 	look_hint.text = "deslizar aquí\npara mirar"
 	look_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
