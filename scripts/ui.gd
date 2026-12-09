@@ -1065,6 +1065,9 @@ func _render_pieces() -> void:
 		panel.add_child(inner)
 		var head := HBoxContainer.new()
 		head.add_theme_constant_override("separation", 6)
+		# alto par: con los 23 px que pide la etiqueta, un icono de 18 queda
+		# a medio píxel del centro de la fila
+		head.custom_minimum_size.y = 24
 		var head_icon := TextureRect.new()
 		head_icon.texture = Icons.get_tex(def["icon"], self)
 		head_icon.custom_minimum_size = Vector2(18, 18)
