@@ -519,6 +519,7 @@ func _sheet_panel(title: String, max_h: float = SHEET_MAX_H) -> Panel:
 	var prev_btn := Button.new()
 	prev_btn.text = "‹"
 	prev_btn.custom_minimum_size = Vector2(40, 32)
+	prev_btn.focus_mode = Control.FOCUS_NONE
 	nav.add_child(prev_btn)
 	var page_label := Label.new()
 	page_label.add_theme_color_override("font_color", MUTED)
@@ -527,6 +528,7 @@ func _sheet_panel(title: String, max_h: float = SHEET_MAX_H) -> Panel:
 	var next_btn := Button.new()
 	next_btn.text = "›"
 	next_btn.custom_minimum_size = Vector2(40, 32)
+	next_btn.focus_mode = Control.FOCUS_NONE
 	nav.add_child(next_btn)
 
 	panel.set_meta("pager", pager)
@@ -535,6 +537,8 @@ func _sheet_panel(title: String, max_h: float = SHEET_MAX_H) -> Panel:
 	panel.set_meta("page_idx", 0)
 	panel.set_meta("page_label", page_label)
 	panel.set_meta("nav", nav)
+	panel.set_meta("prev_btn", prev_btn)
+	panel.set_meta("next_btn", next_btn)
 	prev_btn.pressed.connect(func(): _go_page(panel, int(panel.get_meta("page_idx")) - 1))
 	next_btn.pressed.connect(func(): _go_page(panel, int(panel.get_meta("page_idx")) + 1))
 	pager.resized.connect(func():
@@ -621,8 +625,12 @@ func _snap_page(panel: Control) -> void:
 func _update_page_label(panel: Control) -> void:
 	var pages: Array = panel.get_meta("pages")
 	var lbl: Label = panel.get_meta("page_label")
-	lbl.text = "%d / %d" % [int(panel.get_meta("page_idx")) + 1, pages.size()]
+	var idx := int(panel.get_meta("page_idx"))
+	lbl.text = "%d / %d" % [idx + 1, pages.size()]
 	(panel.get_meta("nav") as Control).visible = pages.size() > 1
+	# en los extremos la flecha no lleva a ninguna parte: se apaga
+	(panel.get_meta("prev_btn") as Button).disabled = idx <= 0
+	(panel.get_meta("next_btn") as Button).disabled = idx >= pages.size() - 1
 
 
 func open_sheet(name: String) -> void:
