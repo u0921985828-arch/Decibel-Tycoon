@@ -166,6 +166,7 @@ func _build_hud() -> void:
 	var row1 := HBoxContainer.new()
 	col.add_child(row1)
 	watts_label = Label.new()
+	watts_label.theme_type_variation = UITheme.DISPLAY_VARIATION
 	watts_label.add_theme_font_size_override("font_size", FS_DISPLAY)
 	watts_label.add_theme_color_override("font_color", ACCENT)
 	var bolt_icon := TextureRect.new()
@@ -440,6 +441,7 @@ func _sheet_panel(title: String) -> Panel:
 	vb.add_child(header)
 	var title_label := Label.new()
 	title_label.text = title
+	title_label.theme_type_variation = UITheme.DISPLAY_VARIATION
 	title_label.add_theme_font_size_override("font_size", FS_TITLE)
 	header.add_child(title_label)
 	var hspacer := Control.new()

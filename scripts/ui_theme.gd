@@ -32,7 +32,12 @@ const PIECE := {
 # ---------- Tipografía ----------
 ## Familia: primera disponible en el sistema; si ninguna existe, Godot usa
 ## su fuente por defecto. Así no hay ficheros de fuente en el proyecto.
-const FONT_NAMES := ["Inter", "Segoe UI", "Helvetica Neue", "Roboto", "Noto Sans", "DejaVu Sans", "Arial"]
+## Fuentes incluidas en assets/fonts (SIL OFL 1.1; textos de licencia junto a cada fuente).
+## Cuerpo: Inter. Titulares y cifras: Bebas Neue.
+const FONT_BODY_PATH := "res://assets/fonts/Inter-Regular.otf"
+const FONT_DISPLAY_PATH := "res://assets/fonts/BebasNeue-Regular.ttf"
+## Variación de tema para titulares; úsala con label.theme_type_variation = "DisplayLabel".
+const DISPLAY_VARIATION := "DisplayLabel"
 
 ## Escala: solo estos tamaños. Texto nuevo usa uno de ellos.
 const FS_DISPLAY := 24
@@ -102,10 +107,12 @@ static func _box(color: Color, radius: int, border: Color = Color(0, 0, 0, 0), p
 ## Construye el Theme completo. Se llama una vez desde ui.gd y se asigna a la raíz.
 static func build() -> Theme:
 	var t := Theme.new()
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(FONT_NAMES)
-	t.default_font = font
+	var body: Font = load(FONT_BODY_PATH)
+	var display: Font = load(FONT_DISPLAY_PATH)
+	t.default_font = body
 	t.default_font_size = FS_BODY
+	t.set_type_variation(DISPLAY_VARIATION, "Label")
+	t.set_font("font", DISPLAY_VARIATION, display)
 
 	# Etiquetas
 	t.set_color("font_color", "Label", TEXT)

@@ -3,7 +3,9 @@
 Fuente de verdad: `scripts/ui_theme.gd`. Ningún control define colores ni tamaños propios.
 
 ## Tipografía
-- Familia: primera disponible de `FONT_NAMES` (sistema). Sin ficheros de fuente en el proyecto.
+- Cuerpo: Inter (`assets/fonts/Inter-Regular.otf`), SIL OFL 1.1.
+- Titulares y cifras: Bebas Neue (`assets/fonts/BebasNeue-Regular.ttf`), SIL OFL 1.1. Se aplica con `theme_type_variation = UITheme.DISPLAY_VARIATION`: cifra principal, títulos de hojas.
+- Licencias en `assets/fonts/OFL-*.txt`.
 - Escala (solo estos tamaños): 24 cifra principal · 18 valores · 16 títulos · 14 nombres · 13 cuerpo · 12 etiquetas · 11 metadatos · 10 pistas.
 - Texto sobre el mundo 3D lleva sombra 1 px (`TEXT_SHADOW`).
 
