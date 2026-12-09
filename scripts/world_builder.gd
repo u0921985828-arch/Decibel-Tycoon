@@ -260,6 +260,9 @@ func _build_room() -> void:
 	key.light_color = Color8(0xff, 0xf6, 0xdf)
 	key.light_energy = 0.55
 	key.rotation_degrees = Vector3(-55.0, -35.0, 0.0)
+	# sombras en la luz principal: dan volumen real a las piezas en vez
+	# del aspecto "plano" de solo luz ambiental + bombillas sin sombra
+	key.shadow_enabled = true
 	add_child(key)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
@@ -272,6 +275,19 @@ func _build_room() -> void:
 	e.fog_light_color = Color8(0xbf, 0xe6, 0xf5)
 	e.fog_density = 0.03
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	# brillo sutil (glow) para las bombillas/leds/cadena de oro — un
+	# toque de postprocesado que no depende de SSAO/SDFGI (no disponibles
+	# en el renderer "mobile" de este proyecto, solo en Forward+)
+	e.glow_enabled = true
+	e.glow_intensity = 0.5
+	e.glow_bloom = 0.05
+	e.glow_strength = 0.9
+	e.glow_hdr_threshold = 1.0
+	# ligero ajuste de contraste/saturación — se nota en capturas sin
+	# tocar ni una textura ni un modelo
+	e.adjustment_enabled = true
+	e.adjustment_contrast = 1.05
+	e.adjustment_saturation = 1.08
 	env.environment = e
 	add_child(env)
 
@@ -807,23 +823,33 @@ func _build_waypoints() -> void:
 
 
 func _add_marker(key: String, pos: Vector3, label: String) -> void:
-	var cyl_mesh := CylinderMesh.new()
-	cyl_mesh.top_radius = 0.3
-	cyl_mesh.bottom_radius = 0.3
-	cyl_mesh.height = 0.01
-	var mi := MeshInstance3D.new()
-	mi.mesh = cyl_mesh
-	var mat := _glow_mat(Color8(0xff, 0xb0, 0x20), 0.5)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mi.material_override = mat
+	# anillo holográfico fino en vez de un disco macizo amarillo — mismo
+	# hitbox de siempre (radio 0.3), solo el aspecto cambia: un borde
+	# tenue cian-blanco, casi transparente, estilo "marcador técnico"
+	# en vez de un punto llamativo en el suelo
 	var area := Interactable.new()
 	area.interact_type = "waypoint"
 	area.waypoint_key = key
 	area.label = "Ir a: " + label
 	add_child(area)
-	area.position = pos + Vector3(0.0, 0.02, 0.0)
-	area.add_child(mi)
-	area.visual = mi
+	area.position = pos + Vector3(0.0, 0.015, 0.0)
+
+	var ring := _torus(0.28, 0.012, _glow_mat(Color8(0xa8, 0xe8, 0xff), 0.35), 24, area)
+	ring.rotation.x = PI / 2.0
+	area.visual = ring
+
+	var core_mesh := CylinderMesh.new()
+	core_mesh.top_radius = 0.22
+	core_mesh.bottom_radius = 0.22
+	core_mesh.height = 0.005
+	var core := MeshInstance3D.new()
+	core.mesh = core_mesh
+	var core_mat := _glow_mat(Color8(0xa8, 0xe8, 0xff), 0.08)
+	core_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	core_mat.albedo_color.a = 0.12
+	core.material_override = core_mat
+	area.add_child(core)
+
 	var shape := CollisionShape3D.new()
 	var cshape := CylinderShape3D.new()
 	cshape.radius = 0.3

@@ -198,11 +198,31 @@ func compute_stats(cfg: Dictionary) -> Dictionary:
 	var size_score: float = min(100.0, log(cfg["liters"] + 1.0) / log(500.0) * 100.0)
 	var thick_score: float = min(100.0, (cfg["thick"] / 30.0) * 100.0)
 
-	var spl: float = min(100.0, driver_power * 18.0 + size_score * 0.25 + thick_score * 0.1 + mat_f * 15.0)
-	var bass: float = min(100.0, driver_power * 15.0 * bass_type_f + size_score * 0.35)
-	var pure: float = min(100.0, mat_f * 55.0 + thick_score * 0.25 - spl * 0.12 - (cfg["driverCount"] - 1) * 3.0)
-	pure = max(0.0, pure * pure_type_f)
-	var eff: float = max(0.0, 100.0 - cfg["driverCount"] * 7.0 - cfg["thick"] / 2.0 + mat_f * 18.0)
+	# acoplamiento driver/caja (Thiele-Small): cada tamaño de driver trae
+	# un volumen mínimo recomendado (DRIVER_SIZES.minVol) para no
+	# ahogarlo — caja de menos = sobreexcursión y distorsión — ni dejarlo
+	# flotando en una caja de más — graves flojos y "boomy", Qtc
+	# demasiado bajo. El punto dulce real cae algo por encima del
+	# mínimo (bass-reflex típico), no justo en él.
+	var vol_ratio: float = cfg["liters"] / max(0.05, dsize["minVol"] * cfg["driverCount"])
+	var loading_quality: float = clampf(1.0 - absf(log(max(0.1, vol_ratio / 1.6))) * 0.55, 0.25, 1.0)
+
+	var spl: float = min(100.0, driver_power * 18.0 * (0.6 + 0.4 * loading_quality) + size_score * 0.25 + thick_score * 0.1 + mat_f * 15.0)
+
+	# ley de hierro de Hoffman: para un driver dado no se puede maximizar
+	# a la vez extensión de graves, eficiencia y tamaño de caja. Una caja
+	# más grande que el mínimo extiende el bajo (hasta un límite), pero
+	# cuesta eficiencia — mover aire a baja frecuencia con la misma
+	# potencia sale más caro cuanto más grande es el recinto.
+	var bass: float = min(100.0, driver_power * 15.0 * bass_type_f * (0.5 + 0.5 * min(1.5, vol_ratio)) + size_score * 0.2)
+	var eff: float = max(0.0, 100.0 - cfg["driverCount"] * 7.0 - cfg["thick"] / 2.0 + mat_f * 12.0 - maxf(0.0, vol_ratio - 1.6) * 10.0)
+
+	# interferencia entre drivers (comb filtering/lobing en el cruce):
+	# crece con la raíz del número de altavoces, no de forma lineal —
+	# el segundo driver desalinea la fase mucho más que el quinto
+	var interference_penalty: float = sqrt(maxf(0.0, cfg["driverCount"] - 1.0)) * 4.0
+	var pure: float = min(100.0, mat_f * 55.0 + thick_score * 0.25 - spl * 0.12 - interference_penalty)
+	pure = max(0.0, pure * pure_type_f * (0.5 + 0.5 * loading_quality))
 
 	return {
 		"spl": int(round(clampf(spl, 0.0, 100.0))),
