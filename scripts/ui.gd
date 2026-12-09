@@ -825,7 +825,7 @@ func _on_build_pressed() -> void:
 	if model.is_empty():
 		return
 	_render_models_list()
-	toast("¡Modelo fabricado! +%s ⚡/s" % str(model["wps"]))
+	toast("¡Modelo fabricado! +%s ⚡/s · +%s 🏅" % [str(model["wps"]), fmt(model["repGain"])])
 	_recompute_stats()
 
 

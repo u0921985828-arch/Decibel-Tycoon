@@ -161,7 +161,12 @@ func recompute_passive() -> void:
 	var models_wps := 0.0
 	for m in models:
 		models_wps += m["wps"]
-	watts_per_sec = base + models_wps
+	# la reputación de marca mejora las ventas de lo que ya tienes
+	# construido (+0.2%/punto, sin tope artificial pero con rendimiento
+	# decreciente de facto porque cada punto de rep cuesta más que el
+	# anterior vía rep_gain en build_model)
+	var rep_mult: float = 1.0 + rep * 0.002
+	watts_per_sec = (base + models_wps) * rep_mult
 
 
 ## ---------------- Piezas ----------------
@@ -267,10 +272,18 @@ func build_model(cfg: Dictionary) -> Dictionary:
 	var stats := compute_stats(cfg)
 	var avg: float = (stats["spl"] + stats["bass"] + stats["pure"] + stats["eff"]) / 4.0
 	var wps: float = max(0.1, round(avg * (0.05 + cfg["liters"] * 0.01) * 10.0) / 10.0)
+	# cada modelo construido es un "pedido" cumplido: la reputación crece
+	# con la calidad y el tamaño del altavoz, como un cliente satisfecho
+	# que corre la voz — y la reputación acumulada sube el ingreso pasivo
+	# (recompute_passive), así que construir bien compensa con el tiempo,
+	# no solo en el momento de la venta
+	var rep_gain: float = (avg / 100.0) * (1.0 + cfg["liters"] * 0.02)
+	rep += rep_gain
 	var model := {
 		"name": "%s · %s · %sL · %sx%s\"" % [cfg["boxLabel"], cfg["materialLabel"], cfg["liters"], cfg["driverCount"], cfg["driverSizeId"]],
 		"wps": wps,
 		"stats": stats,
+		"repGain": rep_gain,
 	}
 	models.append(model)
 	recompute_passive()
