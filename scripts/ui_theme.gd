@@ -70,6 +70,10 @@ const SLOT_BG := Color(0.07, 0.08, 0.1, 0.62)
 const SLOT_BORDER := Color(1, 1, 1, 0.14)
 const SLOT_BORDER_ON := Color(1, 1, 1, 0.75)
 ## Sombra de texto sobre el mundo 3D (legibilidad sin fondo).
+## Línea de separación de 1 px: marca el corte entre bloques sin gastar
+## aire. Clara sobre la placa oscura, discreta frente al texto.
+const RULE := Color(1, 1, 1, 0.10)
+
 const TEXT_SHADOW := Color(0, 0, 0, 0.6)
 ## Teclas en caja: fondo oscuro, letra clara.
 const KEYCAP_BG := Color(0.12, 0.13, 0.17, 0.85)

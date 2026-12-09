@@ -80,6 +80,8 @@ var stat_bars: Dictionary = {}
 var stat_labels: Dictionary = {}
 var req_box: GridContainer
 var _pending_autosize: bool = false
+## Mediciones de alto en curso: solo la última manda.
+var _autosize_run: int = 0
 var _menu_body: VBoxContainer
 var build_btn: Button
 var build_cost_label: Label
@@ -197,8 +199,10 @@ func _build_hud() -> void:
 	rep_icon.custom_minimum_size = Vector2(22, 22)
 	rep_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rep_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row1.add_child(_vrule())
 	row1.add_child(rep_icon)
 	row1.add_child(rep_label)
+	row1.add_child(_vrule())
 	var menu_btn := Button.new()
 	menu_btn.text = "Menú"
 	menu_btn.add_theme_font_override("font", load(UITheme.FONT_DISPLAY_PATH))
@@ -220,6 +224,7 @@ func _build_hud() -> void:
 	col.add_child(phase_label)
 
 
+	col.add_child(_rule())
 	var piece_row := HBoxContainer.new()
 	piece_row.add_theme_constant_override("separation", 12)
 	col.add_child(piece_row)
@@ -507,6 +512,8 @@ func _sheet_panel(title: String, max_h: float = SHEET_MAX_H) -> Panel:
 	close_btn.custom_minimum_size = Vector2(CLOSE_BTN_W, 32)
 	close_btn.pressed.connect(close_sheets)
 	header.add_child(close_btn)
+	# la cabecera se separa del cuerpo con una línea, no con un hueco
+	frame.add_child(_rule())
 
 	var pager := ScrollContainer.new()
 	pager.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -614,7 +621,7 @@ func _go_page(panel: Control, idx: int) -> void:
 	var pager: ScrollContainer = panel.get_meta("pager")
 	# una transición cancela la anterior: dos a la vez dejaban el carrusel
 	# en una página y el contador en otra
-	var old = panel.get_meta("page_tween", null)
+	var old = panel.get_meta("page_tween") if panel.has_meta("page_tween") else null
 	if old != null and (old as Tween).is_valid():
 		(old as Tween).kill()
 	if pager.size.x <= 0.0:
@@ -634,42 +641,32 @@ func _go_page(panel: Control, idx: int) -> void:
 ## flechas y los huecos. Así la fila de flechas nunca queda fuera y no sobra
 ## aire aunque el contenido cambie (p. ej. al crecer la lista de modelos).
 func _autosize_sheet(panel: Control) -> void:
+	# si entra otra medición después, esta se abandona: dos a la vez dejaban
+	# la hoja con el alto de la pestaña anterior
+	_autosize_run += 1
+	var run := _autosize_run
 	var pager: ScrollContainer = panel.get_meta("pager")
-	await get_tree().process_frame
-	if not is_instance_valid(pager) or pager.size.y <= 0.0:
-		return
-	if panel == sheet_menu and _menu_body != null:
-		_menu_body.custom_minimum_size.y = await _measure_menu_tabs()
+	# dos pasadas: la primera da el alto, y al cambiarlo cambian los anchos y
+	# con ellos las líneas de los textos, así que la segunda lo afina
+	for _pass in 2:
 		await get_tree().process_frame
-	var tallest := 0.0
-	for pg in (panel.get_meta("pages") as Array):
-		tallest = maxf(tallest, (pg as Control).get_combined_minimum_size().y)
-	# todo lo que la hoja gasta fuera del carrusel, sea cual sea su alto
-	var chrome: float = panel.size.y - pager.size.y
-	panel.set_meta("max_h", ceilf(tallest + chrome))
-	_fit_sheet(panel)
+		if run != _autosize_run or not is_instance_valid(pager) or pager.size.y <= 0.0:
+			return
+		if panel == sheet_menu and _menu_body != null:
+			# la hoja se ciñe a la pestaña visible: reservar el alto de la
+			# más alta dejaba aire debajo de las otras dos
+			_menu_body.custom_minimum_size.y = 0
+		await get_tree().process_frame
+		if run != _autosize_run:
+			return
+		var tallest := 0.0
+		for pg in (panel.get_meta("pages") as Array):
+			tallest = maxf(tallest, (pg as Control).get_combined_minimum_size().y)
+		# todo lo que la hoja gasta fuera del carrusel, sea cual sea su alto
+		var chrome: float = panel.size.y - pager.size.y
+		panel.set_meta("max_h", ceilf(tallest + chrome))
+		_fit_sheet(panel)
 	_snap_page(panel)
-
-
-## Alto de la pestaña más alta del menú. Hay que enseñarlas una a una: una
-## pestaña oculta nunca se coloca, conserva su ancho mínimo y sus textos se
-## parten en muchas más líneas, así que su alto declarado no sirve.
-func _measure_menu_tabs() -> float:
-	var shown := 0
-	for i in _menu_pages.size():
-		if _menu_pages[i].visible:
-			shown = i
-	_menu_body.custom_minimum_size.y = 0
-	var top := 0.0
-	for i in _menu_pages.size():
-		for j in _menu_pages.size():
-			_menu_pages[j].visible = j == i
-		await get_tree().process_frame
-		top = maxf(top, _menu_pages[i].size.y)
-	for j in _menu_pages.size():
-		_menu_pages[j].visible = j == shown
-	await get_tree().process_frame
-	return top
 
 
 func _snap_page(panel: Control) -> void:
@@ -760,6 +757,7 @@ func _build_sheet_menu() -> void:
 		b.pressed.connect(func(): _show_menu_tab(i))
 		tabs.add_child(b)
 		_menu_tab_btns.append(b)
+	vb.add_child(_rule())
 
 	# páginas: una visible a la vez, dentro de un cuerpo cuyo alto es el de la
 	# pestaña más alta, para que la hoja no cambie de tamaño al cambiar de una
@@ -775,7 +773,7 @@ func _build_sheet_menu() -> void:
 	var form := _form_grid(ajustes)
 	_add_slider_row(form, "Sensibilidad de mirada", 0.4, 2.0, 0.05, GameState.settings["sens"], "sens")
 	_add_slider_row(form, "Volumen de efectos", 0.0, 1.0, 0.05, GameState.settings["volume"], "volume")
-	ajustes.add_child(_section_title("Controles"))
+	_add_section(ajustes, "Controles")
 	# cuatro columnas: teclas y descripción, dos parejas por fila, para que
 	# todas las teclas y todas las descripciones queden en vertical
 	var keys := GridContainer.new()
@@ -815,8 +813,11 @@ func _build_sheet_menu() -> void:
 	_menu_body.add_child(partida)
 	_menu_pages.append(partida)
 	var stats := GridContainer.new()
-	stats.columns = 4
+	# dos columnas: el nombre de la fase es largo y con cuatro se salía de la
+	# hoja; aquí cabe entero y la rejilla sigue siendo densa
+	stats.columns = 2
 	stats.add_theme_constant_override("h_separation", GAP_SM)
+	stats.add_theme_constant_override("v_separation", GAP_SM)
 	partida.add_child(stats)
 	for cap in ["Total ganado", "Fase", "Reformas", "Logros"]:
 		var tile := PanelContainer.new()
@@ -828,7 +829,8 @@ func _build_sheet_menu() -> void:
 		tile.add_child(tv)
 		var v := Label.new()
 		v.theme_type_variation = UITheme.DISPLAY_VARIATION
-		v.add_theme_font_size_override("font_size", FS_DISPLAY)
+		v.add_theme_font_size_override("font_size", FS_VALUE)
+		v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tv.add_child(v)
 		var c := Label.new()
 		c.text = cap
@@ -836,9 +838,7 @@ func _build_sheet_menu() -> void:
 		c.add_theme_font_size_override("font_size", FS_SMALL)
 		tv.add_child(c)
 		_part_vals.append(v)
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	partida.add_child(spacer)
+	partida.add_child(_rule())
 	var warn := Label.new()
 	warn.text = "Borra el progreso y vuelve al taller vacío."
 	warn.add_theme_color_override("font_color", TEXT_HINT)
@@ -894,6 +894,24 @@ func _fmt_slider(key: String, v: float) -> String:
 	return "%d %%" % roundi(v * 100.0)
 
 
+## Línea horizontal de 1 px: separa bloques sin gastar aire.
+func _rule() -> ColorRect:
+	var r := ColorRect.new()
+	r.color = UITheme.RULE
+	r.custom_minimum_size = Vector2(0, 1)
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return r
+
+
+## Línea vertical: separa los bloques de una fila (cartera del HUD).
+func _vrule(h: float = 22.0) -> ColorRect:
+	var r := ColorRect.new()
+	r.color = UITheme.RULE
+	r.custom_minimum_size = Vector2(1, h)
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return r
+
+
 ## Subtítulo de sección: misma familia que el título de la hoja pero menor,
 ## para que se distinga del cuerpo sin competir con la cabecera.
 func _section_title(text: String) -> Label:
@@ -946,6 +964,9 @@ func _show_menu_tab(idx: int) -> void:
 		btn.add_theme_stylebox_override("hover", sb)
 		btn.add_theme_stylebox_override("pressed", sb)
 		btn.add_theme_color_override("font_color", TEXT if on else MUTED)
+	# cada pestaña tiene su alto: la hoja lo sigue en vez de reservar el mayor
+	if sheet_menu != null and sheet_menu.visible:
+		_autosize_sheet(sheet_menu)
 
 
 func _refresh_achievements() -> void:
@@ -1148,7 +1169,7 @@ func _build_sheet_editor() -> void:
 	sheet_editor = _sheet_panel("Mesa de diseño", 440.0)
 	var vb: VBoxContainer = sheet_editor.get_meta("content")
 
-	vb.add_child(_section_label("Caja"))
+	_add_section(vb, "Caja")
 	vol_slider = HSlider.new()
 	vol_slider.min_value = 1
 	vol_slider.max_value = 100
@@ -1174,7 +1195,7 @@ func _build_sheet_editor() -> void:
 	)
 	thick_val_label = _slider_field(box_form, "Grosor de pared", thick_slider)
 
-	vb.add_child(_section_label("Tipo de caja"))
+	_add_section(vb, "Tipo de caja")
 	box_type_chips = _chip_row([
 		["sellada", "Sellada"], ["bassreflex", "Bass-reflex"], ["bandpass", "Bandpass"]
 	], box_type, func(id):
@@ -1183,7 +1204,7 @@ func _build_sheet_editor() -> void:
 	)
 	vb.add_child(box_type_chips)
 
-	vb.add_child(_section_label("Material"))
+	_add_section(vb, "Material")
 	material_chips = _chip_row([
 		["carton", "Cartón"], ["mdf", "MDF"], ["contrachapado", "Contrachapado"], ["carbono", "Fibra de carbono"]
 	], material, func(id):
@@ -1192,12 +1213,12 @@ func _build_sheet_editor() -> void:
 	)
 	vb.add_child(material_chips)
 
-	vb.add_child(_section_label("Tamaño de driver"))
+	_add_section(vb, "Tamaño de driver")
 	driver_size_chips = HBoxContainer.new()
 	driver_size_chips.add_theme_constant_override("separation", 6)
 	vb.add_child(driver_size_chips)
 
-	vb.add_child(_section_label("Número de drivers"))
+	_add_section(vb, "Número de drivers")
 	var stepper := HBoxContainer.new()
 	stepper.add_theme_constant_override("separation", 8)
 	vb.add_child(stepper)
@@ -1234,14 +1255,14 @@ func _build_sheet_editor() -> void:
 	# página 2: estadísticas, pedido y botón de fabricar
 	var p1 := _add_page(sheet_editor)
 
-	p1.add_child(_section_label("Medidas del modelo"))
+	_add_section(p1, "Medidas del modelo")
 	var stat_form := _form_grid(p1)
 	for stat_def in [["spl", "SPL (potencia)"], ["bass", "Graves"], ["pure", "Pureza"], ["eff", "Eficiencia"]]:
 		var made := _meter_row(stat_form, stat_def[1])
 		stat_bars[stat_def[0]] = made[0]
 		stat_labels[stat_def[0]] = made[1]
 
-	p1.add_child(_section_label("Piezas necesarias"))
+	_add_section(p1, "Piezas necesarias")
 	req_box = GridContainer.new()
 	req_box.columns = 4
 	req_box.add_theme_constant_override("h_separation", GAP_SM)
@@ -1310,18 +1331,32 @@ func _meter_row(grid: GridContainer, text: String) -> Array:
 	return [bar, n]
 
 
-func _section_label(text: String) -> Label:
-	return _section_title(text)
+## Rótulo de sección dentro de una página: el texto y, desde donde acaba
+## hasta el borde derecho, una línea que marca el corte sin gastar aire.
+func _add_section(parent: Control, text: String) -> void:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", GAP_MD)
+	hb.add_child(_section_title(text))
+	var r := _rule()
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(r)
+	parent.add_child(hb)
 
 
 ## Título de una página que es una lista entera (modelos, mejoras): va
 ## centrado como el de la hoja. Los rótulos de sección de un formulario se
 ## quedan a la izquierda, que es donde empiezan sus filas.
-func _page_title(text: String) -> Label:
-	var l := _section_title(text)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return l
+func _page_title(text: String) -> Control:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", GAP_MD)
+	var left := _rule()
+	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(left)
+	hb.add_child(_section_title(text))
+	var right := _rule()
+	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(right)
+	return hb
 
 
 func _liters_from_slider(v: float) -> float:
