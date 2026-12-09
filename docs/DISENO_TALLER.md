@@ -153,6 +153,10 @@ más.
    con su rótulo y su huella. Falta que dé componentes con rareza, que llega
    con `docs/DISENO_COMPONENTES.md`.
 3. Banco de proyectos → cierra el círculo de rarezas.
+   2 bis. Planos y aparatos hallados, fijos en el escenario (ver
+   `DISENO_COMPONENTES.md`, apartado 4 ter) — es barato de montar (son props
+   con un Interactable encima) y da la primera razón para recorrer el taller
+   entero, no solo los tres puestos de siempre.
 4. Ranuras de herramienta en los puestos de hoy (mesa y desguace).
 5. Cabina de escucha → hace que medir valga W.
 6. Línea de montaje → cierra el juego largo.

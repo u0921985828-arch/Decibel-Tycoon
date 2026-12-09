@@ -149,6 +149,71 @@ Las herramientas desplazan el estado, no lo sustituyen: la pistola de calor
 suma 15 al estado de los `borde` y el destornillador de carraca suma 10 a todo
 el trasto. Un tope de 100 cierra la escala.
 
+## 4 ter. Hallazgos: planos y aparatos para restaurar
+
+Lo de arriba (lotes, trastos) es el flujo que se repite solo, cada 90 s. Esto
+es lo contrario: cosas **fijas, una por partida**, puestas a mano en el
+escenario, que premian explorar el taller en vez de solo esperar en él. Añade
+la capa de "a ver qué hay por aquí" que un incremental necesita para no ser
+solo una cola de contadores.
+
+### Planos
+
+Un plano es un papel en el escenario (banco, estantería, mesa, patio, la
+pared del fondo que hoy está vacía) que al recogerse desbloquea algo **antes**
+de lo que tocaría por fase: un material, un tipo de caja, o un diseño de
+modelo con sus cifras ya fijadas (un "modelo de catálogo" que se puede
+fabricar sin pasar por el editor).
+
+8 a 10 planos por partida, repartidos en dificultad:
+
+| Dificultad | Dónde | Ejemplo de desbloqueo |
+|---|---|---|
+| Fácil (a la vista, fase 0-1) | sobre el banco, en la estantería | Bandpass, dos fases antes |
+| Media (detrás de un mueble, fase 2-3) | detrás de la mesa, bajo el banco | Contrachapado, una fase antes |
+| Difícil (hay que rodear o agacharse, fase 4+) | rincones del patio, bajo la furgoneta | Fibra de carbono, un modelo de catálogo de alta gama |
+
+Un plano no se compra ni se repite: si se pasa por alto, se queda ahí para
+cuando se vuelva a mirar. No caduca y no tiene coste quitarlo.
+
+### Aparatos hallados
+
+Un aparato hallado es distinto de un trasto de lote: está **fijo en el
+escenario**, roto a la vista, y lleva pintada su propia rareza (el color de
+la tabla del apartado 2: borde verde Común, azul Buena, violeta Fina, ámbar
+Prime, magenta Reliquia). Es el objeto que da el nombre a la mecánica que
+pedías: "me encuentro una radio verde" o "me encuentro una legendaria".
+
+Reglas:
+
+- El aparato tiene **N ranuras**, una por familia que le falta (una radio
+  pequeña: `cono` + `iman`; un equipo grande: las ocho familias).
+- La rareza del aparato es un **techo**, no un suelo: en una radio Común solo
+  entran componentes Común (nada mejor, y no hace falta nada peor). En una
+  Reliquia entra desde Común hasta Reliquia, pero la recompensa depende de
+  con qué la llenes.
+- Al completar todas las ranuras, el aparato se repara: suelta un componente
+  de la **misma rareza que él** en una familia a elegir, más reputación fija,
+  y desaparece del escenario (no vuelve a aparecer).
+- Reparar uno Común es casi gratis y enseña la mecánica; reparar uno
+  Reliquia pide haber acumulado componentes Prime de sobra para meter en las
+  ranuras, así que llega tarde por sí solo, sin necesidad de ponerle fase
+  mínima.
+
+Reparto por partida: 2 Común (fase 0, a la vista), 2 Buena (fase 1-2), 2 Fina
+(fase 3-4), 1 Prime (fase 5+), 1 Reliquia (fase 7+, el más escondido de
+todos). Son 8 aparatos fijos, visibles desde el principio como siluetas
+rotas aunque no se puedan llenar todavía: se ve lo que falta por hacer.
+
+### Por qué esto y no una tirada
+
+Ni el plano ni el aparato dependen del azar: están puestos una vez y se
+descubren explorando. El azar ya vive en el estado de cada trasto (apartado
+4 bis); aquí lo que varía es dónde mira el jugador, no un número. Las dos
+mecánicas se alimentan entre sí: los aparatos piden componentes que solo dan
+los lotes, y los planos adelantan los materiales que luego hacen falta para
+que una ranura de aparato alto tenga sentido.
+
 ## 5. Proyectos de pieza: subir de rareza
 
 Lo que cierra el círculo. En el banco de trabajo, un **proyecto** convierte
