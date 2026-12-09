@@ -489,7 +489,7 @@ func _sheet_panel(title: String, max_h: float = SHEET_MAX_H) -> Panel:
 	frame.offset_right = -UITheme.SHEET_PAD_X
 	frame.offset_top = UITheme.SHEET_PAD_Y
 	frame.offset_bottom = -UITheme.SHEET_PAD_Y
-	frame.add_theme_constant_override("separation", GAP_MD)
+	frame.add_theme_constant_override("separation", GAP_SM)
 	panel.add_child(frame)
 
 	var header := HBoxContainer.new()
@@ -605,7 +605,7 @@ func _fit_sheet(panel: Control) -> void:
 func _add_page(panel: Control) -> VBoxContainer:
 	var pager: ScrollContainer = panel.get_meta("pager")
 	var pg := VBoxContainer.new()
-	pg.add_theme_constant_override("separation", 6)
+	pg.add_theme_constant_override("separation", GAP_SM)
 	pg.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pg.custom_minimum_size.x = pager.size.x
 	(panel.get_meta("pages_row") as HBoxContainer).add_child(pg)
@@ -771,7 +771,7 @@ func _build_sheet_menu() -> void:
 	vb.add_child(_menu_body)
 
 	var ajustes := VBoxContainer.new()
-	ajustes.add_theme_constant_override("separation", GAP_MD)
+	ajustes.add_theme_constant_override("separation", GAP_SM)
 	_menu_body.add_child(ajustes)
 	_menu_pages.append(ajustes)
 	var form := _form_grid(ajustes)
@@ -813,7 +813,7 @@ func _build_sheet_menu() -> void:
 		_ach_desc[a["id"]] = d
 
 	var partida := VBoxContainer.new()
-	partida.add_theme_constant_override("separation", GAP_MD)
+	partida.add_theme_constant_override("separation", GAP_SM)
 	_menu_body.add_child(partida)
 	_menu_pages.append(partida)
 	var stats := GridContainer.new()

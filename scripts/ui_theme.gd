@@ -62,7 +62,7 @@ const GAP_MD := 8
 const GAP_LG := 12
 ## Relleno de las hojas (fuera del contenido): horizontal y vertical.
 const SHEET_PAD_X := 12
-const SHEET_PAD_Y := 10
+const SHEET_PAD_Y := 8
 
 
 ## Casillas del hotbar: translúcidas y oscuras; la activa sube el borde.
@@ -93,7 +93,7 @@ static func _knob(color: Color) -> ImageTexture:
 
 ## Pestaña: la activa lleva fondo gris claro; las demás, transparente.
 static func tab_style(active: bool) -> StyleBoxFlat:
-	return _box(Color(1, 1, 1, 0.12) if active else Color(0, 0, 0, 0), 6, Color(0, 0, 0, 0), 12, 6)
+	return _box(Color(1, 1, 1, 0.12) if active else Color(0, 0, 0, 0), 6, Color(0, 0, 0, 0), 12, 2)
 
 
 ## Botón de tecla: gris medio, plano, redondeado; tecla centrada en blanco.
