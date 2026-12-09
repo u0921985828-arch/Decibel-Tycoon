@@ -284,6 +284,7 @@ func build_model(cfg: Dictionary) -> Dictionary:
 		"wps": wps,
 		"stats": stats,
 		"repGain": rep_gain,
+		"cfg": cfg,
 	}
 	models.append(model)
 	recompute_passive()

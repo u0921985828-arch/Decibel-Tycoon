@@ -33,9 +33,9 @@ func _ready() -> void:
 	_build_waypoints()
 	_build_player_body()
 	GameState.upgrade_bought.connect(func(idx): _refresh_upgrade_mesh(idx))
-	GameState.model_built.connect(func(_m): _add_model_prop())
-	for _i in GameState.models.size():
-		_add_model_prop()
+	GameState.model_built.connect(func(m): _add_model_prop(m))
+	for m in GameState.models:
+		_add_model_prop(m)
 
 
 ## ---------------- helpers de primitivas ----------------
@@ -702,20 +702,74 @@ func _build_table_station() -> void:
 	poster.position = Vector3(table_x - 0.02, 1.9, 1.3)
 
 
-func _add_model_prop() -> void:
+const MODEL_MAT_COLOR := {
+	"carton": Color8(0xd9, 0xab, 0x6e), "mdf": Color8(0xb9, 0x7a, 0x3f),
+	"contrachapado": Color8(0x8a, 0x5a, 0x2e), "carbono": Color8(0x24, 0x25, 0x28),
+}
+const MODEL_MAT_ROUGH := {"carton": 0.9, "mdf": 0.75, "contrachapado": 0.6, "carbono": 0.25}
+const MODEL_MAT_METAL := {"carton": 0.0, "mdf": 0.0, "contrachapado": 0.0, "carbono": 0.55}
+const MODEL_DRIVER_SCALE := {
+	"2": 0.5, "4": 0.65, "6.5": 0.85, "8": 1.0, "10": 1.15, "12": 1.3, "15": 1.45, "18": 1.6,
+}
+
+## cada altavoz fabricado tenía antes un cuerpo genérico (tamaño
+## aleatorio, siempre madera marrón, un solo cono) sin relación con lo
+## que el jugador eligió de verdad en la mesa de diseño. Ahora el
+## tamaño sale de los litros reales, el color/acabado del material, el
+## número y tamaño de conos del driver elegido, y cada boxType deja un
+## rasgo visible (puerto de bass-reflex, cámara partida de bandpass).
+func _add_model_prop(model: Dictionary = {}) -> void:
 	if models_group == null:
 		return
-	var n := models_group.get_child_count() / 2
+	var n := models_group.get_child_count()
 	if n >= 10:
 		return
+	var cfg: Dictionary = model.get("cfg", {})
+	var liters: float = float(cfg.get("liters", 6.0))
+	var material: String = str(cfg.get("material", "mdf"))
+	var box_type: String = str(cfg.get("boxType", "sellada"))
+	var driver_count: int = int(cfg.get("driverCount", 1))
+	var driver_size_id: String = str(cfg.get("driverSizeId", "6.5"))
+
 	var table_x: float = WorldData.TABLE_X
-	var w: float = 0.14 + randf() * 0.07
-	var h: float = 0.14 + randf() * 0.07
-	var speaker := _box(w, h, w * 0.9, _mat(Color8(0x6b, 0x44, 0x23), 0.8), models_group)
-	speaker.position = Vector3(table_x - 0.1 + fmod(n, 3) * 0.24, 1.02 + floor(n / 3.0) * 0.17, -0.4 + fmod(n, 3) * 0.13)
-	var cone_deco := _cone(w * 0.3, 0.04, _mat(Color8(0x1b, 0x1c, 0x1f), 0.7), 12, models_group)
-	cone_deco.rotation.x = PI / 2.0
-	cone_deco.position = speaker.position + Vector3(0.0, 0.0, w * 0.46)
+	var w: float = clampf(0.1 + pow(max(0.5, liters), 1.0 / 3.0) * 0.06, 0.1, 0.3)
+	var h: float = w * 0.95
+	var d: float = w * 0.85
+
+	var body_mat := _mat(
+		MODEL_MAT_COLOR.get(material, Color8(0xb9, 0x7a, 0x3f)),
+		MODEL_MAT_ROUGH.get(material, 0.75),
+		MODEL_MAT_METAL.get(material, 0.0),
+	)
+
+	var wrapper := Node3D.new()
+	models_group.add_child(wrapper)
+	wrapper.position = Vector3(table_x - 0.1 + fmod(n, 3) * 0.24, 1.02 + floor(n / 3.0) * 0.17, -0.4 + fmod(n, 3) * 0.13)
+
+	_box(w, h, d, body_mat, wrapper)
+
+	# rejilla de conos: uno por driver (hasta 4 visibles), escalados por
+	# el tamaño de driver real elegido en la mesa de diseño. Puestos
+	# mirando hacia ARRIBA (grilla ancha hacia arriba, no la punta): el
+	# jugador ve estos modelos desde un ángulo variable sobre la mesa,
+	# no desde un lado fijo como el banco, así que "de cara" aquí es
+	# "boca arriba" — con rotation.x=PI/2 (como en el banco) la punta
+	# quedaba hacia el jugador y la boca ancha hacia dentro de la caja,
+	# es decir, el cono se veía "dado la vuelta"
+	var cone_r: float = w * 0.22 * float(MODEL_DRIVER_SCALE.get(driver_size_id, 0.85))
+	var count: int = clampi(driver_count, 1, 4)
+	for i in count:
+		var cx: float = (float(i) - float(count - 1) / 2.0) * (cone_r * 2.2)
+		var cone_deco := _cone(cone_r, 0.05, _mat(Color8(0x1b, 0x1c, 0x1f), 0.7), 10, wrapper)
+		cone_deco.rotation.x = PI
+		cone_deco.position = Vector3(cx, h / 2.0 + 0.02, d * 0.15)
+
+	if box_type == "bassreflex":
+		var port := _cyl(w * 0.1, w * 0.1, 0.02, _mat(Color8(0x12, 0x12, 0x14), 0.8), 10, wrapper)
+		port.position = Vector3(0.0, h / 2.0 + 0.011, -d * 0.3)
+	elif box_type == "bandpass":
+		var seam := _box(w * 1.01, 0.012, d * 0.3, _mat(Color8(0x14, 0x14, 0x16), 0.5), wrapper)
+		seam.position = Vector3(0.0, h / 2.0 + 0.007, -d * 0.3)
 
 
 ## ---------------- decorado de la entrada ----------------
