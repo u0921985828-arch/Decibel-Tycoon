@@ -731,6 +731,8 @@ func _chip_row(options: Array, selected: String, on_pick: Callable) -> HBoxConta
 		var btn := Button.new()
 		btn.text = label
 		btn.icon = Icons.get_tex("lock", self) if locked else null
+		# el icono 3D es de 96 px: sin expand_icon empuja la altura de la fila
+		btn.expand_icon = true
 		btn.toggle_mode = true
 		btn.button_pressed = id == selected
 		btn.disabled = locked
@@ -927,6 +929,8 @@ func _render_driver_size_chips() -> void:
 		var btn := Button.new()
 		btn.text = d["label"]
 		btn.icon = Icons.get_tex("lock", self) if locked else null
+		# el icono 3D es de 96 px: sin expand_icon empuja la altura de la fila
+		btn.expand_icon = true
 		btn.toggle_mode = true
 		btn.button_pressed = d["id"] == driver_size_id
 		btn.disabled = locked
