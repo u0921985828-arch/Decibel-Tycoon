@@ -14,10 +14,10 @@ signal reform_bought(id: String)
 signal offline_progress(seconds: float)
 
 const PIECE_TYPES := {
-	"conos":   {"name": "Conos",   "icon": "🔘", "cap": 16, "regen": 0.03},
-	"imanes":  {"name": "Imanes",  "icon": "🧲", "cap": 16, "regen": 0.03},
-	"bobinas": {"name": "Bobinas", "icon": "🌀", "cap": 16, "regen": 0.03},
-	"paneles": {"name": "Paneles", "icon": "🪵", "cap": 10, "regen": 0.015},
+	"conos":   {"name": "Conos",   "icon": "cone", "cap": 16, "regen": 0.03},
+	"imanes":  {"name": "Imanes",  "icon": "magnet", "cap": 16, "regen": 0.03},
+	"bobinas": {"name": "Bobinas", "icon": "coil", "cap": 16, "regen": 0.03},
+	"paneles": {"name": "Paneles", "icon": "panel", "cap": 10, "regen": 0.015},
 }
 const PIECE_ORDER := ["imanes", "conos", "bobinas", "paneles"]
 

@@ -1,4 +1,5 @@
 extends CanvasLayer
+const Icons := preload("res://scripts/icons.gd")
 ## UI — puerto de toda la capa DOM del prototipo (HUD, hint, joystick,
 ## crosshair/prompt, toast, y las dos "sheets": banco de trabajo y
 ## mesa de diseño). Construida por código, igual que GameLogic: lee
@@ -143,12 +144,24 @@ func _build_hud() -> void:
 	watts_label = Label.new()
 	watts_label.add_theme_font_size_override("font_size", 24)
 	watts_label.add_theme_color_override("font_color", ACCENT)
+	var bolt_icon := TextureRect.new()
+	bolt_icon.texture = Icons.get_tex("bolt")
+	bolt_icon.custom_minimum_size = Vector2(22, 22)
+	bolt_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bolt_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row1.add_child(bolt_icon)
 	row1.add_child(watts_label)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row1.add_child(spacer)
 	rep_label = Label.new()
 	rep_label.add_theme_color_override("font_color", ACCENT2)
+	var rep_icon := TextureRect.new()
+	rep_icon.texture = Icons.get_tex("rep")
+	rep_icon.custom_minimum_size = Vector2(22, 22)
+	rep_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rep_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row1.add_child(rep_icon)
 	row1.add_child(rep_label)
 
 	wps_label = Label.new()
@@ -164,11 +177,20 @@ func _build_hud() -> void:
 	var piece_row := HBoxContainer.new()
 	piece_row.add_theme_constant_override("separation", 12)
 	col.add_child(piece_row)
-	for entry in [["imanes", "🧲"], ["conos", "🔘"], ["bobinas", "🌀"], ["paneles", "🪵"]]:
+	for entry in [["imanes", "magnet"], ["conos", "cone"], ["bobinas", "coil"], ["paneles", "panel"]]:
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 4)
+		var ic := TextureRect.new()
+		ic.texture = Icons.get_tex(entry[1])
+		ic.custom_minimum_size = Vector2(18, 18)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		hb.add_child(ic)
 		var l := Label.new()
 		l.add_theme_color_override("font_color", MUTED)
 		l.add_theme_font_size_override("font_size", 11)
-		piece_row.add_child(l)
+		hb.add_child(l)
+		piece_row.add_child(hb)
 		piece_row_labels[entry[0]] = l
 
 	offline_banner = Label.new()
@@ -178,13 +200,12 @@ func _build_hud() -> void:
 
 
 func _render_hud() -> void:
-	watts_label.text = fmt(GameState.watts) + " W"
+	watts_label.text = fmt(GameState.watts)
 	wps_label.text = "+" + fmt(GameState.watts_per_sec) + "/s"
-	rep_label.text = "Rep " + fmt(GameState.rep)
+	rep_label.text = fmt(GameState.rep)
 	phase_label.text = GameState.phase_name()
 	for k in piece_row_labels:
-		var icon: String = GameState.PIECE_TYPES[k]["icon"]
-		(piece_row_labels[k] as Label).text = "%s %d" % [icon, int(floor(GameState.pieces[k]))]
+		(piece_row_labels[k] as Label).text = str(int(floor(GameState.pieces[k])))
 
 
 func _on_offline_progress(seconds: float) -> void:
@@ -393,7 +414,8 @@ func _sheet_panel(title: String) -> Panel:
 	hspacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(hspacer)
 	var close_btn := Button.new()
-	close_btn.text = "✕"
+	close_btn.icon = Icons.get_tex("close")
+	close_btn.expand_icon = true
 	close_btn.custom_minimum_size = Vector2(32, 32)
 	close_btn.pressed.connect(close_sheets)
 	header.add_child(close_btn)
@@ -430,7 +452,7 @@ func any_sheet_open() -> bool:
 ## ---------------- sheet: banco de trabajo ----------------
 
 func _build_sheet_upgrades() -> void:
-	sheet_upgrades = _sheet_panel("🔧 Banco de trabajo")
+	sheet_upgrades = _sheet_panel("Banco de trabajo")
 	var vb: VBoxContainer = sheet_upgrades.get_meta("content")
 
 	piece_grid_box = HBoxContainer.new()
@@ -466,10 +488,19 @@ func _render_pieces() -> void:
 		panel.add_theme_stylebox_override("panel", sb)
 		var inner := VBoxContainer.new()
 		panel.add_child(inner)
+		var head := HBoxContainer.new()
+		head.add_theme_constant_override("separation", 6)
+		var head_icon := TextureRect.new()
+		head_icon.texture = Icons.get_tex(def["icon"])
+		head_icon.custom_minimum_size = Vector2(18, 18)
+		head_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		head_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		head.add_child(head_icon)
 		var icon_label := Label.new()
-		icon_label.text = "%s %s" % [def["icon"], def["name"]]
+		icon_label.text = def["name"]
 		icon_label.add_theme_font_size_override("font_size", 12)
-		inner.add_child(icon_label)
+		head.add_child(icon_label)
+		inner.add_child(head)
 		var cnt_label := Label.new()
 		cnt_label.text = "%d / %d" % [cur, def["cap"]]
 		cnt_label.add_theme_font_size_override("font_size", 15)
@@ -513,7 +544,7 @@ func _render_upgrades() -> void:
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(info)
 		var title_l := Label.new()
-		title_l.text = u["name"] + (" 🔒" if locked else "")
+		title_l.text = u["name"] + (" (bloqueado)" if locked else "")
 		title_l.add_theme_font_size_override("font_size", 14)
 		info.add_child(title_l)
 		var desc_l := Label.new()
@@ -549,7 +580,8 @@ func _chip_row(options: Array, selected: String, on_pick: Callable) -> HBoxConta
 		var label: String = opt[1]
 		var locked: bool = opt.size() > 2 and opt[2]
 		var btn := Button.new()
-		btn.text = label + (" 🔒" if locked else "")
+		btn.text = label
+		btn.icon = Icons.get_tex("lock") if locked else null
 		btn.toggle_mode = true
 		btn.button_pressed = id == selected
 		btn.disabled = locked
@@ -564,7 +596,7 @@ func _chip_row(options: Array, selected: String, on_pick: Callable) -> HBoxConta
 
 
 func _build_sheet_editor() -> void:
-	sheet_editor = _sheet_panel("📐 Mesa de diseño")
+	sheet_editor = _sheet_panel("Mesa de diseño")
 	var vb: VBoxContainer = sheet_editor.get_meta("content")
 
 	vb.add_child(_field_label("Volumen interno", "vol"))
@@ -744,7 +776,8 @@ func _render_driver_size_chips() -> void:
 	for d in GameState.DRIVER_SIZES:
 		var locked: bool = not unlocked_ids.has(d["id"])
 		var btn := Button.new()
-		btn.text = d["label"] + (" 🔒" if locked else "")
+		btn.text = d["label"]
+		btn.icon = Icons.get_tex("lock") if locked else null
 		btn.toggle_mode = true
 		btn.button_pressed = d["id"] == driver_size_id
 		btn.disabled = locked
