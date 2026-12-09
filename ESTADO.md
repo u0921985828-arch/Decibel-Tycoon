@@ -53,3 +53,20 @@ Commit c9388f6, pusheado a ccr-ebe58d9b-wr36m8.
   el resto del juego — no assets externos, no rig/animación compleja.
 - Cuerpo colgado del nodo Player (sigue yaw), no de Head (no sigue
   pitch) — convención estándar de "cuerpo en primera persona".
+
+## Hecho (batch "mejorar x20", confirmado opción A)
+- Marcadores de suelo → anillo sutil (ceaff5b)
+- compute_stats físico real, Hoffman, interferencia (ceaff5b)
+- Sombras + glow en WorldEnvironment (ceaff5b)
+- rep: mecánica de reputación/crecimiento de negocio (e5839ee)
+- Colisión sólida banco/estantería/mesa (47c577c)
+- Hover-texts más ricos (hint, dinamo, mesa, mejoras) + hardware de
+  detalle (tornillos, escuadras, cable dinamo-multímetro) (d6a13ba)
+
+## Pendiente (no bloqueante, dentro de "x20")
+- Variedad visual en piezas/tiles construidos (los modelos fabricados
+  no tienen representación 3D propia en el taller, solo en el HUD)
+- "Modos de colocación": este juego no tiene un sistema de colocación
+  libre por el jugador (todo es fijo, generado una vez al cargar) — no
+  hay nada que mejorar ahí salvo que se pida construir ese sistema
+  desde cero, que sería una función nueva, no una mejora
