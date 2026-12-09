@@ -1087,6 +1087,9 @@ func _render_pieces() -> void:
 		var btn := Button.new()
 		btn.text = "Completo" if full else ("Forjar +%d · %s W" % [GameState.PIECE_CRAFT_BATCH, fmt(cost)])
 		btn.disabled = full
+		# proporción de chip: dentro de una tarjeta pequeña, con el relleno de
+		# botón se comía la mitad del alto
+		_style_chip(btn)
 		btn.pressed.connect(func():
 			if GameState.craft_piece(k):
 				_render_pieces()
