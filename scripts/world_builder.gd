@@ -399,6 +399,9 @@ func _build_yard() -> void:
 	lamp_post.position = Vector3(2.4, 1.2, yard_z0 + 1.6)
 	_rod_between(Vector3(2.4, 2.35, yard_z0 + 1.6), Vector3(2.85, 2.3, yard_z0 + 1.6), 0.025, MAT_METAL_DARK)
 	_bulb_light(Vector3(2.85, 2.3, yard_z0 + 1.6), Color8(0xff, 0xf0, 0xc2), 0.45, 7.0)
+	var yard_socket := _box(0.12, 0.12, 0.02, _mat(Color8(0xf2, 0xf0, 0xe8)))
+	yard_socket.position = Vector3(2.4, 0.35, yard_z0 + 0.01)
+	_run_cable([Vector3(2.44, 2.25, yard_z0 + 1.65), Vector3(2.44, 0.05, yard_z0 + 1.65), Vector3(2.44, 0.01, yard_z0 + 0.2), Vector3(2.4, 0.35, yard_z0 + 0.05)], _mat(Color8(0x22, 0x28, 0x31), 0.8))
 
 	# contenedor + bidones
 	var bin_out := _box(0.7, 0.7, 0.6, _mat(Color8(0x2b, 0x6b, 0xcc), 0.6))
