@@ -629,27 +629,28 @@ func _hang_tool(x: float, y: float, type: String) -> void:
 			var tape_tab := _box(0.025, 0.012, 0.01, _mat(Color8(0xf2, 0xc2, 0x00)), g)
 			tape_tab.position = Vector3(0.09, -0.04, 0.03)
 		"saw":
-			# serrucho de costilla real: hoja de chapa que se estrecha hacia
-			# la punta, dientes triangulares en el borde inferior, y el mango
-			# de plástico atornillado a la parte trasera de la hoja (dos
-			# tornillos visibles) — no un bloque suelto a un extremo
-			var blade_near := _rbox(0.2, 0.1, 0.012, MAT_METAL, g)
-			blade_near.position = Vector3(-0.0, 0.0, 0.0)
-			var blade_far := _rbox(0.14, 0.07, 0.012, MAT_METAL, g)
-			blade_far.position = Vector3(0.17, -0.015, 0.0)
-			for tooth_i in range(16):
-				var tooth := _cone(0.011, 0.02, MAT_METAL, 3, g)
-				tooth.rotation.z = PI
-				tooth.rotation.y = PI / 6.0
-				tooth.position = Vector3(-0.09 + tooth_i * 0.0175, -0.06 + tooth_i * -0.0003, 0.0)
-			var spine := _rbox(0.06, 0.035, 0.012, MAT_METAL_DARK, g)
-			spine.position = Vector3(-0.13, 0.065, 0.0)
-			var grip := _rbox(0.1, 0.12, 0.034, MAT_PLASTIC, g)
-			grip.position = Vector3(-0.19, 0.06, 0.0)
-			for bolt_z in [-0.0105, 0.0105]:
-				var bolt := _cyl(0.009, 0.009, 0.01, MAT_METAL, 8, g)
+			# serrucho de costilla: hoja de chapa fina que se estrecha hacia la
+			# punta (alto ~1/7 del largo), dientes en el borde inferior, mango
+			# inclinado con hueco de agarre en D atornillado a la parte
+			# trasera. Proporciones medidas sobre un serrucho real.
+			var blade_near := _box(0.16, 0.045, 0.008, MAT_METAL, g)
+			blade_near.position = Vector3(-0.02, 0.0, 0.0)
+			var blade_far := _box(0.14, 0.03, 0.008, MAT_METAL, g)
+			blade_far.position = Vector3(0.13, -0.0075, 0.0)
+			for tooth_i in range(22):
+				var tooth := _box(0.012, 0.012, 0.008, MAT_METAL, g)
+				tooth.rotation.z = PI / 4.0
+				tooth.position = Vector3(-0.1 + tooth_i * 0.0136, -0.0285, 0.0)
+			var grip := _box(0.07, 0.085, 0.024, MAT_PLASTIC, g)
+			grip.position = Vector3(-0.135, 0.02, 0.0)
+			grip.rotation.z = 0.18
+			var grip_hole := _box(0.03, 0.028, 0.008, MAT_RUBBER, g)
+			grip_hole.position = Vector3(-0.13, 0.04, 0.014)
+			grip_hole.rotation.z = 0.18
+			for bolt_z in [-0.007, 0.007]:
+				var bolt := _cyl(0.006, 0.006, 0.006, MAT_METAL, 8, g)
 				bolt.rotation.x = PI / 2.0
-				bolt.position = Vector3(-0.1, 0.02, bolt_z)
+				bolt.position = Vector3(-0.09, 0.0, bolt_z)
 
 
 ## ---------------- estación A: banco de soldar / dinamo ----------------
