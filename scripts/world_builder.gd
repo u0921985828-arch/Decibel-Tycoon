@@ -38,6 +38,7 @@ func _ready() -> void:
 	_build_bench_station()
 	_build_shelf_station()
 	_build_table_station()
+	_build_wear()
 	_build_entrance_decor()
 	_build_waypoints()
 	_build_player_body()
@@ -211,6 +212,39 @@ var MAT_GLASS: StandardMaterial3D
 var MAT_WALL: StandardMaterial3D
 var MAT_FLOOR: StandardMaterial3D
 var MAT_CEIL: StandardMaterial3D
+
+func _film_mat(color: Color, alpha: float) -> StandardMaterial3D:
+	var m := _mat(color, 0.9)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color.a = alpha
+	return m
+
+
+func _build_wear() -> void:
+	var room: Dictionary = WorldData.ROOM
+	var stain := _film_mat(Color(0.55, 0.45, 0.3), 0.22)
+	for sp in [[-2.8, 1.6, 0.9, 0.7], [-1.0, 0.8, 1.4, 1.0], [2.4, 2.2, 0.7, 0.5]]:
+		var s := _plane(sp[2], sp[3], stain)
+		s.rotation.x = PI / 2.0
+		s.position = Vector3(sp[0], sp[1], -room.d / 2.0 + 0.012)
+	var side_stain := _plane(1.2, 0.9, stain)
+	side_stain.rotation = Vector3(PI / 2.0, -PI / 2.0, 0.0)
+	side_stain.position = Vector3(room.w / 2.0 - 0.012, 2.5, 1.2)
+
+	var dust := _film_mat(Color(0.72, 0.7, 0.62), 0.35)
+	for s in range(3):
+		var shelf_dust := _box(0.6, 0.008, 2.0, dust)
+		shelf_dust.position = Vector3(WorldData.SHELF_X, 0.58 + s * 0.75, 0.0)
+	var bench_dust := _box(2.05, 0.008, 0.8, dust)
+	bench_dust.position = Vector3(0.0, 0.904, WorldData.BENCH_Z)
+	var table_dust := _box(0.9, 0.008, 1.85, dust)
+	table_dust.position = Vector3(WorldData.TABLE_X - 0.3, 0.854, 0.0)
+
+	var paper := _mat(Color8(0xe9, 0xe6, 0xdc), 0.95)
+	for pp in [[1.75, WorldData.BENCH_Z + 0.9, 0.05], [1.6, WorldData.BENCH_Z + 0.6, 0.04], [1.95, WorldData.BENCH_Z + 1.1, 0.035]]:
+		var ball := _sphere(pp[2], paper)
+		ball.position = Vector3(pp[0], pp[2], pp[1])
+
 
 func _ensure_mats() -> void:
 	if MAT_WOOD:
