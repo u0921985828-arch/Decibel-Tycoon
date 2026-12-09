@@ -1,0 +1,41 @@
+# ESTADO
+
+## Tarea en curso
+Avatar de jugador visible (primera persona), estilo low-poly procedural
+consistente con el resto del juego. Personaje: técnico electrónico
+rasta, elegante, "del ghetto pero elegante" (cadena de oro, gorro/tam
+con rastas asomando, chaqueta abierta, pantalón ancho, zapatillas).
+
+## Criterio verificable
+Captura Xvfb/OpenGL mirando hacia abajo desde el spawn muestra torso,
+brazos, cadena y piernas del cuerpo sin errores de parseo headless.
+
+## Caso reservado
+Tocar la dinamo (click_station) sigue funcionando igual tras añadir el
+cuerpo (el raycast de interacción no debe quedar bloqueado por la
+nueva geometría del propio jugador).
+
+## Plan (pesos en minutos)
+1. [10] Función `_build_player_body()` en world_builder.gd: gorro+rastas,
+   cadena, torso/chaqueta, brazos, piernas, zapatillas.
+2. [5] Enganchar al nodo Player (hijo directo, no de Head, para que
+   gire con el yaw pero no con el pitch).
+3. [2] Parse-check headless.
+4. [5] Captura visual mirando hacia abajo.
+5. [5] Corregir lo que se vea mal.
+6. [3] Verificar que tocar la dinamo sigue abriendo/funcionando.
+7. [3] Commit + push.
+
+Estimado total: ~30 min.
+
+## Hecho
+(pendiente de actualizar)
+
+## Caminos cerrados
+(ninguno aún)
+
+## Decisiones
+- Body geometry: primitivas (caja/cilindro/cono/toro), coherente con
+  el resto del juego — no assets externos, no rig/animación compleja.
+- Cuerpo colgado del nodo Player (sigue yaw), no de Head (no sigue
+  pitch) — convención estándar de "cuerpo en primera persona".

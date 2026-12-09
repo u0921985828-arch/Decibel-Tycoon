@@ -31,6 +31,7 @@ func _ready() -> void:
 	_build_table_station()
 	_build_entrance_decor()
 	_build_waypoints()
+	_build_player_body()
 	GameState.upgrade_bought.connect(func(idx): _refresh_upgrade_mesh(idx))
 	GameState.model_built.connect(func(_m): _add_model_prop())
 	for _i in GameState.models.size():
@@ -699,6 +700,99 @@ func _build_entrance_decor() -> void:
 		radio_spk.position = Vector3(x - 0.05, y + 0.01, z + 0.06)
 		var radio_knob := _cyl(0.015, 0.015, 0.02, MAT_METAL, 8)
 		radio_knob.position = Vector3(x + 0.06, y + 0.01, z + 0.06)
+
+
+## ---------------- cuerpo del jugador (primera persona) ----------------
+
+## Técnico electrónico rasta, elegante — "del ghetto pero elegante":
+## cadena de oro, chaqueta abierta, rastas bajo el gorro, pantalón
+## ancho, zapatillas limpias. Colgado del nodo Player (gira con el
+## yaw) y no de Head (no gira con el pitch), como un cuerpo de
+## primera persona normal. El origen de Player está a la altura de
+## los ojos (WorldData.EYE_Y), así que todo va en Y negativo salvo el
+## gorro/rastas, que quedan por detrás del eje de la cámara (Z local
+## positivo = "detrás" para yaw=0) para que nunca entren en el
+## frustum de la propia cámara.
+func _build_player_body() -> void:
+	if player == null:
+		return
+	var mat_gold := _mat(Color8(0xd4, 0xaf, 0x37), 0.25, 0.85)
+	var mat_jacket := _mat(Color8(0x1f, 0x5c, 0x3f), 0.55)
+	var mat_shirt := _mat(Color8(0xe8, 0xe2, 0xcf), 0.7)
+	var mat_pants := _mat(Color8(0x26, 0x27, 0x2c), 0.75)
+	var mat_locks := _mat(Color8(0x2a, 0x1d, 0x14), 0.85)
+	var mat_tam := _mat(Color8(0xb2, 0x3b, 0x3b), 0.8)
+	var mat_glove := _mat(Color8(0x1b, 0x1c, 0x1f), 0.6)
+	var mat_sneaker := _mat(Color8(0xf2, 0xf0, 0xe6), 0.5)
+	var mat_sole := _mat(Color8(0x2a, 0x2b, 0x30), 0.9)
+
+	var body := Node3D.new()
+	body.name = "PlayerBody"
+	player.add_child(body)
+
+	# gorro rasta (tam) + rastas — la cámara propia del jugador excluye
+	# la capa 20 (Camera3D.cull_mask en main.tscn), así que esta geometría
+	# nunca puede invadir su propio frustum por muy cerca que quede del
+	# origen; queda lista para un espejo o cámara externa futuros
+	const HEAD_ONLY_LAYER := 1 << 19
+	var tam := _cyl(0.14, 0.145, 0.16, mat_tam, 16, body)
+	tam.position = Vector3(0.0, 0.14, 0.0)
+	tam.layers = HEAD_ONLY_LAYER
+	var tam_band := _cyl(0.148, 0.148, 0.03, mat_gold, 16, body)
+	tam_band.position = Vector3(0.0, 0.065, 0.0)
+	tam_band.layers = HEAD_ONLY_LAYER
+	for li in range(7):
+		var ang: float = (float(li) / 7.0) * TAU
+		var lx: float = sin(ang) * 0.1
+		var lz: float = cos(ang) * 0.1
+		if lz < 0.0:
+			continue  # solo las que caen por detrás/lados, no hacia la cara
+		var lock := _cyl(0.018, 0.013, 0.22, mat_locks, 6, body)
+		lock.position = Vector3(lx, -0.06, lz)
+		lock.rotation.x = -0.15
+		lock.layers = HEAD_ONLY_LAYER
+
+	# cadena de oro + colgante — delante del pecho (Z negativo = frente,
+	# ya que avanzar es -Z); con Z positivo quedaba detrás de la
+	# camiseta, dentro de su propio cuerpo, invisible
+	var chain := _torus(0.1, 0.012, mat_gold, 16, body)
+	chain.rotation.x = PI / 2.0
+	chain.position = Vector3(0.0, -0.22, -0.09)
+	var pendant := _box(0.035, 0.045, 0.012, mat_gold, body)
+	pendant.position = Vector3(0.0, -0.33, -0.1)
+
+	# torso: camiseta + chaqueta abierta (dos faldones angulados)
+	var shirt := _box(0.34, 0.42, 0.2, mat_shirt, body)
+	shirt.position = Vector3(0.0, -0.46, 0.0)
+	for side in [-1.0, 1.0]:
+		var flap := _box(0.15, 0.46, 0.05, mat_jacket, body)
+		flap.position = Vector3(side * 0.13, -0.46, 0.09)
+		flap.rotation.z = side * -0.08
+	var collar := _box(0.36, 0.08, 0.22, mat_jacket, body)
+	collar.position = Vector3(0.0, -0.22, 0.0)
+
+	# brazos — cuelgan a los lados, ligeramente hacia delante para que
+	# se vean de reojo, como en un cuerpo de primera persona típico
+	for side in [-1.0, 1.0]:
+		var sleeve := _cyl(0.07, 0.06, 0.48, mat_jacket, 10, body)
+		sleeve.position = Vector3(side * 0.22, -0.56, -0.05)
+		sleeve.rotation.z = side * 0.12
+		var glove := _box(0.07, 0.09, 0.07, mat_glove, body)
+		glove.position = Vector3(side * 0.25, -0.82, -0.08)
+		var ring := _torus(0.028, 0.006, mat_gold, 10, body)
+		ring.rotation.x = PI / 2.0
+		ring.position = Vector3(side * 0.25, -0.78, -0.1)
+
+	# pantalón ancho + zapatillas
+	for side in [-1.0, 1.0]:
+		var thigh := _cyl(0.1, 0.095, 0.34, mat_pants, 10, body)
+		thigh.position = Vector3(side * 0.11, -0.95, 0.0)
+		var shin := _cyl(0.085, 0.07, 0.36, mat_pants, 10, body)
+		shin.position = Vector3(side * 0.11, -1.28, 0.0)
+		var sneaker := _box(0.12, 0.08, 0.26, mat_sneaker, body)
+		sneaker.position = Vector3(side * 0.11, -1.5, 0.04)
+		var sole := _box(0.13, 0.03, 0.27, mat_sole, body)
+		sole.position = Vector3(side * 0.11, -1.545, 0.04)
 
 
 ## ---------------- marcadores de teletransporte ----------------
