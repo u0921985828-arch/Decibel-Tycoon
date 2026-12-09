@@ -12,14 +12,15 @@ const LINE := Color8(0x2c, 0x30, 0x42)
 
 ## Texto.
 const TEXT := Color(1, 1, 1, 0.92)
-const TEXT_MUTED := Color8(0x8a, 0x8f, 0xa3)
-const TEXT_HINT := Color8(0xa4, 0xa9, 0xbb)
+## Contraste medido (WCAG) sobre la placa al 85 % sobre pared clara: ≥ 5.9.
+const TEXT_MUTED := Color8(0xb8, 0xbd, 0xcc)
+const TEXT_HINT := Color8(0xc4, 0xc9, 0xd6)
 
 ## Acentos con significado fijo: nunca se usan para decorar.
 const WATTS := Color8(0xff, 0xb0, 0x20)   # dinero (W)
 const REP := Color8(0x3e, 0xc1, 0xff)     # reputación y diseño
 const GOOD := Color8(0x4a, 0xde, 0x80)    # logrado, comprado, activo
-const BAD := Color8(0xff, 0x6b, 0x6b)     # faltan W, error, peligro
+const BAD := Color8(0xff, 0x8a, 0x8a)     # faltan W, error, peligro (aclarado para texto)
 
 ## Paleta de piezas (iconos y chips), una por tipo.
 const PIECE := {
@@ -97,7 +98,7 @@ static func keybind_style() -> StyleBoxFlat:
 ## Placa opaca tras el texto del HUD: legibilidad sobre la escena 3D sin
 ## tapar el juego con un fondo de color.
 static func plate() -> StyleBoxFlat:
-	var sb := _box(Color(0.04, 0.045, 0.06, 0.72), 10, Color(0, 0, 0, 0), 12, 8)
+	var sb := _box(Color(0.04, 0.045, 0.06, 0.85), 10, Color(0, 0, 0, 0), 12, 8)
 	return sb
 
 
