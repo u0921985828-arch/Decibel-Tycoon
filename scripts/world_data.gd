@@ -30,6 +30,43 @@ static func waypoints() -> Dictionary:
 	}
 
 
+## huella en planta de los 3 muebles grandes del taller (debe coincidir
+## con las cajas que arma world_builder.gd en _build_bench_station,
+## _build_shelf_station y _build_table_station) — antes el jugador los
+## atravesaba sin más: no había ningún cuerpo sólido, solo las Area3D
+## de interacción, que no bloquean el paso
+const BENCH_FOOT := {"x0": -1.05, "x1": 1.05, "z0": BENCH_Z - 0.425, "z1": BENCH_Z + 0.425}
+const SHELF_FOOT := {"x0": SHELF_X - 0.31, "x1": SHELF_X + 0.31, "z0": -1.05, "z1": 1.05}
+const TABLE_FOOT := {"x0": TABLE_X - 0.775, "x1": TABLE_X + 0.175, "z0": -0.95, "z1": 0.95}
+
+## empuja "pos" fuera del rectángulo [x0,x1]x[z0,z1] (inflado por
+## "margin", el radio aproximado del jugador) hacia el borde más
+## cercano — misma idea que el clamp de la sala, pero para un
+## obstáculo interior en vez del perímetro
+static func _push_out_rect(pos: Vector3, foot: Dictionary, margin: float) -> Vector3:
+	var ix0: float = foot["x0"] - margin
+	var ix1: float = foot["x1"] + margin
+	var iz0: float = foot["z0"] - margin
+	var iz1: float = foot["z1"] + margin
+	if pos.x <= ix0 or pos.x >= ix1 or pos.z <= iz0 or pos.z >= iz1:
+		return pos
+	var dx_left: float = pos.x - ix0
+	var dx_right: float = ix1 - pos.x
+	var dz_near: float = pos.z - iz0
+	var dz_far: float = iz1 - pos.z
+	var min_d: float = min(dx_left, min(dx_right, min(dz_near, dz_far)))
+	var out := pos
+	if min_d == dx_left:
+		out.x = ix0
+	elif min_d == dx_right:
+		out.x = ix1
+	elif min_d == dz_near:
+		out.z = iz0
+	else:
+		out.z = iz1
+	return out
+
+
 static func clamp_player(pos: Vector3) -> Vector3:
 	var inner_x0 := -ROOM.w / 2.0 + PLAYER_MARGIN
 	var inner_x1 := ROOM.w / 2.0 - PLAYER_MARGIN
@@ -42,6 +79,9 @@ static func clamp_player(pos: Vector3) -> Vector3:
 	if out.z <= inner_z1:
 		out.x = clampf(out.x, inner_x0, inner_x1)
 		out.z = clampf(out.z, inner_z0, inner_z1)
+		out = _push_out_rect(out, BENCH_FOOT, PLAYER_MARGIN)
+		out = _push_out_rect(out, SHELF_FOOT, PLAYER_MARGIN)
+		out = _push_out_rect(out, TABLE_FOOT, PLAYER_MARGIN)
 	elif out.z < ROOM.d / 2.0 + 0.5:
 		out.x = clampf(out.x, -DOOR_HALF + 0.1, DOOR_HALF - 0.1)
 	else:
