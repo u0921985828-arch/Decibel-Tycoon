@@ -1,6 +1,13 @@
 # ESTADO
 
 ## Tarea en curso
+Respuesta a "todo" tras el bloqueo de puntos amarillos/UHD+Schedule I/
+electrónica real: marcadores rediseñados, física de altavoces real en
+compute_stats, mejora visual (sombras/glow) dentro de la arquitectura
+actual, y mecánica de reputación (antes muerta) como "crecimiento de
+negocio" — ver commits ceaff5b y e5839ee.
+
+## Tarea anterior (cerrada)
 Avatar de jugador visible (primera persona), estilo low-poly procedural
 consistente con el resto del juego. Personaje: técnico electrónico
 rasta, elegante, "del ghetto pero elegante" (cadena de oro, gorro/tam
