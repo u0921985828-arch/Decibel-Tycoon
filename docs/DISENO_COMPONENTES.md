@@ -102,6 +102,53 @@ Devuelve el **60 %** de sus componentes, conservando la rareza, pero pierde los
 reputación no se devuelve. Es la válvula de escape para un diseño fallido y la
 razón de que un modelo malo no sea dinero tirado.
 
+## 4 bis. La chatarra: qué hay dentro de un lote
+
+Un lote no trae componentes sueltos: trae **trastos**. El desguace los
+despieza, y de ahí salen los componentes. Así el lote es una decisión (qué
+despiezo primero, con el puesto ocupado) y no un saco de recursos.
+
+Ocho trastos. `Despiece` es lo que da entero y en buen estado.
+
+| Trasto | Lotes donde sale | Despiece |
+|---|---|---|
+| Radio de cocina | radio, coche | 1 `cono`, 1 `iman`, 1 `bobina` |
+| Cascos rotos | radio, coche | 2 `bobina`, 1 `iman` |
+| Tele de tubo | radio, coche, monitor | 2 `iman`, 1 `panel`, 1 `terminal` |
+| Mueble de salón | radio, coche | 3 `panel` |
+| Puerta de coche | coche, monitor | 2 `cono`, 2 `borde`, 1 `arana` |
+| Amplificador quemado | coche, monitor, cabina | 2 `terminal`, 1 `filtro`, 1 `panel` |
+| Bafle de PA reventado | monitor, cabina | 2 `cono`, 2 `iman`, 1 `filtro`, 1 `borde` |
+| Caja de herramientas | todos, 8 % | 1 **herramienta rota** (ver `DISENO_TALLER.md`) |
+
+Un lote trae de 2 a 6 trastos según su categoría (radio 2, coche 3, monitor 4,
+cabina 6), sorteados entre los que esa categoría admite. Cuatro trastos
+despiezados dan del orden de 8–12 componentes: el mismo orden de magnitud que
+las cantidades de la tabla del apartado 4.3, que se calculaba a ojo y ahora sale
+de aquí.
+
+### El estado: la estadística que lo junta todo
+
+Cada trasto llega con un **estado de 0 a 100**, sorteado al aparecer el lote y
+visible antes de despiezar solo si el puesto tiene el imán de clasificar.
+
+De ese número salen las dos cosas que importan, y por eso no hace falta ninguna
+otra tirada:
+
+- **Cuánto se recupera**: `ceil(unidades_del_despiece × estado / 100)`, mínimo 1
+  componente. Un bafle hecho polvo da 2 de 6; uno sano, los 6.
+- **Con qué rareza**: estado < 40 Común · 40–69 Buena · 70–89 Fina · 90+ Prime.
+  Reliquia no sale nunca del estado: solo del 3 % de la cabina de directo.
+
+El estado se sortea entre `min` y 100, donde `min` lo pone la categoría del
+lote: radio 10, coche 25, monitor 45, cabina 60. Es lo que hace que subir de
+fase mejore la materia prima sin tocar ninguna otra cifra, y lo que da sentido
+a elegir **qué** se despieza cuando el puesto solo puede con uno a la vez.
+
+Las herramientas desplazan el estado, no lo sustituyen: la pistola de calor
+suma 15 al estado de los `borde` y el destornillador de carraca suma 10 a todo
+el trasto. Un tope de 100 cierra la escala.
+
 ## 5. Proyectos de pieza: subir de rareza
 
 Lo que cierra el círculo. En el banco de trabajo, un **proyecto** convierte

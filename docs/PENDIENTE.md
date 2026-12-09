@@ -1,0 +1,56 @@
+# Pendiente
+
+Ideas y encargos que están sobre la mesa, con lo que haría falta para cada uno.
+Orden propuesto arriba del todo; lo de abajo no está descartado, está en cola.
+
+## A. Lo básico que a un juego le falta aquí
+
+1. **Resalte al apuntar.** Hoy, mirar un objeto solo cambia un texto abajo
+   (`show_look_prompt`). Falta contorno o brillo en el objeto apuntado y una
+   etiqueta flotante sobre él. Es lo que más cambia la sensación por lo poco que
+   cuesta: un material de contorno y un `Label3D`.
+2. **Confirmación de lo que pasa.** Partículas o chispa al girar la dinamo, al
+   comprar y al terminar un trabajo. Hoy solo hay sonido y un aviso de texto.
+3. **Pausa de verdad.** Abrir el menú no detiene nada; un juego con tiempo de
+   taller necesita decidir si pausa o no, y decirlo.
+4. **Sonido con sitio.** Los efectos son globales (`sfx.gd`); la dinamo, el
+   desguace y la línea deberían sonar desde donde están.
+5. **Guardado visible.** Se guarda cada 5 s en silencio; falta avisar y poder
+   guardar a mano.
+6. **Primera partida.** La guía son tres frases; falta que el taller empiece
+   más vacío y se vaya llenando, que es lo que enseña sin texto.
+7. **Opciones que faltan**: invertir eje, campo de visión, volumen de música
+   aparte, tamaño de interfaz.
+
+## B. La furgoneta
+
+Hoy es decorado. Lo que pide: que sirva para algo y que tenga historia.
+Propuesta a desarrollar, no cerrada:
+
+- **Qué hace**: trae los lotes de desguace (hoy aparecen de la nada) y se lleva
+  los pedidos grandes. Verla llegar y descargar es lo que da ritmo al patio.
+- **Interior**: cabina y caja abiertas, con sitio para transportar modelos; una
+  mecánica de "ruta" que cambia qué lotes llegan según adónde vayas.
+- **Luces y físicas**: faros encendidos al llegar, puertas que abren, caja que
+  se descarga. Nada de conducción libre; es una escena, no un simulador.
+- **Historia**: es la furgoneta del taller anterior. Guantera con papeles del
+  dueño antiguo, que es por donde entraría cualquier hilo narrativo.
+
+## C. Auditoría de colocación
+
+Verificar, objeto por objeto: alturas (nada flotando ni hundido), direcciones
+(nada girado 90°), rutas de cable (que salgan de un sitio y lleguen a otro),
+huellas sólidas (que ninguna se cruce con otra ni con el paso), y que las
+herramientas y sus piezas estén construidas donde dicen estar.
+
+Hecho hasta ahora: iconos de interfaz (18 medidos, desfase 0). Lo demás está sin
+medir. Lo primero sería un script que recorra el mundo y liste todo lo que
+quede por debajo del suelo, por encima de su apoyo, o con la huella cruzada.
+
+**Hallazgo ya**: el patio sale sobreexpuesto, blanco puro, mirando hacia fuera
+desde la puerta. Es anterior a cualquier cambio de esta sesión.
+
+## D. Diseñado y sin implementar
+
+- Componentes, rarezas y chatarra: `docs/DISENO_COMPONENTES.md`.
+- Puestos, herramientas y amueblado: `docs/DISENO_TALLER.md`, pasos 3 a 6.
