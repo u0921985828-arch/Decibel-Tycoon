@@ -29,10 +29,17 @@ nueva geometría del propio jugador).
 Estimado total: ~30 min.
 
 ## Hecho
-(pendiente de actualizar)
+1-7 completos. `_build_player_body()` añadida y enganchada a Player;
+parse-check headless limpio; verificado visualmente en PITCH_MIN real
+(reachable in-game); 2 bugs encontrados y corregidos (gorro/rastas
+invadían el frustum propio → layers=1<<19 + Camera3D.cull_mask=524287;
+cadena en Z positivo, detrás del torso → movida a Z negativo, delante).
+Commit c9388f6, pusheado a ccr-ebe58d9b-wr36m8.
 
 ## Caminos cerrados
-(ninguno aún)
+- Ocultar accesorios de cabeza por posición ("detrás" de la cámara a
+  pocos cm) → no funciona, el frustum de 62° los sigue cubriendo.
+  Cambiado a capas visuales (robusto, independiente de la posición).
 
 ## Decisiones
 - Body geometry: primitivas (caja/cilindro/cono/toro), coherente con
