@@ -197,7 +197,7 @@ func _on_offline_progress(seconds: float) -> void:
 
 func _build_hint_and_look_layer() -> void:
 	hint_label = Label.new()
-	hint_label.text = "Joystick para andar · desliza a la derecha para mirar · toca la dinamo o las estanterías"
+	hint_label.text = "Joystick para andar · desliza a la derecha para mirar · toca la dinamo para generar ⚡, la estantería para mejoras y la mesa de diseño para fabricar altavoces"
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint_label.add_theme_font_size_override("font_size", 12)
 	hint_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)

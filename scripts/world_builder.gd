@@ -419,6 +419,11 @@ func _build_bench_station() -> void:
 	for p in [[-0.95, -0.38], [0.95, -0.38], [-0.95, 0.38], [0.95, 0.38]]:
 		var leg := _box(0.08, 0.9, 0.08, MAT_METAL_DARK)
 		leg.position = Vector3(p[0], 0.45, bench_z + p[1])
+		# cabeza de tornillo donde la pata se atornilla al tablero — un
+		# detalle pequeño que rompe la lectura de "caja + palo" y lee
+		# como mueble de verdad construido con piezas
+		var bolt := _cyl(0.016, 0.016, 0.012, MAT_METAL, 8)
+		bolt.position = Vector3(p[0], 0.895, bench_z + p[1])
 
 	var rug := _cyl(1.1, 1.1, 0.01, _mat(Color8(0x5c, 0x3a, 0x21), 0.9), 24)
 	rug.position = Vector3(0.0, 0.005, bench_z + 0.4)
@@ -429,11 +434,18 @@ func _build_bench_station() -> void:
 	var iron_body := _cyl(0.12, 0.12, 0.3, _glow_mat(Color8(0xff, 0xb0, 0x20), 0.45), 20)
 	iron_body.rotation.z = PI / 2.0
 	iron_body.position = Vector3(-0.45, 1.1, bench_z)
-	_interactable(iron_body, "click_station", "Girar dinamo")
+	_interactable(iron_body, "click_station", "Girar dinamo (+⚡)")
 
 	var dynamo_stripe := _torus(0.122, 0.012, _mat(Color8(0x2b, 0x2d, 0x33)), 16)
 	dynamo_stripe.rotation.y = PI / 2.0
 	dynamo_stripe.position = Vector3(-0.45, 1.1, bench_z + 0.07)
+
+	# cable de la dinamo al multímetro — con un pequeño arqueo en el
+	# medio para que no quede como una vara rígida flotando sobre la
+	# mesa (dos tramos en vez de una línea recta)
+	var cable_mat := _mat(Color8(0x1c, 0x1d, 0x20), 0.8)
+	_rod_between(Vector3(-0.45, 1.0, bench_z + 0.1), Vector3(-0.05, 0.94, bench_z + 0.02), 0.009, cable_mat)
+	_rod_between(Vector3(-0.05, 0.94, bench_z + 0.02), Vector3(0.3, 0.935, bench_z), 0.009, cable_mat)
 
 	# la manivela se monta en el extremo del eje del dinamo (eje X), no
 	# desplazada en Z: así gira coaxial con la bobina en vez de flotar
@@ -526,6 +538,11 @@ func _build_shelf_station() -> void:
 	for s in range(3):
 		var plank := _box(0.62, 0.05, 2.1, MAT_METAL_DARK)
 		plank.position = Vector3(shelf_x, 0.55 + s * 0.75, 0.0)
+		# soportes en escuadra donde cada balda se atornilla al montante
+		# — rompen la silueta de "tabla flotante" de las baldas
+		for zp in [-0.95, 0.95]:
+			var bracket := _box(0.05, 0.04, 0.12, MAT_METAL, self)
+			bracket.position = Vector3(shelf_x, 0.55 + s * 0.75 - 0.045, zp)
 
 	# balda inferior: resistencias + imanes decorativos
 	for ri in range(5):
@@ -598,7 +615,7 @@ func _make_upgrade_mesh(i: int, shelf_x: float) -> void:
 	var area := Interactable.new()
 	area.interact_type = "upgrade"
 	area.upgrade_idx = i
-	area.label = ("Comprar: " if locked else "Mejorar: ") + str(u["name"])
+	area.label = ("Comprar: " if locked else "Mejorar: ") + str(u["name"]) + " — " + str(u["desc"])
 	add_child(area)
 	area.position = Vector3(shelf_x + 0.06, 1.33, UPGRADE_Z_SLOTS[i])
 	area.add_child(mi)
@@ -629,7 +646,7 @@ func _refresh_upgrade_mesh(i: int) -> void:
 	mi.material_override = _locked_mat(color) if locked else _glow_mat(color)
 	var area := mi.get_parent() as Interactable
 	if area:
-		area.label = ("Comprar: " if locked else "Mejorar: ") + str(u["name"])
+		area.label = ("Comprar: " if locked else "Mejorar: ") + str(u["name"]) + " — " + str(u["desc"])
 
 
 ## ---------------- estación C: mesa de diseño ----------------
@@ -641,11 +658,13 @@ func _build_table_station() -> void:
 	for p in [[-0.4, -0.85], [0.4, -0.85], [-0.4, 0.85], [0.4, 0.85]]:
 		var leg := _box(0.06, 0.85, 0.06, MAT_METAL_DARK)
 		leg.position = Vector3(table_x - 0.3 + p[0], 0.42, p[1])
+		var bolt := _cyl(0.015, 0.015, 0.012, MAT_METAL, 8)
+		bolt.position = Vector3(table_x - 0.3 + p[0], 0.845, p[1])
 
 	var drafting := _box(0.75, 0.04, 1.4, _glow_mat(Color8(0x3e, 0xc1, 0xff), 0.45))
 	drafting.rotation.x = -0.12
 	drafting.position = Vector3(table_x - 0.3, 0.86, 0.0)
-	_interactable(drafting, "editor_station", "Mesa de diseño", {"shape_size": Vector3(0.8, 0.3, 1.5)})
+	_interactable(drafting, "editor_station", "Mesa de diseño (diseñar y fabricar)", {"shape_size": Vector3(0.8, 0.3, 1.5)})
 
 	# rollos de papel apoyados sobre la mesa (superficie en y=0.845); a
 	# y=0.65 quedaban enteros hundidos dentro del cuerpo sólido de la mesa
