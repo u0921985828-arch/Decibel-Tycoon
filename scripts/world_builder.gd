@@ -388,9 +388,14 @@ func _hang_tool(x: float, y: float, type: String) -> void:
 			shaft.position.x = 0.02
 		"wrench":
 			_box(0.3, 0.035, 0.015, MAT_METAL, g)
+			# un toro por defecto yace plano (eje del agujero en Y): para
+			# que la boca de la llave inglesa mire hacia el jugador, que
+			# ve el pegboard de frente, hace falta tumbarlo a eje Z
 			var ring_a := _torus(0.05, 0.015, MAT_METAL, 12, g)
+			ring_a.rotation.x = PI / 2.0
 			ring_a.position.x = -0.17
 			var ring_b := _torus(0.04, 0.015, MAT_METAL, 12, g)
+			ring_b.rotation.x = PI / 2.0
 			ring_b.position.x = 0.17
 		"pliers":
 			var arm_a := _box(0.03, 0.26, 0.02, MAT_METAL_DARK, g)
@@ -436,8 +441,14 @@ func _build_bench_station() -> void:
 	iron_body.position = Vector3(-0.45, 1.1, bench_z)
 	_interactable(iron_body, "click_station", "Girar dinamo (+⚡)")
 
+	# la banda debe envolver el cuerpo de la dinamo, que yace horizontal
+	# a lo largo del eje X (iron_body.rotation.z=PI/2 lo tumbó); el eje
+	# del agujero de un toro por defecto es Y, así que hace falta
+	# rotation.z (no rotation.y, que no mueve el eje Y) para alinearlo
+	# con X — confirmado midiendo la transformación: rotation.y deja el
+	# eje intacto en (0,1,0), rotation.z lo lleva a (-1,0,0)
 	var dynamo_stripe := _torus(0.122, 0.012, _mat(Color8(0x2b, 0x2d, 0x33)), 16)
-	dynamo_stripe.rotation.y = PI / 2.0
+	dynamo_stripe.rotation.z = PI / 2.0
 	dynamo_stripe.position = Vector3(-0.45, 1.1, bench_z + 0.07)
 
 	# cable de la dinamo al multímetro — con un pequeño arqueo en el
@@ -587,8 +598,11 @@ func _build_shelf_station() -> void:
 		cone_mesh.position = Vector3(shelf_x + 0.08, TOP_PLANK_SURFACE_Y + cone_r, -0.85 + coi * 0.2)
 	for spi in range(3):
 		var spz: float = 0.15 + spi * 0.3
+		# por defecto ya yace plano (eje del agujero en Y): rotation.y no
+		# hace nada en un toro (es simétrico alrededor de su propio eje),
+		# así que sobraba — la bobina ya estaba plana, solo que ese giro
+		# no hacía ni deshacía nada
 		var spool_wire := _torus(0.05, 0.018, MAT_COPPER, 12)
-		spool_wire.rotation.y = PI / 2.0
 		spool_wire.position = Vector3(shelf_x + 0.07, TOP_PLANK_SURFACE_Y + 0.018, spz)
 	var crate_top := _box(0.24, 0.18, 0.2, MAT_CARDBOARD)
 	crate_top.position = Vector3(shelf_x - 0.04, TOP_PLANK_SURFACE_Y + 0.09, 0.82)
@@ -919,8 +933,13 @@ func _add_marker(key: String, pos: Vector3, label: String) -> void:
 	add_child(area)
 	area.position = pos + Vector3(0.0, 0.015, 0.0)
 
+	# un TorusMesh por defecto YA yace plano (eje del agujero en Y,
+	# anillo en el plano XZ) — confirmado midiendo sus vértices
+	# (extent x=1, y=0.2, z=1 con radio exterior 0.5). Con
+	# rotation.x=90° el agujero pasa a Z y el anillo queda DE PIE,
+	# como un aro de cróquet saliendo del suelo (visto y confirmado en
+	# captura): justo lo contrario de "marcador plano en el suelo"
 	var ring := _torus(0.28, 0.012, _glow_mat(Color8(0xa8, 0xe8, 0xff), 0.35), 24, area)
-	ring.rotation.x = PI / 2.0
 	area.visual = ring
 
 	var core_mesh := CylinderMesh.new()
