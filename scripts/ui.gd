@@ -79,6 +79,8 @@ var driver_cap_label: Label
 var stat_bars: Dictionary = {}
 var stat_labels: Dictionary = {}
 var req_box: GridContainer
+var _pending_autosize: bool = false
+var _menu_body: VBoxContainer
 var build_btn: Button
 var build_cost_label: Label
 
@@ -502,7 +504,9 @@ func _sheet_panel(title: String, max_h: float = SHEET_MAX_H) -> Panel:
 
 	var pager := ScrollContainer.new()
 	pager.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	pager.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# SHOW_NEVER y no DISABLED: con DISABLED el contenedor impone la altura de
+	# su contenido como mínimo y empuja la fila de flechas fuera de la pestaña
+	pager.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	pager.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	# nada del contenido se dibuja fuera del área libre de la pestaña
 	pager.clip_contents = true
@@ -614,6 +618,48 @@ func _go_page(panel: Control, idx: int) -> void:
 
 ## Coloca el carrusel en la página actual una vez el contenedor tiene su
 ## tamaño final: fijarlo antes lo recorta al ancho aún sin crecer.
+## Da a la hoja el alto justo de su página más alta, más la cabecera, las
+## flechas y los huecos. Así la fila de flechas nunca queda fuera y no sobra
+## aire aunque el contenido cambie (p. ej. al crecer la lista de modelos).
+func _autosize_sheet(panel: Control) -> void:
+	var pager: ScrollContainer = panel.get_meta("pager")
+	await get_tree().process_frame
+	if not is_instance_valid(pager) or pager.size.y <= 0.0:
+		return
+	if panel == sheet_menu and _menu_body != null:
+		_menu_body.custom_minimum_size.y = await _measure_menu_tabs()
+		await get_tree().process_frame
+	var tallest := 0.0
+	for pg in (panel.get_meta("pages") as Array):
+		tallest = maxf(tallest, (pg as Control).get_combined_minimum_size().y)
+	# todo lo que la hoja gasta fuera del carrusel, sea cual sea su alto
+	var chrome: float = panel.size.y - pager.size.y
+	panel.set_meta("max_h", ceilf(tallest + chrome))
+	_fit_sheet(panel)
+	_snap_page(panel)
+
+
+## Alto de la pestaña más alta del menú. Hay que enseñarlas una a una: una
+## pestaña oculta nunca se coloca, conserva su ancho mínimo y sus textos se
+## parten en muchas más líneas, así que su alto declarado no sirve.
+func _measure_menu_tabs() -> float:
+	var shown := 0
+	for i in _menu_pages.size():
+		if _menu_pages[i].visible:
+			shown = i
+	_menu_body.custom_minimum_size.y = 0
+	var top := 0.0
+	for i in _menu_pages.size():
+		for j in _menu_pages.size():
+			_menu_pages[j].visible = j == i
+		await get_tree().process_frame
+		top = maxf(top, _menu_pages[i].size.y)
+	for j in _menu_pages.size():
+		_menu_pages[j].visible = j == shown
+	await get_tree().process_frame
+	return top
+
+
 func _snap_page(panel: Control) -> void:
 	var pager: ScrollContainer = panel.get_meta("pager")
 	await get_tree().process_frame
@@ -636,6 +682,7 @@ func _update_page_label(panel: Control) -> void:
 func open_sheet(name: String) -> void:
 	close_sheets()
 	overlay_bg.visible = true
+	_pending_autosize = true
 	if name == "upgrades":
 		sheet_upgrades.visible = true
 		_render_pieces()
@@ -652,6 +699,18 @@ func open_sheet(name: String) -> void:
 		_reset_btn.text = "Reiniciar partida"
 		_show_menu_tab(0)
 		_refresh_achievements()
+	if _pending_autosize:
+		_pending_autosize = false
+		var open_panel: Control = _visible_sheet()
+		if open_panel != null:
+			_autosize_sheet(open_panel)
+
+
+func _visible_sheet() -> Control:
+	for p in [sheet_upgrades, sheet_editor, sheet_menu]:
+		if p != null and p.visible:
+			return p
+	return null
 
 
 func close_sheets() -> void:
@@ -690,10 +749,16 @@ func _build_sheet_menu() -> void:
 		tabs.add_child(b)
 		_menu_tab_btns.append(b)
 
-	# páginas: una visible a la vez
+	# páginas: una visible a la vez, dentro de un cuerpo cuyo alto es el de la
+	# pestaña más alta, para que la hoja no cambie de tamaño al cambiar de una
+	# a otra ni recorte a las demás
+	_menu_body = VBoxContainer.new()
+	_menu_body.add_theme_constant_override("separation", 0)
+	vb.add_child(_menu_body)
+
 	var ajustes := VBoxContainer.new()
 	ajustes.add_theme_constant_override("separation", GAP_MD)
-	vb.add_child(ajustes)
+	_menu_body.add_child(ajustes)
 	_menu_pages.append(ajustes)
 	_add_slider_row(ajustes, "Sensibilidad de mirada", 0.4, 2.0, 0.05, GameState.settings["sens"], "sens")
 	_add_slider_row(ajustes, "Volumen de efectos", 0.0, 1.0, 0.05, GameState.settings["volume"], "volume")
@@ -712,7 +777,7 @@ func _build_sheet_menu() -> void:
 	logros.columns = 2
 	logros.add_theme_constant_override("h_separation", GAP_LG)
 	logros.add_theme_constant_override("v_separation", GAP_MD)
-	vb.add_child(logros)
+	_menu_body.add_child(logros)
 	_menu_pages.append(logros)
 	for a in GameState.ACHIEVEMENTS_DEF:
 		var cell := VBoxContainer.new()
@@ -732,7 +797,7 @@ func _build_sheet_menu() -> void:
 
 	var partida := VBoxContainer.new()
 	partida.add_theme_constant_override("separation", GAP_MD)
-	vb.add_child(partida)
+	_menu_body.add_child(partida)
 	_menu_pages.append(partida)
 	var stats := GridContainer.new()
 	stats.columns = 4
