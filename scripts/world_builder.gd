@@ -79,6 +79,21 @@ func _box(w: float, h: float, d: float, mat: Material, parent: Node3D = self) ->
 	return _mesh_instance(bm, mat, parent)
 
 
+# "caja" con esquinas y aristas redondeadas — ninguna de las mallas
+# primitivas de Godot tiene bisel, así que se aproxima con una cápsula
+# (cilindro con casquetes esféricos) escalada de forma no uniforme en
+# X/Z: da bordes curvos en los 3 ejes en vez del canto vivo de un
+# BoxMesh, que es lo que se leía como "todo muy cuadrado"
+func _rbox(w: float, h: float, d: float, mat: Material, parent: Node3D = self) -> MeshInstance3D:
+	var base_r: float = min(w, d) / 2.0
+	var cm := CapsuleMesh.new()
+	cm.radius = base_r
+	cm.height = maxf(h, base_r * 2.0 + 0.001)
+	var mi := _mesh_instance(cm, mat, parent)
+	mi.scale = Vector3(w / (base_r * 2.0), 1.0, d / (base_r * 2.0))
+	return mi
+
+
 func _cyl(top_r: float, bottom_r: float, h: float, mat: Material, segs: int = 12, parent: Node3D = self) -> MeshInstance3D:
 	var cm := CylinderMesh.new()
 	cm.top_radius = top_r
@@ -252,9 +267,16 @@ func _build_room() -> void:
 	win_glass.rotation = Vector3(PI / 2.0, -PI / 2.0, 0.0)
 	win_glass.position = Vector3(room.w / 2.0 - 0.065, 1.9, -1.6)
 
-	# conducto de ventilación
-	var duct := _box(0.5, 0.4, room.d - 1.0, MAT_METAL)
-	duct.position = Vector3(-1.5, room.h - 0.3, 0.0)
+	# conducto de ventilación — acortarlo sin más no bastaba: a x=-1.5
+	# seguía corriendo por el centro del techo, casi en línea con la
+	# cámara del spawn, así que de cerca se veía igual de gigante en
+	# diagonal (lo prueba una captura con el conducto anulado: el "haz"
+	# desaparecía del todo). Un conducto real corre pegado a una pared,
+	# no por el centro de la sala — lo muevo contra la pared izquierda
+	# y lo dejo solo sobre la zona de trabajo del fondo, lejos del
+	# pasillo de entrada donde se para el jugador.
+	var duct := _box(0.3, 0.25, 4.4, MAT_METAL)
+	duct.position = Vector3(-room.w / 2.0 + 0.35, room.h - 0.2, -2.6)
 
 	# lámparas colgantes
 	for p in [[-2.2, -2.8], [0.0, -2.6], [2.2, -0.2], [-1.4, 2.4]]:
@@ -401,7 +423,7 @@ func _hang_tool(x: float, y: float, type: String) -> void:
 			var ferrule := _cyl(0.03, 0.03, 0.03, MAT_METAL, 10, g)
 			ferrule.rotation.z = PI / 2.0
 			ferrule.position.x = 0.19
-			var poll := _box(0.06, 0.065, 0.065, MAT_METAL_DARK, g)
+			var poll := _rbox(0.06, 0.065, 0.065, MAT_METAL_DARK, g)
 			poll.position.x = 0.22
 			var face := _cyl(0.034, 0.034, 0.045, MAT_METAL, 12, g)
 			face.rotation.z = PI / 2.0
@@ -435,9 +457,9 @@ func _hang_tool(x: float, y: float, type: String) -> void:
 			# no un anillo cerrado) y el otro CERRADO con hueco hexagonal
 			# — antes los dos extremos eran toros cerrados idénticos en
 			# proporción, sin diferenciar las dos bocas de una llave real
-			_box(0.26, 0.032, 0.014, MAT_METAL, g)
+			_rbox(0.26, 0.032, 0.014, MAT_METAL, g)
 			for side in [-1.0, 1.0]:
-				var open_jaw := _box(0.014, 0.075, 0.014, MAT_METAL, g)
+				var open_jaw := _rbox(0.014, 0.075, 0.014, MAT_METAL, g)
 				open_jaw.position = Vector3(-0.17, side * 0.034, 0.0)
 			var ring_b := _torus(0.045, 0.016, MAT_METAL, 14, g)
 			ring_b.rotation.x = PI / 2.0
@@ -455,7 +477,7 @@ func _hang_tool(x: float, y: float, type: String) -> void:
 			var pivot := _cyl(0.024, 0.024, 0.024, MAT_METAL, 10, g)
 			pivot.rotation.x = PI / 2.0
 			for side in [-1.0, 1.0]:
-				var arm := _box(0.02, 0.22, 0.015, MAT_METAL, g)
+				var arm := _rbox(0.02, 0.22, 0.015, MAT_METAL, g)
 				arm.rotation.z = side * 0.22
 				arm.position = Vector3(side * 0.015, 0.0, 0.0)
 				for tooth_i in range(3):
@@ -474,7 +496,7 @@ func _hang_tool(x: float, y: float, type: String) -> void:
 			body.rotation.x = PI / 2.0
 			var hole := _cyl(0.03, 0.03, 0.07, MAT_PLASTIC, 16, g)
 			hole.rotation.x = PI / 2.0
-			var belt_clip := _box(0.03, 0.05, 0.012, MAT_METAL_DARK, g)
+			var belt_clip := _rbox(0.03, 0.05, 0.012, MAT_METAL_DARK, g)
 			belt_clip.position = Vector3(0.0, 0.08, 0.03)
 			var tape_tab := _box(0.025, 0.012, 0.01, _mat(Color8(0xf2, 0xc2, 0x00)), g)
 			tape_tab.position = Vector3(0.09, -0.04, 0.03)
@@ -493,7 +515,7 @@ func _hang_tool(x: float, y: float, type: String) -> void:
 			var handle_hole := _torus(0.045, 0.014, MAT_PLASTIC, 12, g)
 			handle_hole.rotation.x = PI / 2.0
 			handle_hole.position.x = -0.2
-			var handle_s := _box(0.07, 0.07, 0.02, MAT_PLASTIC, g)
+			var handle_s := _rbox(0.07, 0.07, 0.02, MAT_PLASTIC, g)
 			handle_s.position.x = -0.2
 
 
@@ -586,10 +608,17 @@ func _build_bench_station() -> void:
 	var lamp_base := _cyl(0.09, 0.09, 0.03, MAT_METAL_DARK, 16)
 	lamp_base.position = lamp_base_pos
 	_rod_between(lamp_base_pos + Vector3(0.0, 0.02, 0.0), lamp_head_pos, 0.025, MAT_METAL_DARK)
+	# la bombilla se colocaba a mano, 0.05 por DEBAJO del pivote de la
+	# pantalla, asumiendo que esa era la boca abierta — pero con
+	# rotation.z=PI*0.65 (~117°) la boca real queda gira hacia ARRIBA
+	# y al lado (como con los toros: rotar de más saca la abertura por
+	# el lado contrario al esperado). Inclinación realista de pantalla
+	# de flexo (0.45 rad) + bombilla calculada en la boca real de la
+	# pantalla, no a ojo.
 	var lamp_head := _cone(0.09, 0.12, MAT_METAL_DARK, 16)
-	lamp_head.rotation.z = PI * 0.65
+	lamp_head.rotation.z = 0.45
 	lamp_head.position = lamp_head_pos
-	_bulb_light(Vector3(-0.6, 1.37, bench_z + 0.6), Color8(0xff, 0xd9, 0xa0), 0.4, 4.0)
+	_bulb_light(lamp_head_pos + Vector3(0.024, -0.054, 0.0), Color8(0xff, 0xd9, 0xa0), 0.4, 4.0)
 
 	# cable de la lámpara, cayendo de la base hasta el suelo — por lo
 	# demás quedaba flotando sobre la mesa sin ninguna fuente de
@@ -791,10 +820,12 @@ func _build_table_station() -> void:
 	var lamp_base := _cyl(0.08, 0.08, 0.03, MAT_METAL_DARK, 16)
 	lamp_base.position = lamp_base_pos
 	_rod_between(lamp_base_pos + Vector3(0.0, 0.02, 0.0), lamp_head_pos, 0.022, MAT_METAL_DARK)
+	# mismo fallo que en el flexo del banco: bombilla a ojo, boca real
+	# de la pantalla girada hacia el lado contrario con PI*0.6
 	var lamp_head := _cone(0.09, 0.11, MAT_METAL_DARK, 16)
-	lamp_head.rotation.z = PI * 0.6
+	lamp_head.rotation.z = 0.45
 	lamp_head.position = lamp_head_pos
-	_bulb_light(Vector3(table_x + 0.5, 1.26, -0.65), Color8(0xbf, 0xe9, 0xff), 0.35, 4.0)
+	_bulb_light(lamp_head_pos + Vector3(0.024, -0.05, 0.0), Color8(0xbf, 0xe9, 0xff), 0.35, 4.0)
 
 	var display_shelf := _box(1.0, 0.04, 0.3, MAT_METAL_DARK)
 	display_shelf.position = Vector3(table_x + 0.3, 1.0, 0.0)
@@ -1074,7 +1105,11 @@ func _add_marker(key: String, pos: Vector3, label: String) -> void:
 	# rotation.x=90° el agujero pasa a Z y el anillo queda DE PIE,
 	# como un aro de cróquet saliendo del suelo (visto y confirmado en
 	# captura): justo lo contrario de "marcador plano en el suelo"
-	var ring := _torus(0.28, 0.012, _glow_mat(Color8(0xa8, 0xe8, 0xff), 0.35), 24, area)
+	# tubo tan fino (0.012 sobre 0.28 de radio) se leía como un aro de
+	# alambre hueco en el suelo — grosor de tubo mucho mayor para que
+	# lea como una arandela/tuerca gruesa, con un hueco central
+	# pequeño en vez de un círculo vacío
+	var ring := _torus(0.28, 0.1, _glow_mat(Color8(0xa8, 0xe8, 0xff), 0.35), 24, area)
 	area.visual = ring
 
 	var core_mesh := CylinderMesh.new()
