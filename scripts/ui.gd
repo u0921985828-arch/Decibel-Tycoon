@@ -420,12 +420,11 @@ func _build_overlay_once() -> void:
 func _sheet_panel(title: String) -> Panel:
 	_build_overlay_once()
 	var panel := Panel.new()
-	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	panel.anchor_top = 0.16
-	panel.offset_top = 0
-	panel.offset_bottom = 0
+	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.visible = false
 	root.add_child(panel)
+	_fit_sheet(panel)
+	get_viewport().size_changed.connect(func(): _fit_sheet(panel))
 
 	var frame := VBoxContainer.new()
 	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -495,6 +494,22 @@ func _sheet_panel(title: String) -> Panel:
 	var first := _add_page(panel)
 	panel.set_meta("content", first)
 	return panel
+
+
+## Pestaña centrada de tamaño fijo: ancho y alto máximos de la hoja, sin
+## llenar la pantalla. Se recalcula si cambia el tamaño de la ventana.
+const SHEET_MAX_W := 760.0
+const SHEET_MAX_H := 440.0
+
+
+func _fit_sheet(panel: Control) -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var w := minf(SHEET_MAX_W, vp.x - 40.0)
+	var h := minf(SHEET_MAX_H, vp.y - 160.0)
+	panel.offset_left = -w / 2.0
+	panel.offset_right = w / 2.0
+	panel.offset_top = -h / 2.0
+	panel.offset_bottom = h / 2.0
 
 
 ## Añade una página al final de la hoja y devuelve su VBox de contenido.
