@@ -25,6 +25,8 @@ var crank_target: float = 0.0
 var _debug_box_nodes: Array = []
 var _debug_boxes_built: bool = false
 var _debug_boxes_visible: bool = false
+var _wear: Dictionary = {"paredes": [], "estanterias": [], "banco": [], "suelo": []}
+var _reform_areas: Dictionary = {}
 
 const UPGRADE_COLORS := [Color(1.0, 0.54, 0.24), Color(0.24, 0.76, 1.0), Color(0.29, 0.87, 0.5), Color(0.71, 0.48, 1.0)]
 const UPGRADE_Z_SLOTS := [-0.68, -0.22, 0.24, 0.70]
@@ -249,26 +251,74 @@ func _build_wear() -> void:
 		s.material_override = stain
 		s.position = Vector3(sp[0], sp[1], -room.d / 2.0 + 0.012)
 		add_child(s)
+		_wear["paredes"].append(s)
 	var side_stain := MeshInstance3D.new()
 	side_stain.mesh = _blob_mesh(0.5, 0.38, 53)
 	side_stain.material_override = stain
 	side_stain.rotation = Vector3(0.0, -PI / 2.0, 0.0)
 	side_stain.position = Vector3(room.w / 2.0 - 0.012, 2.5, 1.2)
 	add_child(side_stain)
+	_wear["paredes"].append(side_stain)
 
 	var dust := _film_mat(Color(0.72, 0.7, 0.62), 0.35)
 	for s in range(3):
 		var shelf_dust := _box(0.6, 0.008, 2.0, dust)
 		shelf_dust.position = Vector3(WorldData.SHELF_X, 0.58 + s * 0.75, 0.0)
+		_wear["estanterias"].append(shelf_dust)
 	var bench_dust := _box(2.05, 0.008, 0.8, dust)
 	bench_dust.position = Vector3(0.0, 0.904, WorldData.BENCH_Z)
+	_wear["banco"].append(bench_dust)
 	var table_dust := _box(0.9, 0.008, 1.85, dust)
 	table_dust.position = Vector3(WorldData.TABLE_X - 0.3, 0.854, 0.0)
+	_wear["banco"].append(table_dust)
 
 	var paper := _mat(Color8(0xe9, 0xe6, 0xdc), 0.95)
 	for pp in [[1.75, WorldData.BENCH_Z + 0.9, 0.05], [1.6, WorldData.BENCH_Z + 0.6, 0.04], [1.95, WorldData.BENCH_Z + 1.1, 0.035]]:
 		var ball := _sphere(pp[2], paper)
 		ball.position = Vector3(pp[0], pp[2], pp[1])
+		_wear["suelo"].append(ball)
+	_build_reform_plates()
+	_apply_reforms()
+	GameState.reform_bought.connect(func(_id): _apply_reforms())
+	GameState.state_changed.connect(_apply_reforms)
+
+
+func _build_reform_plates() -> void:
+	var room: Dictionary = WorldData.ROOM
+	var brass := _glow_mat(Color8(0xff, 0xc8, 0x5a), 0.35)
+	var placas := [
+		{"id": "paredes", "pos": Vector3(-3.7, 1.2, -room.d / 2.0 + 0.02), "rot": 0.0},
+		{"id": "estanterias", "pos": Vector3(-room.w / 2.0 + 0.02, 1.2, 2.5), "rot": PI / 2.0},
+		{"id": "banco", "pos": Vector3(2.8, 1.2, -room.d / 2.0 + 0.02), "rot": 0.0},
+		{"id": "suelo", "pos": Vector3(room.w / 2.0 - 0.02, 1.2, -3.6), "rot": -PI / 2.0},
+	]
+	for pl in placas:
+		var rid: String = pl["id"]
+		var area := Interactable.new()
+		area.interact_type = "reform"
+		area.reform_id = rid
+		add_child(area)
+		area.position = pl["pos"]
+		var mi := _box(0.14, 0.1, 0.02, brass, area)
+		mi.rotation.y = pl["rot"]
+		area.visual = mi
+		var shape := CollisionShape3D.new()
+		var box_shape := BoxShape3D.new()
+		box_shape.size = Vector3(0.18, 0.14, 0.06)
+		shape.shape = box_shape
+		area.add_child(shape)
+		_reform_areas[rid] = area
+
+
+func _apply_reforms() -> void:
+	for r in GameState.REFORMS_DEF:
+		var rid: String = r["id"]
+		var done: bool = GameState.reforms_done.get(rid, false)
+		for node in _wear.get(rid, []):
+			(node as Node3D).visible = not done
+		var area: Interactable = _reform_areas.get(rid)
+		if area:
+			area.label = ("Reformado: " if done else "Reformar: ") + r["name"] + ("" if done else " (" + str(int(r["cost"])) + " ⚡)")
 
 
 func _ensure_mats() -> void:
@@ -579,22 +629,27 @@ func _hang_tool(x: float, y: float, type: String) -> void:
 			var tape_tab := _box(0.025, 0.012, 0.01, _mat(Color8(0xf2, 0xc2, 0x00)), g)
 			tape_tab.position = Vector3(0.09, -0.04, 0.03)
 		"saw":
-			# la hoja ahora lleva dientes de verdad (una fila de cuñas
-			# triangulares a lo largo del borde inferior) en vez de ser
-			# una simple lámina lisa, y el mango es un bucle cerrado
-			# (dos piezas uniéndose a la hoja) en vez de un bloque suelto
-			var blade := _box(0.3, 0.1, 0.01, MAT_METAL, g)
-			blade.position = Vector3(0.02, 0.0, 0.0)
-			for tooth_i in range(10):
-				var tooth := _cone(0.016, 0.02, MAT_METAL, 3, g)
-				tooth.rotation.x = -PI / 2.0
-				tooth.rotation.y = PI / 4.0
-				tooth.position = Vector3(-0.12 + tooth_i * 0.028, -0.05, 0.0)
-			var handle_hole := _torus(0.045, 0.014, MAT_PLASTIC, 12, g)
-			handle_hole.rotation.x = PI / 2.0
-			handle_hole.position.x = -0.2
-			var handle_s := _rbox(0.07, 0.07, 0.02, MAT_PLASTIC, g)
-			handle_s.position.x = -0.2
+			# serrucho de costilla real: hoja de chapa que se estrecha hacia
+			# la punta, dientes triangulares en el borde inferior, y el mango
+			# de plástico atornillado a la parte trasera de la hoja (dos
+			# tornillos visibles) — no un bloque suelto a un extremo
+			var blade_near := _rbox(0.2, 0.1, 0.012, MAT_METAL, g)
+			blade_near.position = Vector3(-0.0, 0.0, 0.0)
+			var blade_far := _rbox(0.14, 0.07, 0.012, MAT_METAL, g)
+			blade_far.position = Vector3(0.17, -0.015, 0.0)
+			for tooth_i in range(16):
+				var tooth := _cone(0.011, 0.02, MAT_METAL, 3, g)
+				tooth.rotation.z = PI
+				tooth.rotation.y = PI / 6.0
+				tooth.position = Vector3(-0.09 + tooth_i * 0.0175, -0.06 + tooth_i * -0.0003, 0.0)
+			var spine := _rbox(0.06, 0.035, 0.012, MAT_METAL_DARK, g)
+			spine.position = Vector3(-0.13, 0.065, 0.0)
+			var grip := _rbox(0.1, 0.12, 0.034, MAT_PLASTIC, g)
+			grip.position = Vector3(-0.19, 0.06, 0.0)
+			for bolt_z in [-0.0105, 0.0105]:
+				var bolt := _cyl(0.009, 0.009, 0.01, MAT_METAL, 8, g)
+				bolt.rotation.x = PI / 2.0
+				bolt.position = Vector3(-0.1, 0.02, bolt_z)
 
 
 ## ---------------- estación A: banco de soldar / dinamo ----------------

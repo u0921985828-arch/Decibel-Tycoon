@@ -10,6 +10,7 @@ extends Node
 signal state_changed
 signal model_built(model: Dictionary)
 signal upgrade_bought(idx: int)
+signal reform_bought(id: String)
 signal offline_progress(seconds: float)
 
 const PIECE_TYPES := {
@@ -55,6 +56,13 @@ const UPGRADES_DEF := [
 	{"id": "coils",  "name": "Bobinas de calidad", "desc": "+12 ⚡/s automático",        "baseCost": 1300.0, "costMult": 1.18, "type": "passive", "amount": 12.0, "minPhase": 2},
 ]
 
+const REFORMS_DEF := [
+	{"id": "paredes",     "name": "Pintar y limpiar paredes", "cost": 40.0},
+	{"id": "estanterias", "name": "Limpiar estanterías",      "cost": 60.0},
+	{"id": "banco",       "name": "Reparar y ordenar banco",  "cost": 90.0},
+	{"id": "suelo",       "name": "Barrer el taller",         "cost": 25.0},
+]
+
 const PIECE_CRAFT_BATCH := 4
 
 const SAVE_PATH := "user://decibel_tycoon_save.json"
@@ -68,6 +76,7 @@ var total_earned: float = 0.0
 var upgrades: Array = []
 var pieces: Dictionary = {"conos": 0.0, "imanes": 0.0, "bobinas": 0.0, "paneles": 0.0}
 var models: Array = []
+var reforms_done: Dictionary = {}
 
 var _last_save_unix: int = 0
 
@@ -90,6 +99,7 @@ func _fresh_state() -> void:
 		upgrades.append(d)
 	pieces = {"conos": 0.0, "imanes": 0.0, "bobinas": 0.0, "paneles": 0.0}
 	models = []
+	reforms_done = {}
 
 
 ## ---------------- Fases ----------------
@@ -149,6 +159,22 @@ func buy_upgrade(idx: int) -> bool:
 	else:
 		recompute_passive()
 	upgrade_bought.emit(idx)
+	state_changed.emit()
+	return true
+
+
+func buy_reform(id: String) -> bool:
+	if reforms_done.get(id, false):
+		return false
+	var cost := 0.0
+	for r in REFORMS_DEF:
+		if r["id"] == id:
+			cost = r["cost"]
+	if watts < cost:
+		return false
+	watts -= cost
+	reforms_done[id] = true
+	reform_bought.emit(id)
 	state_changed.emit()
 	return true
 
@@ -318,7 +344,7 @@ func serialize() -> Dictionary:
 		up_out.append({"id": u["id"], "level": u["level"]})
 	return {
 		"watts": watts, "rep": rep, "clickValue": click_value, "totalEarned": total_earned,
-		"upgrades": up_out, "pieces": pieces, "models": models,
+		"upgrades": up_out, "pieces": pieces, "models": models, "reforms": reforms_done,
 		"lastSave": Time.get_unix_time_from_system(),
 	}
 
@@ -341,6 +367,7 @@ func deserialize(data: Dictionary) -> int:
 		if p.has(k):
 			pieces[k] = float(p[k])
 	models = data.get("models", [])
+	reforms_done = data.get("reforms", {})
 	recompute_passive()
 	return int(data.get("lastSave", 0))
 

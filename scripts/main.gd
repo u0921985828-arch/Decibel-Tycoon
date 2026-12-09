@@ -39,3 +39,13 @@ func _on_interacted(node: Node3D) -> void:
 			ui.open_sheet("upgrades")
 		"editor_station":
 			ui.open_sheet("editor")
+		"reform":
+			var reform_name := ""
+			for r in GameState.REFORMS_DEF:
+				if r["id"] == it.reform_id:
+					reform_name = r["name"]
+			if GameState.buy_reform(it.reform_id):
+				ui.toast("Reformado: " + reform_name)
+				it.pulse()
+			else:
+				ui.toast("Faltan ⚡ para: " + reform_name, true)
