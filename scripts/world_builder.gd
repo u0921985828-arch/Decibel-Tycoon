@@ -479,6 +479,13 @@ func _build_bench_station() -> void:
 	mon_screen.rotation.x = PI / 2.0
 	mon_screen.position = Vector3(0.85, mon_body.position.y, bench_z - 0.12)
 
+	# cable del monitor al multímetro — sin esto el monitor quedaba
+	# como un aparato suelto en la mesa, sin ninguna conexión visible a
+	# nada (y narrativamente tiene sentido: el monitor lee lo que mide
+	# el multímetro, que a su vez lee la dinamo)
+	_rod_between(Vector3(0.85, bench_top + 0.02, bench_z - 0.15), Vector3(0.48, 0.925, bench_z - 0.02), 0.009, cable_mat)
+	_rod_between(Vector3(0.48, 0.925, bench_z - 0.02), Vector3(0.3, 0.92, bench_z), 0.009, cable_mat)
+
 	# lámpara de brazo — una vara recta conecta base y cabeza para que
 	# no quede flotando desconectada
 	var lamp_base_pos := Vector3(-0.9, 0.91, bench_z + 0.35)
@@ -490,6 +497,11 @@ func _build_bench_station() -> void:
 	lamp_head.rotation.z = PI * 0.65
 	lamp_head.position = lamp_head_pos
 	_bulb_light(Vector3(-0.6, 1.37, bench_z + 0.6), Color8(0xff, 0xd9, 0xa0), 0.4, 4.0)
+
+	# cable de la lámpara, cayendo de la base hasta el suelo — por lo
+	# demás quedaba flotando sobre la mesa sin ninguna fuente de
+	# corriente visible, igual que le pasaba al monitor
+	_rod_between(lamp_base_pos + Vector3(0.03, -0.01, 0.0), Vector3(-0.95, 0.0, bench_z + 0.42), 0.008, cable_mat)
 
 	# taburete
 	var stool_seat := _cyl(0.22, 0.22, 0.05, MAT_RUBBER, 16)
