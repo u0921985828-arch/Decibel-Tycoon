@@ -54,6 +54,21 @@ const GAP_MD := 8
 const GAP_LG := 12
 
 
+## Casillas del hotbar: translúcidas y oscuras; la activa sube el borde.
+const SLOT_BG := Color(0.07, 0.08, 0.1, 0.62)
+const SLOT_BORDER := Color(1, 1, 1, 0.14)
+const SLOT_BORDER_ON := Color(1, 1, 1, 0.75)
+## Sombra de texto sobre el mundo 3D (legibilidad sin fondo).
+const TEXT_SHADOW := Color(0, 0, 0, 0.6)
+## Teclas en caja: fondo oscuro, letra clara.
+const KEYCAP_BG := Color(0.12, 0.13, 0.17, 0.85)
+
+
+static func slot_style(active: bool) -> StyleBoxFlat:
+	var sb := _box(SLOT_BG, 6, SLOT_BORDER_ON if active else SLOT_BORDER, 4, 4)
+	return sb
+
+
 static func _box(color: Color, radius: int, border: Color = Color(0, 0, 0, 0), pad_h: int = 12, pad_v: int = 6) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = color
@@ -77,6 +92,9 @@ static func build() -> Theme:
 
 	# Etiquetas
 	t.set_color("font_color", "Label", TEXT)
+	t.set_color("font_shadow_color", "Label", TEXT_SHADOW)
+	t.set_constant("shadow_offset_x", "Label", 1)
+	t.set_constant("shadow_offset_y", "Label", 1)
 	t.set_font_size("font_size", "Label", FS_BODY)
 
 	# Botones: tres estados sobre PANEL2 con borde sutil; deshabilitado atenuado.
