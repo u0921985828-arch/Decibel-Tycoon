@@ -32,6 +32,8 @@ const DRIVER_SIZES := [
 	{"id": "12",  "label": "12\"",  "minVol": 22.0, "factor": 0.95, "minPhase": 3},
 	{"id": "15",  "label": "15\"",  "minVol": 40.0, "factor": 1.10, "minPhase": 4},
 	{"id": "18",  "label": "18\"",  "minVol": 70.0, "factor": 1.30, "minPhase": 5},
+	{"id": "21",  "label": "21\"",  "minVol": 110.0, "factor": 1.50, "minPhase": 6},
+	{"id": "24",  "label": "24\"",  "minVol": 160.0, "factor": 1.70, "minPhase": 7},
 ]
 
 const MATERIAL_FACTOR := {"carton": 0.4, "mdf": 0.75, "contrachapado": 0.9, "carbono": 1.15}
@@ -49,6 +51,9 @@ const PHASES := [
 	{"min": 30000,  "name": "Fase 3 · Monitor de estudio"},
 	{"min": 150000, "name": "Fase 4 · Torre de coche"},
 	{"min": 800000, "name": "Fase 5 · Subwoofer de competición"},
+	{"min": 4000000,   "name": "Fase 6 · Equipo de directo"},
+	{"min": 20000000,  "name": "Fase 7 · Line array de gira"},
+	{"min": 120000000, "name": "Fase 8 · Muro de estadio"},
 ]
 
 const UPGRADES_DEF := [
@@ -56,6 +61,16 @@ const UPGRADES_DEF := [
 	{"id": "arm",    "name": "Brazo robótico",     "desc": "+0.5 W/s automático",       "baseCost": 60.0,   "costMult": 1.16, "type": "passive", "amount": 0.5,  "minPhase": 0},
 	{"id": "smd",    "name": "Estación SMD",       "desc": "+3 W/s automático",         "baseCost": 260.0,  "costMult": 1.17, "type": "passive", "amount": 3.0,  "minPhase": 1},
 	{"id": "coils",  "name": "Bobinas de calidad", "desc": "+12 W/s automático",        "baseCost": 1300.0, "costMult": 1.18, "type": "passive", "amount": 12.0, "minPhase": 2},
+	{"id": "press",  "name": "Prensa de conos",    "desc": "+4 W por giro de manivela", "baseCost": 3200.0, "costMult": 1.16, "type": "click",   "amount": 4.0,  "minPhase": 2},
+	{"id": "cnc",    "name": "Fresadora CNC",      "desc": "+60 W/s automático",        "baseCost": 9000.0, "costMult": 1.18, "type": "passive", "amount": 60.0, "minPhase": 3},
+	{"id": "winder", "name": "Bobinadora automática", "desc": "+20 W por giro de manivela", "baseCost": 24000.0, "costMult": 1.17, "type": "click", "amount": 20.0, "minPhase": 3},
+	{"id": "line",   "name": "Línea de montaje",   "desc": "+300 W/s automático",       "baseCost": 60000.0, "costMult": 1.19, "type": "passive", "amount": 300.0, "minPhase": 4},
+	{"id": "anecoic","name": "Cámara anecoica",    "desc": "+1.5 kW/s automático",      "baseCost": 320000.0, "costMult": 1.19, "type": "passive", "amount": 1500.0, "minPhase": 4},
+	{"id": "foundry","name": "Fundición de imanes", "desc": "+120 W por giro de manivela", "baseCost": 900000.0, "costMult": 1.18, "type": "click", "amount": 120.0, "minPhase": 5},
+	{"id": "cell",   "name": "Celda robotizada",   "desc": "+8 kW/s automático",        "baseCost": 1800000.0, "costMult": 1.20, "type": "passive", "amount": 8000.0, "minPhase": 5},
+	{"id": "plant",  "name": "Planta de montaje",  "desc": "+45 kW/s automático",       "baseCost": 11000000.0, "costMult": 1.20, "type": "passive", "amount": 45000.0, "minPhase": 6},
+	{"id": "tour",   "name": "Taller de gira",     "desc": "+250 kW/s automático",      "baseCost": 65000000.0, "costMult": 1.20, "type": "passive", "amount": 250000.0, "minPhase": 7},
+	{"id": "factory","name": "Fábrica propia",     "desc": "+1.5 MW/s automático",      "baseCost": 400000000.0, "costMult": 1.21, "type": "passive", "amount": 1500000.0, "minPhase": 8},
 ]
 
 const REFORMS_DEF := [
@@ -78,6 +93,8 @@ const ACHIEVEMENTS_DEF := [
 	{"id": "primer_altavoz", "name": "Primer altavoz", "desc": "Fabrica tu primer altavoz"},
 	{"id": "diez_altavoces", "name": "Pedido grande", "desc": "Fabrica 10 altavoces"},
 	{"id": "reforma_total", "name": "Taller como nuevo", "desc": "Completa las 4 reformas"},
+	{"id": "fase_6", "name": "Sonido de directo", "desc": "Llega a la fase 6"},
+	{"id": "todas_mejoras", "name": "Banco completo", "desc": "Compra todas las mejoras al menos una vez"},
 ]
 var achievements: Dictionary = {}
 
@@ -171,6 +188,12 @@ func _achievement_met(id: String) -> bool:
 		"primer_altavoz": return models.size() >= 1
 		"diez_altavoces": return models.size() >= 10
 		"reforma_total": return reforms_done.size() >= REFORMS_DEF.size()
+		"fase_6": return phase_index() >= 6
+		"todas_mejoras":
+			for u in upgrades:
+				if u["level"] <= 0:
+					return false
+			return upgrades.size() > 0
 	return false
 
 

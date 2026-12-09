@@ -13,6 +13,9 @@ const Interactable = preload("res://scripts/interactable.gd")
 var player: Node3D
 
 var upgrade_meshes: Array = []
+## Mejora que enseña ahora cada hueco de la balda, y si estaba sin comprar.
+var _slot_upgrade: Array = []
+var _slot_locked: Dictionary = {}
 var models_group: Node3D
 var crank_pivot: Node3D
 var crank_target: float = 0.0
@@ -30,6 +33,10 @@ var _reform_areas: Dictionary = {}
 
 const UPGRADE_COLORS := [Color(1.0, 0.54, 0.24), Color(0.24, 0.76, 1.0), Color(0.29, 0.87, 0.5), Color(0.71, 0.48, 1.0)]
 const UPGRADE_Z_SLOTS := [-0.68, -0.22, 0.24, 0.70]
+## Huecos de la balda. Hay más mejoras que sitio, así que la estantería
+## enseña las cuatro que tocan ahora y cada hueco cambia de mejora según
+## avanza la partida.
+const SHELF_SLOTS := 4
 
 
 func _ready() -> void:
@@ -44,7 +51,8 @@ func _ready() -> void:
 	_build_entrance_decor()
 	_build_waypoints()
 	_build_player_body()
-	GameState.upgrade_bought.connect(func(idx): _refresh_upgrade_mesh(idx))
+	GameState.upgrade_bought.connect(func(_idx): _refresh_shelf())
+	GameState.state_changed.connect(_refresh_shelf)
 	GameState.model_built.connect(func(m): _add_model_prop(m))
 	for m in GameState.models:
 		_add_model_prop(m)
@@ -847,9 +855,10 @@ func _build_shelf_station() -> void:
 	var crate_low := _box(0.26, 0.2, 0.22, MAT_CARDBOARD)
 	crate_low.position = Vector3(shelf_x - 0.04, 0.68, 0.82)
 
-	# balda media: las 4 mejoras interactivas
-	for i in GameState.upgrades.size():
-		_make_upgrade_mesh(i, shelf_x)
+	# balda media: los cuatro huecos de mejora
+	for slot in SHELF_SLOTS:
+		_make_upgrade_mesh(slot, shelf_x)
+	_refresh_shelf()
 
 	# balda superior: conos + bobinas de cobre decorativas — tumbados de
 	# lado (rotation.x=90°), su medio radio queda bajo el centro, así que
@@ -885,11 +894,11 @@ func _box_mesh(w: float, h: float, d: float) -> BoxMesh:
 	return bm
 
 
+## Crea un hueco de la balda, todavía sin mejora asignada: se la da
+## _refresh_shelf(), que vuelve a repartirlas cuando cambia la fase.
 func _make_upgrade_mesh(i: int, shelf_x: float) -> void:
-	var u: Dictionary = GameState.upgrades[i]
-	var locked: bool = u["level"] <= 0
 	var color: Color = UPGRADE_COLORS[i]
-	var mat: Material = _locked_mat(color) if locked else _glow_mat(color)
+	var mat: Material = _locked_mat(color)
 	var mesh: Mesh
 	match i:
 		0: mesh = _box_mesh(0.16, 0.16, 0.3)
@@ -905,8 +914,7 @@ func _make_upgrade_mesh(i: int, shelf_x: float) -> void:
 	mi.material_override = mat
 	var area := Interactable.new()
 	area.interact_type = "upgrade"
-	area.upgrade_idx = i
-	area.label = ("Comprar: " if locked else "Mejorar: ") + str(u["name"]) + " — " + str(u["desc"])
+	area.upgrade_idx = -1
 	add_child(area)
 	area.position = Vector3(shelf_x + 0.06, 1.33, UPGRADE_Z_SLOTS[i])
 	area.add_child(mi)
@@ -927,17 +935,57 @@ func _locked_mat(color: Color) -> StandardMaterial3D:
 	return m
 
 
-func _refresh_upgrade_mesh(i: int) -> void:
-	if i < 0 or i >= upgrade_meshes.size():
-		return
-	var mi: MeshInstance3D = upgrade_meshes[i]
-	var u: Dictionary = GameState.upgrades[i]
-	var locked: bool = u["level"] <= 0
-	var color: Color = UPGRADE_COLORS[i]
-	mi.material_override = _locked_mat(color) if locked else _glow_mat(color)
-	var area := mi.get_parent() as Interactable
-	if area:
-		area.label = ("Comprar: " if locked else "Mejorar: ") + str(u["name"]) + " — " + str(u["desc"])
+## Qué mejoras tocan ahora: de las abiertas en esta fase, primero las que
+## aún no se han comprado, de la más barata a la más cara; si sobran huecos,
+## se rellenan con las ya compradas más potentes, no con las de la fase 0.
+func _shelf_picks() -> Array:
+	var open: Array = []
+	for i in GameState.upgrades.size():
+		var u: Dictionary = GameState.upgrades[i]
+		if int(u.get("minPhase", 0)) <= GameState.phase_index():
+			open.append(i)
+	open.sort_custom(func(a, b):
+		var ua: Dictionary = GameState.upgrades[a]
+		var ub: Dictionary = GameState.upgrades[b]
+		var la: bool = ua["level"] <= 0
+		var lb: bool = ub["level"] <= 0
+		if la != lb:
+			return la
+		if la:
+			return GameState.upgrade_cost(ua) < GameState.upgrade_cost(ub)
+		return GameState.upgrade_cost(ua) > GameState.upgrade_cost(ub))
+	var picks: Array = open.slice(0, SHELF_SLOTS)
+	# colocadas en el orden de la lista: el hueco de una mejora no salta de
+	# sitio cada vez que sube de precio
+	picks.sort()
+	return picks
+
+
+## Reparte las mejoras del momento entre los huecos de la balda. Se llama en
+## cada cambio de estado, así que sale pronto si no hay nada que mover.
+func _refresh_shelf() -> void:
+	var picks := _shelf_picks()
+	var changed := picks != _slot_upgrade
+	_slot_upgrade = picks
+	for slot in upgrade_meshes.size():
+		var mi: MeshInstance3D = upgrade_meshes[slot]
+		var area := mi.get_parent() as Interactable
+		if slot >= picks.size():
+			if area:
+				area.visible = false
+				area.upgrade_idx = -1
+			continue
+		var idx: int = picks[slot]
+		var u: Dictionary = GameState.upgrades[idx]
+		var locked: bool = u["level"] <= 0
+		var color: Color = UPGRADE_COLORS[slot]
+		if changed or _slot_locked.get(slot, null) != locked:
+			mi.material_override = _locked_mat(color) if locked else _glow_mat(color)
+		_slot_locked[slot] = locked
+		if area:
+			area.visible = true
+			area.upgrade_idx = idx
+			area.label = ("Comprar: " if locked else "Mejorar: ") + str(u["name"]) + " — " + str(u["desc"])
 
 
 ## ---------------- estación C: mesa de diseño ----------------

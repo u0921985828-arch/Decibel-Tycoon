@@ -580,7 +580,7 @@ const MODELS_PER_PAGE := 10
 ## Mejoras: en la primera página comparten sitio con las piezas, así que
 ## caben menos que en las siguientes.
 const UPGRADES_FIRST_PAGE := 4
-const UPGRADES_PER_PAGE := 5
+const UPGRADES_PER_PAGE := 4
 
 ## Ancho de las notificaciones: holgado para que un aviso normal no se parta.
 const NOTICE_W := 300
