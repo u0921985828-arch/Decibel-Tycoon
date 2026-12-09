@@ -504,7 +504,7 @@ func _sheet_panel(title: String) -> Panel:
 ## Pestaña centrada de tamaño fijo: ancho y alto máximos de la hoja, sin
 ## llenar la pantalla. Se recalcula si cambia el tamaño de la ventana.
 const SHEET_MAX_W := 760.0
-const SHEET_MAX_H := 440.0
+const SHEET_MAX_H := 480.0
 
 
 func _fit_sheet(panel: Control) -> void:
@@ -651,11 +651,26 @@ func _add_slider_row(parent: Control, text: String, lo: float, hi: float, step: 
 	sl.max_value = hi
 	sl.step = step
 	sl.value = value
-	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sl.custom_minimum_size = Vector2(220, 0)
+	sl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	row.add_child(sl)
+	var val := Label.new()
+	val.custom_minimum_size = Vector2(56, 0)
+	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	val.add_theme_color_override("font_color", TEXT_HINT)
+	val.add_theme_font_size_override("font_size", FS_LABEL)
+	val.text = _fmt_slider(key, value)
+	row.add_child(val)
 	sl.value_changed.connect(func(v):
 		GameState.settings[key] = v
+		val.text = _fmt_slider(key, v)
 		GameState.save_settings())
-	row.add_child(sl)
+
+
+func _fmt_slider(key: String, v: float) -> String:
+	if key == "sens":
+		return "×%.2f" % v
+	return "%d %%" % roundi(v * 100.0)
 
 
 func _show_menu_tab(idx: int) -> void:

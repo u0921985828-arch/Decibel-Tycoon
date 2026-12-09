@@ -40,14 +40,14 @@ const FONT_DISPLAY_PATH := "res://assets/fonts/BebasNeue-Regular.ttf"
 const DISPLAY_VARIATION := "DisplayLabel"
 
 ## Escala: solo estos tamaños. Texto nuevo usa uno de ellos.
-const FS_DISPLAY := 30
-const FS_VALUE := 20
-const FS_TITLE := 20
-const FS_ITEM := 15
-const FS_BODY := 14
-const FS_LABEL := 13
-const FS_SMALL := 12
-const FS_CAPTION := 11
+const FS_DISPLAY := 32
+const FS_VALUE := 22
+const FS_TITLE := 22
+const FS_ITEM := 16
+const FS_BODY := 15
+const FS_LABEL := 14
+const FS_SMALL := 13
+const FS_CAPTION := 12
 
 # ---------- Forma y espaciado ----------
 const RADIUS_SHEET := 18
