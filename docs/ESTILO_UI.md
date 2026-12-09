@@ -4,9 +4,11 @@ Fuente de verdad: `scripts/ui_theme.gd`. Ningún control define colores ni tama�
 
 ## Tipografía
 - Cuerpo: Inter (`assets/fonts/Inter-Regular.otf`), SIL OFL 1.1.
-- Titulares y cifras: Bebas Neue (`assets/fonts/BebasNeue-Regular.ttf`), SIL OFL 1.1. Se aplica con `theme_type_variation = UITheme.DISPLAY_VARIATION`: cifra principal, títulos de hojas.
+- Titulares y cifras: Bebas Neue (`assets/fonts/BebasNeue-Regular.ttf`), SIL OFL 1.1. Se aplica con `theme_type_variation = UITheme.DISPLAY_VARIATION`: cifra principal, títulos de hojas, subtítulos de sección y botón Menú.
 - Licencias en `assets/fonts/OFL-*.txt`.
-- Escala (solo estos tamaños): 24 cifra principal · 18 valores · 16 títulos · 14 nombres · 13 cuerpo · 12 etiquetas · 11 metadatos · 10 pistas.
+- Jerarquía: la familia separa los niveles. Bebas para título de hoja (`FS_TITLE` 22) y subtítulo de sección (`FS_SUBTITLE` 17, en mayúsculas, `TEXT_HINT`); Inter para todo lo demás. Así un subtítulo no se confunde con un nombre de elemento aunque midan parecido.
+- Escala (solo estos tamaños): 32 cifra principal · 22 valores y títulos · 17 subtítulos · 16 nombres · 15 cuerpo · 14 etiquetas · 13 secundario · 12 pistas y depuración.
+- Ningún dato útil baja de 13 px; 12 queda para pistas del mundo y depuración. Ver `docs/ESTUDIO_TAMANOS_TEXTO.md`.
 - Texto sobre el mundo 3D lleva sombra 1 px (`TEXT_SHADOW`).
 
 ## Color

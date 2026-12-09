@@ -44,6 +44,8 @@ const DISPLAY_VARIATION := "DisplayLabel"
 const FS_DISPLAY := 32
 const FS_VALUE := 22
 const FS_TITLE := 22
+## Subtítulo de sección: Bebas, entre el título de la hoja y el cuerpo.
+const FS_SUBTITLE := 17
 const FS_ITEM := 16
 const FS_BODY := 15
 const FS_LABEL := 14

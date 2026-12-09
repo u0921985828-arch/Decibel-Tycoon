@@ -11,6 +11,7 @@ const UITheme := preload("res://scripts/ui_theme.gd")
 const FS_DISPLAY := UITheme.FS_DISPLAY
 const FS_VALUE := UITheme.FS_VALUE
 const FS_TITLE := UITheme.FS_TITLE
+const FS_SUBTITLE := UITheme.FS_SUBTITLE
 const FS_ITEM := UITheme.FS_ITEM
 const FS_BODY := UITheme.FS_BODY
 const FS_LABEL := UITheme.FS_LABEL
@@ -80,7 +81,6 @@ var stat_labels: Dictionary = {}
 var req_box: GridContainer
 var build_btn: Button
 var build_cost_label: Label
-var models_list_box: VBoxContainer
 
 
 
@@ -504,6 +504,8 @@ func _sheet_panel(title: String, max_h: float = SHEET_MAX_H) -> Panel:
 	pager.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pager.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	pager.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	# nada del contenido se dibuja fuera del área libre de la pestaña
+	pager.clip_contents = true
 	frame.add_child(pager)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 0)
@@ -537,7 +539,9 @@ func _sheet_panel(title: String, max_h: float = SHEET_MAX_H) -> Panel:
 	next_btn.pressed.connect(func(): _go_page(panel, int(panel.get_meta("page_idx")) + 1))
 	pager.resized.connect(func():
 		for pg in panel.get_meta("pages"):
-			(pg as Control).custom_minimum_size.x = pager.size.x)
+			(pg as Control).custom_minimum_size.x = pager.size.x
+		# tras medir, la página en curso vuelve a su sitio exacto
+		_snap_page(panel))
 
 	var first := _add_page(panel)
 	panel.set_meta("content", first)
@@ -548,6 +552,11 @@ func _sheet_panel(title: String, max_h: float = SHEET_MAX_H) -> Panel:
 ## llenar la pantalla. Se recalcula si cambia el tamaño de la ventana.
 ## Rejilla de los formularios: etiqueta y valor con ancho fijo, para que las
 ## filas de una misma hoja queden alineadas en columna.
+## Páginas fijas del editor (diseño y pedido); las siguientes son de modelos.
+const EDITOR_PAGES_FIXED := 2
+## Modelos por página: los que caben en el alto libre de la pestaña.
+const MODELS_PER_PAGE := 10
+
 const FORM_LABEL_W := 150
 const FORM_VALUE_W := 64
 
@@ -583,9 +592,30 @@ func _go_page(panel: Control, idx: int) -> void:
 	idx = clampi(idx, 0, pages.size() - 1)
 	panel.set_meta("page_idx", idx)
 	var pager: ScrollContainer = panel.get_meta("pager")
-	var tw := create_tween()
-	tw.tween_property(pager, "scroll_horizontal", int(idx * pager.size.x), 0.18)
+	# una transición cancela la anterior: dos a la vez dejaban el carrusel
+	# en una página y el contador en otra
+	var old = panel.get_meta("page_tween", null)
+	if old != null and (old as Tween).is_valid():
+		(old as Tween).kill()
+	if pager.size.x <= 0.0:
+		# aún sin medir (la hoja acaba de abrirse): salta sin animar en
+		# cuanto el contenedor tenga tamaño
+		_snap_page(panel)
+	else:
+		var tw := create_tween()
+		tw.tween_property(pager, "scroll_horizontal", int(idx * pager.size.x), 0.18)
+		panel.set_meta("page_tween", tw)
 	_update_page_label(panel)
+
+
+## Coloca el carrusel en la página actual una vez el contenedor tiene su
+## tamaño final: fijarlo antes lo recorta al ancho aún sin crecer.
+func _snap_page(panel: Control) -> void:
+	var pager: ScrollContainer = panel.get_meta("pager")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_instance_valid(pager):
+		pager.scroll_horizontal = int(int(panel.get_meta("page_idx", 0)) * pager.size.x)
 
 
 func _update_page_label(panel: Control) -> void:
@@ -768,11 +798,14 @@ func _fmt_slider(key: String, v: float) -> String:
 	return "%d %%" % roundi(v * 100.0)
 
 
+## Subtítulo de sección: misma familia que el título de la hoja pero menor,
+## para que se distinga del cuerpo sin competir con la cabecera.
 func _section_title(text: String) -> Label:
 	var l := Label.new()
 	l.text = text.to_upper()
-	l.add_theme_color_override("font_color", MUTED)
-	l.add_theme_font_size_override("font_size", FS_CAPTION)
+	l.theme_type_variation = UITheme.DISPLAY_VARIATION
+	l.add_theme_color_override("font_color", TEXT_HINT)
+	l.add_theme_font_size_override("font_size", FS_SUBTITLE)
 	return l
 
 
@@ -1106,13 +1139,8 @@ func _build_sheet_editor() -> void:
 	build_cost_label.visible = false
 	p1.add_child(build_cost_label)
 
-	# página 3: modelos fabricados
-	var p2 := _add_page(sheet_editor)
-	p2.add_child(_section_label("Modelos fabricados"))
-	models_list_box = VBoxContainer.new()
-	models_list_box.add_theme_constant_override("separation", GAP_SM)
-	models_list_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	p2.add_child(models_list_box)
+	# páginas 3 en adelante: modelos fabricados, repartidos por _render_models_list
+	_render_models_list()
 
 
 ## Fila de deslizador: etiqueta, barra de ancho fijo y valor. Devuelve el valor.
@@ -1293,10 +1321,17 @@ func _on_build_pressed() -> void:
 	_recompute_stats()
 
 
+## Modelos fabricados. La lista crece sin límite, así que se reparte en
+## tantas páginas como hagan falta, cada una del alto libre de la pestaña.
 func _render_models_list() -> void:
-	for c in models_list_box.get_children():
-		c.queue_free()
+	# fuera las páginas de modelos de la vez anterior
+	var pages: Array = sheet_editor.get_meta("pages")
+	while pages.size() > EDITOR_PAGES_FIXED:
+		(pages.pop_back() as Control).queue_free()
+
 	if GameState.models.is_empty():
+		var pg := _add_page(sheet_editor)
+		pg.add_child(_section_label("Modelos fabricados"))
 		var l := Label.new()
 		l.text = "Aún no has fabricado ningún modelo.\nDiseña uno en la página 1 y fabrícalo en la 2."
 		l.add_theme_font_size_override("font_size", FS_SMALL)
@@ -1304,23 +1339,40 @@ func _render_models_list() -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		models_list_box.add_child(l)
-		return
-	var rev: Array = GameState.models.duplicate()
-	rev.reverse()
-	for m in rev:
-		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", UITheme.slot_style(false))
-		var row := HBoxContainer.new()
-		card.add_child(row)
-		var name_l := Label.new()
-		name_l.text = m["name"]
-		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_l.add_theme_font_size_override("font_size", FS_LABEL)
-		row.add_child(name_l)
-		var wps_l := Label.new()
-		wps_l.text = "+%s W/s" % str(m["wps"])
-		wps_l.add_theme_font_size_override("font_size", FS_LABEL)
-		wps_l.add_theme_color_override("font_color", ACCENT)
-		row.add_child(wps_l)
-		models_list_box.add_child(card)
+		pg.add_child(l)
+	else:
+		var rev: Array = GameState.models.duplicate()
+		rev.reverse()
+		var total := int(ceil(float(rev.size()) / float(MODELS_PER_PAGE)))
+		for part in total:
+			var pg := _add_page(sheet_editor)
+			var head := "Modelos fabricados"
+			if total > 1:
+				head += " · %d de %d" % [part + 1, total]
+			pg.add_child(_section_label(head))
+			var box := VBoxContainer.new()
+			box.add_theme_constant_override("separation", GAP_SM)
+			pg.add_child(box)
+			for i in range(part * MODELS_PER_PAGE, mini((part + 1) * MODELS_PER_PAGE, rev.size())):
+				var m: Dictionary = rev[i]
+				var card := PanelContainer.new()
+				card.add_theme_stylebox_override("panel", UITheme.slot_style(false))
+				var row := HBoxContainer.new()
+				card.add_child(row)
+				var name_l := Label.new()
+				name_l.text = m["name"]
+				name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				name_l.add_theme_font_size_override("font_size", FS_LABEL)
+				row.add_child(name_l)
+				var wps_l := Label.new()
+				wps_l.text = "+%s W/s" % str(m["wps"])
+				wps_l.add_theme_font_size_override("font_size", FS_LABEL)
+				wps_l.add_theme_color_override("font_color", ACCENT)
+				row.add_child(wps_l)
+				box.add_child(card)
+			var fill := Control.new()
+			fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			pg.add_child(fill)
+
+	# la página en curso puede haber desaparecido al encoger la lista
+	_go_page(sheet_editor, int(sheet_editor.get_meta("page_idx", 0)))
