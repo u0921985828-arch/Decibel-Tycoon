@@ -25,6 +25,24 @@ func _ready() -> void:
 	GameState.upgrade_bought.connect(func(_i): GameState.guide_advance(1))
 	GameState.achievement_unlocked.connect(func(id): ui.toast("Logro: " + GameState.achievement_name(id)))
 	GameState.model_built.connect(func(_m): GameState.guide_advance(2))
+	GameState.job_finished.connect(_on_job_finished)
+
+
+## Lo que deja un trabajo al terminar se cuenta aquí, no en GameState: el
+## estado no sabe de avisos.
+func _on_job_finished(_station: String, job: Dictionary) -> void:
+	if String(job.get("kind", "")) != "salvage":
+		return
+	var got: Dictionary = job.get("data", {}).get("got", {})
+	if got.is_empty():
+		ui.toast("Lote desmontado, pero no cabía nada más", true)
+		return
+	var parts: Array = []
+	for k in GameState.PIECE_ORDER:
+		if got.has(k):
+			parts.append("%d %s" % [int(got[k]), String(GameState.PIECE_TYPES[k]["name"]).to_lower()])
+	sfx.play("craft")
+	ui.toast("Del desguace: " + ", ".join(parts))
 
 
 func _on_look_target_changed(node: Node3D) -> void:
@@ -53,6 +71,16 @@ func _on_interacted(node: Node3D) -> void:
 			ui.open_sheet("upgrades")
 		"editor_station":
 			ui.open_sheet("editor")
+		"salvage":
+			if GameState.start_salvage():
+				sfx.play("craft")
+				ui.toast("Desmontando: " + str(GameState.current_lot()["name"]))
+				it.pulse()
+			elif GameState.station_busy("desguace"):
+				ui.toast("El desguace ya está desmontando", true)
+			else:
+				sfx.play("error")
+				ui.toast("No hay ningún lote todavía", true)
 		"reform":
 			var reform_name := ""
 			for r in GameState.REFORMS_DEF:

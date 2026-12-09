@@ -21,12 +21,16 @@ const BENCH_Z := -3.0
 
 const EYE_Y := 1.55
 
+## Contenedor de desguace, en el patio junto a la furgoneta.
+const SALVAGE_POS := Vector3(1.6, 0.0, YARD_Z0 + 2.2)
+
 static func waypoints() -> Dictionary:
 	return {
 		"overview": {"pos": Vector3(0.0, EYE_Y, 3.5), "yaw": 0.0, "pitch": -0.05},
 		"workbench": {"pos": Vector3(0.0, EYE_Y, -1.3), "yaw": 0.0, "pitch": -0.18},
 		"shelf": {"pos": Vector3(SHELF_X + 1.9, EYE_Y, 0.0), "yaw": PI / 2.0, "pitch": -0.08},
 		"table": {"pos": Vector3(TABLE_X - 1.9, EYE_Y, 0.0), "yaw": -PI / 2.0, "pitch": -0.08},
+		"salvage": {"pos": Vector3(SALVAGE_POS.x, EYE_Y, SALVAGE_POS.z - 1.6), "yaw": 0.0, "pitch": -0.12},
 	}
 
 
@@ -45,6 +49,11 @@ const YARD_BIN_FOOT := {"x0": 1.65, "x1": 2.35, "z0": YARD_Z0 + 0.9, "z1": YARD_
 const YARD_DRUM_A_FOOT := {"x0": 2.08, "x1": 2.52, "z0": YARD_Z0 + 2.78, "z1": YARD_Z0 + 3.22}
 const YARD_DRUM_B_FOOT := {"x0": 1.98, "x1": 2.42, "z0": YARD_Z0 + 3.28, "z1": YARD_Z0 + 3.72}
 const YARD_VAN_FOOT := {"x0": -2.39, "x1": -0.19, "z0": YARD_Z0 + 1.7, "z1": YARD_Z0 + 2.56}
+## Contenedor de desguace: 1.3 x 0.9 centrado en SALVAGE_POS.
+const SALVAGE_FOOT := {
+	"x0": SALVAGE_POS.x - 0.65, "x1": SALVAGE_POS.x + 0.65,
+	"z0": SALVAGE_POS.z - 0.45, "z1": SALVAGE_POS.z + 0.45,
+}
 
 ## empuja "pos" fuera del rectángulo [x0,x1]x[z0,z1] (inflado por
 ## "margin", el radio aproximado del jugador) hacia el borde más
@@ -96,7 +105,7 @@ static func clamp_player(pos: Vector3) -> Vector3:
 	else:
 		out.x = clampf(out.x, yard_x0, yard_x1)
 		out.z = min(out.z, yard_z1)
-		for foot in [YARD_POST_FOOT, YARD_BIN_FOOT, YARD_DRUM_A_FOOT, YARD_DRUM_B_FOOT, YARD_VAN_FOOT]:
+		for foot in [YARD_POST_FOOT, YARD_BIN_FOOT, YARD_DRUM_A_FOOT, YARD_DRUM_B_FOOT, YARD_VAN_FOOT, SALVAGE_FOOT]:
 			out = _push_out_rect(out, foot, PLAYER_MARGIN)
 		out.x = clampf(out.x, yard_x0, yard_x1)
 	return out

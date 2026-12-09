@@ -147,7 +147,11 @@ más.
    `game_state.gd`, avisos de puesto ocupado en el HUD, y los trabajos
    guardados en segundos que siguen contando fuera del juego. Falta el primer
    tipo de trabajo real, que entra con el desguace.
-2. Contenedor de desguace y lotes → alimenta componentes.
+2. ~~Contenedor de desguace y lotes~~ — **hecho** en lo que da el estado de
+   hoy: `SALVAGE_LOTS`, un lote cada 90 s hasta 3, `start_salvage()` y el
+   trabajo `salvage` que reparte piezas al terminar; contenedor en el patio
+   con su rótulo y su huella. Falta que dé componentes con rareza, que llega
+   con `docs/DISENO_COMPONENTES.md`.
 3. Banco de proyectos → cierra el círculo de rarezas.
 4. Ranuras de herramienta en los puestos de hoy (mesa y desguace).
 5. Cabina de escucha → hace que medir valga W.

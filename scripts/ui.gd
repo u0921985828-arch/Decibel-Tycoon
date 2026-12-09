@@ -259,6 +259,9 @@ func _render_hud() -> void:
 	phase_label.text = GameState.phase_name()
 	set_fixed("guide", GameState.guide_text(), false, ACCENT2)
 	_render_jobs()
+	set_fixed("salvage", "" if GameState.salvage_waiting <= 0 or GameState.station_busy("desguace")
+		else "Desguace · %d lote%s esperando" % [GameState.salvage_waiting,
+			"" if GameState.salvage_waiting == 1 else "s"], false, ACCENT)
 	for k in piece_row_labels:
 		(piece_row_labels[k] as Label).text = str(int(floor(GameState.pieces[k])))
 

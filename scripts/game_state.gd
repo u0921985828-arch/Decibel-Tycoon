@@ -14,6 +14,7 @@ signal achievement_unlocked(id: String)
 signal upgrade_bought(idx: int)
 signal reform_bought(id: String)
 signal offline_progress(seconds: float)
+signal salvage_arrived(waiting: int)
 signal job_started(station: String, job: Dictionary)
 signal job_finished(station: String, job: Dictionary)
 
@@ -161,6 +162,24 @@ const STATIONS := ["mesa", "desguace", "proyectos", "linea"]
 ## puesto -> {kind, data, left, total}; "left" y "total" en segundos.
 var jobs: Dictionary = {}
 
+## ---------------- Desguace ----------------
+## Lotes de aparatos viejos que llegan al contenedor del patio. Llega el mejor
+## lote que permita la fase: el taller recibe lo que la clientela trae, y esa
+## clientela mejora con el nombre del taller.
+const SALVAGE_LOTS := [
+	{"id": "radio",   "name": "Radio de cocina",   "minPhase": 0, "units": 1.0, "min": 2, "max": 4},
+	{"id": "coche",   "name": "Equipo de coche",   "minPhase": 2, "units": 2.0, "min": 4, "max": 7},
+	{"id": "monitor", "name": "Monitor de estudio", "minPhase": 4, "units": 3.0, "min": 6, "max": 10},
+	{"id": "cabina",  "name": "Cabina de directo", "minPhase": 6, "units": 4.0, "min": 10, "max": 16},
+]
+## Cada cuánto llega un lote y cuántos se acumulan sin recoger: con tope, irse
+## no se castiga, pero tampoco renta dejarlo días.
+const SALVAGE_EVERY_SEC := 90.0
+const SALVAGE_MAX_WAITING := 3
+
+var salvage_waiting: int = 0
+var _salvage_t: float = 0.0
+
 var _last_save_unix: int = 0
 
 
@@ -189,6 +208,8 @@ func _fresh_state() -> void:
 	guide_step = 0
 	achievements = {}
 	jobs = {}
+	salvage_waiting = 0
+	_salvage_t = 0.0
 
 
 func _achievement_met(id: String) -> bool:
@@ -488,12 +509,81 @@ func gain_watts(n: float) -> void:
 
 func tick_passive(dt_sec: float) -> void:
 	tick_jobs(dt_sec)
+	tick_salvage(dt_sec)
 	if watts_per_sec > 0.0:
 		watts += watts_per_sec * dt_sec
 		total_earned += watts_per_sec * dt_sec
 	for k in PIECE_TYPES:
 		var def: Dictionary = PIECE_TYPES[k]
 		pieces[k] = min(def["cap"], pieces[k] + def["regen"] * dt_sec)
+
+
+## ---------------- Desguace ----------------
+
+## El lote que toca ahora: el mejor que permita la fase.
+func current_lot() -> Dictionary:
+	var out: Dictionary = SALVAGE_LOTS[0]
+	for l in SALVAGE_LOTS:
+		if int(l["minPhase"]) <= phase_index():
+			out = l
+	return out
+
+
+func lot_by_id(id: String) -> Dictionary:
+	for l in SALVAGE_LOTS:
+		if l["id"] == id:
+			return l
+	return SALVAGE_LOTS[0]
+
+
+## Acumula lotes en el contenedor. Se llama desde tick_passive, así que la
+## ausencia también los trae, hasta el tope.
+func tick_salvage(dt_sec: float) -> void:
+	if salvage_waiting >= SALVAGE_MAX_WAITING:
+		_salvage_t = 0.0
+		return
+	_salvage_t += dt_sec
+	while _salvage_t >= SALVAGE_EVERY_SEC and salvage_waiting < SALVAGE_MAX_WAITING:
+		_salvage_t -= SALVAGE_EVERY_SEC
+		salvage_waiting += 1
+		salvage_arrived.emit(salvage_waiting)
+	if salvage_waiting >= SALVAGE_MAX_WAITING:
+		_salvage_t = 0.0
+
+
+## Pone a desmontar un lote. Gasta el lote al encargarlo, no al terminarlo:
+## así no se puede encargar dos veces el mismo.
+func start_salvage() -> bool:
+	if salvage_waiting <= 0 or station_busy("desguace"):
+		return false
+	var lot := current_lot()
+	if not start_job("desguace", "salvage", float(lot["units"]), {"lot": String(lot["id"])}):
+		return false
+	salvage_waiting -= 1
+	state_changed.emit()
+	return true
+
+
+## Reparte lo que da un lote entre las piezas, sin pasar del tope de cada una.
+## Devuelve lo que de verdad ha entrado, que es lo que enseña el aviso.
+func _grant_salvage(lot_id: String) -> Dictionary:
+	var lot := lot_by_id(lot_id)
+	var total: int = randi_range(int(lot["min"]), int(lot["max"]))
+	var got := {}
+	for i in total:
+		# empieza por donde más falta hace: la pieza más lejos de su tope
+		var best := ""
+		var best_room := 0.0
+		for k in PIECE_ORDER:
+			var room: float = float(PIECE_TYPES[k]["cap"]) - pieces[k]
+			if room > best_room:
+				best = k
+				best_room = room
+		if best == "":
+			break
+		pieces[best] += 1.0
+		got[best] = int(got.get(best, 0)) + 1
+	return got
 
 
 ## ---------------- Trabajos de los puestos ----------------
@@ -569,6 +659,11 @@ func tick_jobs(dt_sec: float) -> void:
 ## Qué pasa cuando un trabajo termina. Cada tipo de trabajo se resuelve aquí
 ## para que el puesto no tenga que saber de reglas de juego.
 func _finish_job(station: String, job: Dictionary) -> void:
+	match String(job.get("kind", "")):
+		"salvage":
+			var data: Dictionary = job.get("data", {})
+			data["got"] = _grant_salvage(String(data.get("lot", "radio")))
+			job["data"] = data
 	job_finished.emit(station, job)
 
 
@@ -584,6 +679,8 @@ func serialize() -> Dictionary:
 		"guide": guide_step,
 		"achievements": achievements,
 		"jobs": jobs,
+		"salvageWaiting": salvage_waiting,
+		"salvageT": _salvage_t,
 		"lastSave": Time.get_unix_time_from_system(),
 	}
 
@@ -610,6 +707,8 @@ func deserialize(data: Dictionary) -> int:
 	achievements = data.get("achievements", {})
 	# los trabajos siguen contando fuera del juego: se guardan los segundos
 	# que les quedaban y load_game() les descuenta la ausencia
+	salvage_waiting = clampi(int(data.get("salvageWaiting", 0)), 0, SALVAGE_MAX_WAITING)
+	_salvage_t = float(data.get("salvageT", 0.0))
 	jobs = {}
 	for station in data.get("jobs", {}):
 		var j = data["jobs"][station]

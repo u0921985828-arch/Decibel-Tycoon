@@ -16,6 +16,7 @@ var upgrade_meshes: Array = []
 ## Mejora que enseña ahora cada hueco de la balda, y si estaba sin comprar.
 var _slot_upgrade: Array = []
 var _slot_locked: Dictionary = {}
+var _salvage_area: Interactable
 var models_group: Node3D
 var crank_pivot: Node3D
 var crank_target: float = 0.0
@@ -346,6 +347,69 @@ func _ensure_mats() -> void:
 	MAT_CEIL = _mat(Color8(0xff, 0xff, 0xff), 0.9)
 
 
+## ---------------- contenedor de desguace (patio) ----------------
+
+## Contenedor metálico junto a la furgoneta: es donde llegan los lotes de
+## aparatos viejos. Va fuera a propósito, para que el patio tenga un motivo.
+func _build_salvage_bin() -> void:
+	var z: float = WorldData.SALVAGE_POS.z
+	var x: float = WorldData.SALVAGE_POS.x
+	var bin := Node3D.new()
+	add_child(bin)
+	var body := _box(1.3, 0.95, 0.9, _mat(Color8(0x4e, 0x5a, 0x4a), 0.85), bin)
+	body.position = Vector3(0, 0.48, 0)
+	# chapa de refuerzo y pestañas de los lados, para que no sea una caja lisa
+	for sx in [-0.45, 0.0, 0.45]:
+		var rib := _box(0.06, 0.95, 0.92, _mat(Color8(0x3f, 0x49, 0x3c), 0.9), bin)
+		rib.position = Vector3(sx, 0.48, 0)
+	for sx in [-0.68, 0.68]:
+		var ear := _box(0.08, 0.2, 0.2, MAT_METAL_DARK, bin)
+		ear.position = Vector3(sx, 0.78, 0)
+	# tapa entreabierta: se ve que dentro hay algo
+	var lid := _box(1.34, 0.07, 0.94, _mat(Color8(0x5c, 0x69, 0x57), 0.8), bin)
+	lid.position = Vector3(0.1, 1.02, -0.12)
+	lid.rotation.x = -0.22
+	# un cono y un panel asomando
+	var junk_cone := _cyl(0.17, 0.05, 0.12, _mat(Color8(0xc7, 0xcc, 0xd6), 0.7), 14, bin)
+	junk_cone.position = Vector3(-0.3, 0.98, 0.18)
+	junk_cone.rotation = Vector3(0.5, 0.0, 0.3)
+	var junk_panel := _box(0.5, 0.03, 0.34, MAT_CARDBOARD, bin)
+	junk_panel.position = Vector3(0.25, 0.99, 0.2)
+	junk_panel.rotation = Vector3(0.1, 0.4, -0.25)
+	bin.position = Vector3(x, 0.0, z)
+	bin.rotation.y = -0.12
+
+	var area := Interactable.new()
+	area.interact_type = "salvage"
+	add_child(area)
+	area.position = Vector3(x, 0.6, z)
+	var shape := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = Vector3(1.5, 1.4, 1.2)
+	shape.shape = box_shape
+	area.add_child(shape)
+	_salvage_area = area
+	_refresh_salvage_label()
+	GameState.salvage_arrived.connect(func(_n): _refresh_salvage_label())
+	GameState.state_changed.connect(_refresh_salvage_label)
+
+
+## El rótulo dice lo que se puede hacer ahora: cuántos lotes esperan, o que
+## el puesto está ocupado desmontando.
+func _refresh_salvage_label() -> void:
+	if not is_instance_valid(_salvage_area):
+		return
+	if GameState.station_busy("desguace"):
+		_salvage_area.label = "Desguace: desmontando…"
+	elif GameState.salvage_waiting > 0:
+		_salvage_area.label = "Desguazar %d lote%s · %s" % [
+			GameState.salvage_waiting,
+			"" if GameState.salvage_waiting == 1 else "s",
+			str(GameState.current_lot()["name"])]
+	else:
+		_salvage_area.label = "Contenedor de desguace (vacío)"
+
+
 ## ---------------- sala base ----------------
 
 func _build_room() -> void:
@@ -516,6 +580,7 @@ func _build_yard() -> void:
 	lamp_post.position = Vector3(2.4, 1.2, yard_z0 + 1.6)
 	_rod_between(Vector3(2.4, 2.35, yard_z0 + 1.6), Vector3(2.85, 2.3, yard_z0 + 1.6), 0.025, MAT_METAL_DARK)
 	_bulb_light(Vector3(2.85, 2.3, yard_z0 + 1.6), Color8(0xff, 0xf0, 0xc2), 0.45, 7.0)
+	_build_salvage_bin()
 	var yard_socket := _box(0.12, 0.12, 0.02, _mat(Color8(0xf2, 0xf0, 0xe8)))
 	yard_socket.position = Vector3(2.4, 0.35, yard_z0 + 0.01)
 	_run_cable([Vector3(2.44, 2.25, yard_z0 + 1.65), Vector3(2.44, 0.05, yard_z0 + 1.65), Vector3(2.44, 0.01, yard_z0 + 0.2), Vector3(2.4, 0.35, yard_z0 + 0.05)], _mat(Color8(0x22, 0x28, 0x31), 0.8))
@@ -1304,6 +1369,7 @@ func _build_waypoints() -> void:
 	_add_marker("shelf", Vector3(shelf_x + 1.3, 0.0, 0.0), "Estantería")
 	_add_marker("table", Vector3(table_x - 1.3, 0.0, 0.0), "Mesa de diseño")
 	_add_marker("overview", Vector3(0.0, 0.0, 2.4), "Entrada")
+	_add_marker("salvage", Vector3(WorldData.SALVAGE_POS.x, 0.0, WorldData.SALVAGE_POS.z - 1.6), "Contenedor")
 
 
 func _add_marker(key: String, pos: Vector3, label: String) -> void:
