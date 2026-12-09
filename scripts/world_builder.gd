@@ -414,12 +414,21 @@ func _hang_tool(x: float, y: float, type: String) -> void:
 			ring_b.rotation.x = PI / 2.0
 			ring_b.position.x = 0.17
 		"pliers":
-			var arm_a := _box(0.03, 0.26, 0.02, MAT_METAL_DARK, g)
-			arm_a.rotation.z = 0.18
-			arm_a.position.x = -0.02
-			var arm_b := _box(0.03, 0.26, 0.02, MAT_METAL_DARK, g)
-			arm_b.rotation.z = -0.18
-			arm_b.position.x = 0.02
+			# versión anterior: dos barras casi paralelas, separadas 4cm
+			# y apenas inclinadas 10° — a la distancia de ver el pegboard
+			# se leía como un solo palo fino, no como unas tenazas. Ahora:
+			# remache central visible, mandíbulas finas que se cruzan
+			# arriba y mangos más anchos (con funda de color) que se
+			# abren mucho más abajo — la silueta en X real de unas tenazas
+			var pivot := _cyl(0.022, 0.022, 0.022, MAT_METAL, 8, g)
+			pivot.rotation.x = PI / 2.0
+			for side in [-1.0, 1.0]:
+				var jaw := _box(0.022, 0.12, 0.016, MAT_METAL, g)
+				jaw.rotation.z = side * 0.2
+				jaw.position = Vector3(side * 0.03, 0.08, 0.0)
+				var grip := _box(0.032, 0.14, 0.022, _mat(Color8(0xd0, 0x39, 0x3a), 0.7), g)
+				grip.rotation.z = side * 0.32
+				grip.position = Vector3(side * 0.08, -0.1, 0.0)
 		"tape":
 			var body := _cyl(0.09, 0.09, 0.06, _mat(Color8(0xf2, 0xc2, 0x00)), 16, g)
 			body.rotation.x = PI / 2.0
