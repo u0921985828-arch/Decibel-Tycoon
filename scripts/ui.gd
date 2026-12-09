@@ -744,16 +744,20 @@ func _build_sheet_menu() -> void:
 	sheet_menu = _sheet_panel("Menú", 275.0)
 	var vb: VBoxContainer = sheet_menu.get_meta("content")
 
-	# fila de pestañas: la activa lleva fondo gris claro (UITheme.tab_style)
+	# fila de pestañas: centradas bajo el título y con la misma letra que los
+	# rótulos de sección, porque es lo que son; la activa lleva fondo gris
+	# claro (UITheme.tab_style)
 	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", GAP_SM)
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", GAP_MD)
 	vb.add_child(tabs)
 	var names := ["Ajustes", "Logros", "Partida"]
 	for i in names.size():
 		var b := Button.new()
-		b.text = names[i]
+		b.text = names[i].to_upper()
 		b.flat = true
-		b.add_theme_font_size_override("font_size", FS_LABEL)
+		b.add_theme_font_override("font", load(UITheme.FONT_DISPLAY_PATH))
+		b.add_theme_font_size_override("font_size", FS_SUBTITLE)
 		b.pressed.connect(func(): _show_menu_tab(i))
 		tabs.add_child(b)
 		_menu_tab_btns.append(b)
@@ -963,7 +967,7 @@ func _show_menu_tab(idx: int) -> void:
 		btn.add_theme_stylebox_override("normal", sb)
 		btn.add_theme_stylebox_override("hover", sb)
 		btn.add_theme_stylebox_override("pressed", sb)
-		btn.add_theme_color_override("font_color", TEXT if on else MUTED)
+		btn.add_theme_color_override("font_color", TEXT if on else TEXT_HINT)
 	# cada pestaña tiene su alto: la hoja lo sigue en vez de reservar el mayor
 	if sheet_menu != null and sheet_menu.visible:
 		_autosize_sheet(sheet_menu)
