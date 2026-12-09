@@ -531,7 +531,18 @@ func _build_pegboard() -> void:
 
 	var tool_kit := ["hammer", "screwdriver", "wrench", "pliers", "tape", "saw"]
 	for hi in tool_kit.size():
-		_hang_tool(-1.3 + fmod(hi, 3) * 0.9, 2.6 - floor(hi / 3.0) * 0.6, tool_kit[hi])
+		var slot := Vector3(-1.2 + fmod(hi, 3) * 1.2, 2.5 - floor(hi / 3.0) * 0.8, 0.0)
+		_shadow_outline(slot)
+		_hang_tool(slot.x, slot.y, tool_kit[hi])
+
+
+func _shadow_outline(slot: Vector3) -> void:
+	var room: Dictionary = WorldData.ROOM
+	var outline := _box(0.5, 0.26, 0.01, _mat(Color8(0x2c, 0x4f, 0x82), 0.9))
+	outline.position = Vector3(slot.x, slot.y, -room.d / 2.0 + 0.04)
+
+
+const TOOL_SCALE := 1.3
 
 
 func _hang_tool(x: float, y: float, type: String) -> void:
@@ -539,6 +550,10 @@ func _hang_tool(x: float, y: float, type: String) -> void:
 	var g := Node3D.new()
 	add_child(g)
 	g.position = Vector3(x, y, -room.d / 2.0 + 0.08)
+	g.scale = Vector3.ONE * TOOL_SCALE
+	var hook := _cyl(0.008, 0.008, 0.05, MAT_METAL, 8, g)
+	hook.rotation.x = PI / 2.0
+	hook.position = Vector3(0.0, 0.09, -0.02)
 	match type:
 		"hammer":
 			# mango de madera + collar metálico donde entra en la cabeza +
