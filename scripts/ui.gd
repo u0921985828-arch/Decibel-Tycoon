@@ -258,8 +258,31 @@ func _render_hud() -> void:
 	rep_label.text = fmt(GameState.rep)
 	phase_label.text = GameState.phase_name()
 	set_fixed("guide", GameState.guide_text(), false, ACCENT2)
+	_render_jobs()
 	for k in piece_row_labels:
 		(piece_row_labels[k] as Label).text = str(int(floor(GameState.pieces[k])))
+
+
+## Un aviso fijo por puesto ocupado: qué hace y cuánto le queda. Al terminar
+## el trabajo el aviso se va solo, porque set_fixed con texto vacío lo quita.
+func _render_jobs() -> void:
+	for st in GameState.STATIONS:
+		var j: Dictionary = GameState.job_of(st)
+		if j.is_empty():
+			set_fixed("job_" + st, "")
+			continue
+		var kind: String = String(j.get("kind", ""))
+		var what: String = JOB_NAMES.get(kind, kind)
+		set_fixed("job_" + st, "%s · %s · %s" % [
+			STATION_NAMES.get(st, st), what, _fmt_secs(GameState.job_left(st))], false, ACCENT2)
+
+
+## Segundos en m:ss; por debajo de un minuto, solo segundos.
+func _fmt_secs(secs: float) -> String:
+	var t := int(ceil(maxf(secs, 0.0)))
+	if t < 60:
+		return "%d s" % t
+	return "%d:%02d" % [t / 60, t % 60]
 
 
 func _on_offline_progress(seconds: float) -> void:
@@ -593,6 +616,9 @@ const NOTICE_W := 300
 const CLOSE_BTN_W := 40
 ## Alto de una tecla dibujada; una de una letra es además así de ancha.
 const KEYCAP_H := 30
+## Nombres de puesto y de trabajo para los avisos del HUD.
+const STATION_NAMES := {"mesa": "Mesa", "desguace": "Desguace", "proyectos": "Proyectos", "linea": "Línea"}
+const JOB_NAMES := {"dismantle": "Desmontando", "salvage": "Desguazando", "project": "Proyecto", "series": "Serie"}
 ## Letra serigrafiada de la tecla: por debajo de la escala de texto, que es
 ## para leer, no para etiquetar una tecla.
 const KEYCAP_FS := 13

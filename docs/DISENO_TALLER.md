@@ -142,7 +142,11 @@ más.
 
 ## 7. Orden de implementación
 
-1. Tiempo de taller y cola (sin él nada de lo demás tiene forma).
+1. ~~Tiempo de taller y cola~~ — **hecho**: `WORK_UNIT_SEC`, `STATIONS`,
+   `jobs` y `start_job` / `cancel_job` / `tick_jobs` / `job_progress` en
+   `game_state.gd`, avisos de puesto ocupado en el HUD, y los trabajos
+   guardados en segundos que siguen contando fuera del juego. Falta el primer
+   tipo de trabajo real, que entra con el desguace.
 2. Contenedor de desguace y lotes → alimenta componentes.
 3. Banco de proyectos → cierra el círculo de rarezas.
 4. Ranuras de herramienta en los puestos de hoy (mesa y desguace).

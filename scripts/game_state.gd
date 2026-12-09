@@ -14,6 +14,8 @@ signal achievement_unlocked(id: String)
 signal upgrade_bought(idx: int)
 signal reform_bought(id: String)
 signal offline_progress(seconds: float)
+signal job_started(station: String, job: Dictionary)
+signal job_finished(station: String, job: Dictionary)
 
 const PIECE_TYPES := {
 	"conos":   {"name": "Conos",   "icon": "cone", "cap": 16, "regen": 0.03},
@@ -145,6 +147,20 @@ const GUIDE_TEXTS := [
 	"Paso 3/3 · Diseña y fabrica tu primer altavoz en la mesa",
 ]
 
+## ---------------- Tiempo de taller ----------------
+## Los trabajos de un puesto tardan. La unidad de tiempo de taller son 20 s
+## reales; una herramienta podrá bajarla al encargar el trabajo, pero lo que
+## se guarda son segundos, para que cambiar de herramienta no altere lo que
+## ya está en marcha.
+const WORK_UNIT_SEC := 20.0
+## Puestos que pueden tener un trabajo en curso. Uno a la vez cada uno: un
+## puesto ocupado no acepta otra orden, que es lo que hace que el espacio y
+## el nivel del puesto importen.
+const STATIONS := ["mesa", "desguace", "proyectos", "linea"]
+
+## puesto -> {kind, data, left, total}; "left" y "total" en segundos.
+var jobs: Dictionary = {}
+
 var _last_save_unix: int = 0
 
 
@@ -172,6 +188,7 @@ func _fresh_state() -> void:
 	reforms_done = {}
 	guide_step = 0
 	achievements = {}
+	jobs = {}
 
 
 func _achievement_met(id: String) -> bool:
@@ -470,12 +487,89 @@ func gain_watts(n: float) -> void:
 
 
 func tick_passive(dt_sec: float) -> void:
+	tick_jobs(dt_sec)
 	if watts_per_sec > 0.0:
 		watts += watts_per_sec * dt_sec
 		total_earned += watts_per_sec * dt_sec
 	for k in PIECE_TYPES:
 		var def: Dictionary = PIECE_TYPES[k]
 		pieces[k] = min(def["cap"], pieces[k] + def["regen"] * dt_sec)
+
+
+## ---------------- Trabajos de los puestos ----------------
+
+func station_busy(station: String) -> bool:
+	return jobs.has(station)
+
+
+## El trabajo en curso de un puesto, o {} si está libre.
+func job_of(station: String) -> Dictionary:
+	return jobs.get(station, {})
+
+
+## 0..1. Un puesto libre devuelve 0.
+func job_progress(station: String) -> float:
+	var j: Dictionary = jobs.get(station, {})
+	if j.is_empty() or float(j["total"]) <= 0.0:
+		return 0.0
+	return clampf(1.0 - float(j["left"]) / float(j["total"]), 0.0, 1.0)
+
+
+## Segundos que le quedan al trabajo de un puesto; 0 si está libre.
+func job_left(station: String) -> float:
+	var j: Dictionary = jobs.get(station, {})
+	return 0.0 if j.is_empty() else float(j["left"])
+
+
+## Encarga un trabajo. Devuelve false si el puesto no existe, ya está
+## ocupado, o no se pide tiempo. Lo que cueste en W o en componentes lo cobra
+## quien llama, antes: el puesto solo administra el tiempo.
+func start_job(station: String, kind: String, units: float, data: Dictionary = {}) -> bool:
+	if not STATIONS.has(station) or jobs.has(station) or units <= 0.0:
+		return false
+	var secs: float = units * WORK_UNIT_SEC
+	var job := {"kind": kind, "data": data, "left": secs, "total": secs}
+	jobs[station] = job
+	job_started.emit(station, job)
+	state_changed.emit()
+	return true
+
+
+## Cancela el trabajo de un puesto. No devuelve lo que se pagó al encargarlo:
+## quien cobró decide si reembolsa.
+func cancel_job(station: String) -> bool:
+	if not jobs.has(station):
+		return false
+	jobs.erase(station)
+	state_changed.emit()
+	return true
+
+
+## Avanza todos los trabajos. Se llama con el delta del juego y también con
+## los segundos de ausencia al cargar, así que un dt grande puede terminar
+## varios de golpe.
+func tick_jobs(dt_sec: float) -> void:
+	if jobs.is_empty() or dt_sec <= 0.0:
+		return
+	var done: Array = []
+	for station in jobs:
+		var j: Dictionary = jobs[station]
+		j["left"] = float(j["left"]) - dt_sec
+		if j["left"] <= 0.0:
+			j["left"] = 0.0
+			done.append(station)
+	for station in done:
+		var j: Dictionary = jobs[station]
+		jobs.erase(station)
+		_finish_job(String(station), j)
+	if not done.is_empty():
+		state_changed.emit()
+
+
+## Qué pasa cuando un trabajo termina. Cada tipo de trabajo se resuelve aquí
+## para que el puesto no tenga que saber de reglas de juego.
+func _finish_job(station: String, job: Dictionary) -> void:
+	job_finished.emit(station, job)
 
 
 ## ---------------- Guardado ----------------
@@ -489,6 +583,7 @@ func serialize() -> Dictionary:
 		"upgrades": up_out, "pieces": pieces, "models": models, "reforms": reforms_done,
 		"guide": guide_step,
 		"achievements": achievements,
+		"jobs": jobs,
 		"lastSave": Time.get_unix_time_from_system(),
 	}
 
@@ -513,6 +608,18 @@ func deserialize(data: Dictionary) -> int:
 	models = data.get("models", [])
 	reforms_done = data.get("reforms", {})
 	achievements = data.get("achievements", {})
+	# los trabajos siguen contando fuera del juego: se guardan los segundos
+	# que les quedaban y load_game() les descuenta la ausencia
+	jobs = {}
+	for station in data.get("jobs", {}):
+		var j = data["jobs"][station]
+		if typeof(j) == TYPE_DICTIONARY and j.has("left") and j.has("total"):
+			jobs[String(station)] = {
+				"kind": String(j.get("kind", "")),
+				"data": j.get("data", {}),
+				"left": float(j["left"]),
+				"total": float(j["total"]),
+			}
 	# partidas anteriores a la guía: si ya hay progreso, la guía ya no hace falta
 	if data.has("guide"):
 		guide_step = int(data["guide"])
@@ -544,6 +651,10 @@ func load_game() -> void:
 	if last_save > 0:
 		var offline_sec: float = min(float(Time.get_unix_time_from_system() - last_save), MAX_OFFLINE_SEC)
 		if offline_sec > 20.0 and watts_per_sec > 0.0:
+			# tick_passive ya avanza los trabajos
 			tick_passive(offline_sec)
 			offline_progress.emit(offline_sec)
+		elif offline_sec > 0.0:
+			# sin producción pasiva los trabajos avanzan igual
+			tick_jobs(offline_sec)
 	state_changed.emit()
