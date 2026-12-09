@@ -154,12 +154,11 @@ func _hide_loading() -> void:
 
 func _build_hud() -> void:
 	var hud := VBoxContainer.new()
-	hud.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	hud.add_theme_constant_override("separation", 2)
 	root.add_child(hud)
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 14)
-	margin.add_theme_constant_override("margin_right", 14)
 	margin.add_theme_constant_override("margin_top", 28)
 	hud.add_child(margin)
 	var plate := PanelContainer.new()
@@ -169,6 +168,7 @@ func _build_hud() -> void:
 	plate.add_child(col)
 
 	var row1 := HBoxContainer.new()
+	row1.add_theme_constant_override("separation", GAP_MD)
 	col.add_child(row1)
 	watts_label = Label.new()
 	watts_label.theme_type_variation = UITheme.DISPLAY_VARIATION
@@ -181,9 +181,6 @@ func _build_hud() -> void:
 	bolt_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	row1.add_child(bolt_icon)
 	row1.add_child(watts_label)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row1.add_child(spacer)
 	rep_label = Label.new()
 	rep_label.add_theme_color_override("font_color", ACCENT2)
 	var rep_icon := TextureRect.new()
