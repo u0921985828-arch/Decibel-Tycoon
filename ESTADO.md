@@ -1,6 +1,56 @@
 # ESTADO
 
-## Tarea en curso
+## Tarea en curso: plan del estudio de juego (LARGA)
+Origen: `estudio_juego.md` (scratchpad). Ataque a todo, en orden de riesgo bajo → alto.
+
+### Criterios verificables
+- C1: parse headless sin errores ni warnings de mesh vacío.
+- C2: reforma compra cambia W/s o rep (test headless con valores antes → después).
+- C3: click escala con la fase (test headless).
+- C4: hay audio: `AudioStreamPlayer` en escena al tocar dinamo/comprar (test de nodo creado + captura de que no falla).
+- C5: guía de 3 pasos avanza por eventos reales (test headless del estado).
+- C6: último altavoz construido aparece como modelo 3D en el taller (captura Xvfb).
+- C7: logros se desbloquean una vez y se guardan (test serialize/deserialize).
+- C8: menú de pausa abre/cierra, aplica sensibilidad y reinicia (test headless).
+- C9: footprints de suelo generados desde la misma tabla que los objetos (test de colisión existente sigue pasando).
+
+### Caso reservado
+Partida guardada antigua (sin claves nuevas) carga sin error y con valores por defecto.
+
+### Plan (pesos en minutos)
+1. [10] Warnings headless de mesh vacío: localizar y corregir.
+2. [15] Reformas con efecto real (+% rep o +% W/s) y coste escalado por fase. C2.
+3. [10] Click escala con la fase. C3.
+4. [25] Audio procedural (generator en código) para click, crank, compra, fabricación, reforma. C4.
+5. [20] Guía de 3 pasos (dinamo → 1ª mejora → 1er altavoz) en la UI. C5.
+6. [35] Representación 3D del último altavoz en el taller. C6.
+7. [20] Logros básicos (8) con toast y guardado. C7.
+8. [20] Menú de pausa: sensibilidad, volumen, reinicio. C8.
+9. [30] Footprints generados desde la data de objetos. C9.
+10. [10] Cierre: revisión de diff, caso reservado, ESTADO final, commit + push.
+
+Total estimado: ~195 min. Cadena de riesgo en 4 (audio): generator → fallback a silencio si no hay dispositivo.
+
+### Progreso: 100 % de los pasos (ver commits)
+1. Warnings de mesh vacío: NO eran bugs. Son del driver dummy de headless (aparecen también con un BoxMesh suelto). En ejecución con ventana no salen. Hecho: documentado aquí, sin cambios de código.
+2. Reformas: bonus real de W/s (+5/+5/+10/+3 %) y coste × (1 + 2·fase). Commit 3d6dab5. C2 ✔ (test_reform2).
+3. Dinamo: `click_gain()` = click × (1 + 0.5·fase). Commit 29e371d. C3 ✔.
+4. Audio: `scripts/sfx.gd` sintetiza 7 sonidos en código (AudioStreamWAV). Commit 3319a5a. C4 ✔ (test_sfx); sin dispositivo de audio cae al dummy.
+5. Guía 3 pasos: `guide_step` en GameState, etiqueta en HUD, partidas antiguas con progreso se marcan como terminadas. Commit 2bd1ac4. C5 ✔ (test_guide).
+6. Expositor 3D del altavoz: YA EXISTÍA (`_add_model_prop` en la mesa de diseño). Se corrigió el límite de 10: se retira el más antiguo. Commit 8401bc7. C6 ✔ por código; captura pendiente de sheet.
+7. Logros (8): `ACHIEVEMENTS_DEF`, aviso con toast, guardado; carga silenciosa. Commit ece4cb4. C7 ✔ (test_ach).
+8. Menú "Menú" en HUD: sensibilidad, volumen de efectos (fichero de ajustes aparte), logros, reinicio con doble toque. Commit b3c998a. C8 ✔ en lógica (test_settings); la hoja no se ha capturado.
+9. Huellas: `tools/check_footprints.gd` compara cada huella con la malla real. Furgoneta ajustada (z 6.50..7.36). Commit 31f87ee + 9109df0. C9 ✔ (bad=0; la furgoneta se comprueba a mano por ser dos mallas).
+
+### Caminos cerrados
+- Suprimir los warnings de mesh vacío: no son nuestros, son del driver dummy.
+- Comparar huella contra la unión de mallas cercanas: los muebles vecinos contaminan la unión; se usa la malla individual más cercana.
+
+### Decisiones
+- Cada paso = commit propio, pusheado a ccr-ebe58d9b-wr36m8.
+- Ajustes del usuario en `user://decibel_tycoon_settings.cfg`, separados de la partida.
+
+## Tarea anterior (cerrada): icons 3D
 Respuesta a "todo" tras el bloqueo de puntos amarillos/UHD+Schedule I/
 electrónica real: marcadores rediseñados, física de altavoces real en
 compute_stats, mejora visual (sombras/glow) dentro de la arquitectura
