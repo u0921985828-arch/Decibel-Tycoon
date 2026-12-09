@@ -81,6 +81,13 @@ var upgrades: Array = []
 var pieces: Dictionary = {"conos": 0.0, "imanes": 0.0, "bobinas": 0.0, "paneles": 0.0}
 var models: Array = []
 var reforms_done: Dictionary = {}
+## Guía de inicio: 0 tocar dinamo · 1 comprar primera mejora · 2 fabricar primer altavoz · 3 terminada
+var guide_step: int = 0
+const GUIDE_TEXTS := [
+	"Paso 1/3 · Toca la dinamo para generar tus primeros W",
+	"Paso 2/3 · Compra tu primera mejora en la estantería",
+	"Paso 3/3 · Diseña y fabrica tu primer altavoz en la mesa",
+]
 
 var _last_save_unix: int = 0
 
@@ -104,6 +111,17 @@ func _fresh_state() -> void:
 	pieces = {"conos": 0.0, "imanes": 0.0, "bobinas": 0.0, "paneles": 0.0}
 	models = []
 	reforms_done = {}
+	guide_step = 0
+
+
+func guide_advance(from_step: int) -> void:
+	if guide_step == from_step:
+		guide_step += 1
+		state_changed.emit()
+
+
+func guide_text() -> String:
+	return "" if guide_step >= 3 else GUIDE_TEXTS[guide_step]
 
 
 ## ---------------- Fases ----------------
@@ -367,6 +385,7 @@ func serialize() -> Dictionary:
 	return {
 		"watts": watts, "rep": rep, "clickValue": click_value, "totalEarned": total_earned,
 		"upgrades": up_out, "pieces": pieces, "models": models, "reforms": reforms_done,
+		"guide": guide_step,
 		"lastSave": Time.get_unix_time_from_system(),
 	}
 
@@ -390,6 +409,11 @@ func deserialize(data: Dictionary) -> int:
 			pieces[k] = float(p[k])
 	models = data.get("models", [])
 	reforms_done = data.get("reforms", {})
+	# partidas anteriores a la guía: si ya hay progreso, la guía ya no hace falta
+	if data.has("guide"):
+		guide_step = int(data["guide"])
+	else:
+		guide_step = 3 if float(data.get("totalEarned", 0.0)) > 0.0 else 0
 	recompute_passive()
 	return int(data.get("lastSave", 0))
 

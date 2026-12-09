@@ -22,6 +22,8 @@ func _ready() -> void:
 	GameState.reform_bought.connect(func(_id): sfx.play("reform"))
 	GameState.model_built.connect(func(_m): sfx.play("build"))
 	GameState.piece_crafted.connect(func(_id): sfx.play("craft"))
+	GameState.upgrade_bought.connect(func(_i): GameState.guide_advance(1))
+	GameState.model_built.connect(func(_m): GameState.guide_advance(2))
 
 
 func _on_look_target_changed(node: Node3D) -> void:
@@ -41,6 +43,7 @@ func _on_interacted(node: Node3D) -> void:
 			ui.hide_walk_hint()
 		"click_station":
 			sfx.play("crank")
+			GameState.guide_advance(0)
 			GameState.gain_watts(GameState.click_gain())
 			ui.toast("+" + ui.fmt(GameState.click_gain()) + " W")
 			it.pulse()

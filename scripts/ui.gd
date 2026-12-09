@@ -25,6 +25,7 @@ var watts_label: Label
 var wps_label: Label
 var rep_label: Label
 var phase_label: Label
+var guide_label: Label
 var piece_row_labels: Dictionary = {}
 var offline_banner: Label
 var hint_label: Label
@@ -174,6 +175,11 @@ func _build_hud() -> void:
 	phase_label.add_theme_font_size_override("font_size", 11)
 	col.add_child(phase_label)
 
+	guide_label = Label.new()
+	guide_label.add_theme_color_override("font_color", ACCENT2)
+	guide_label.add_theme_font_size_override("font_size", 12)
+	col.add_child(guide_label)
+
 	var piece_row := HBoxContainer.new()
 	piece_row.add_theme_constant_override("separation", 12)
 	col.add_child(piece_row)
@@ -204,6 +210,8 @@ func _render_hud() -> void:
 	wps_label.text = "+" + fmt(GameState.watts_per_sec) + "/s"
 	rep_label.text = fmt(GameState.rep)
 	phase_label.text = GameState.phase_name()
+	guide_label.text = GameState.guide_text()
+	guide_label.visible = guide_label.text != ""
 	for k in piece_row_labels:
 		(piece_row_labels[k] as Label).text = str(int(floor(GameState.pieces[k])))
 
