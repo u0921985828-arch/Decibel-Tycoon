@@ -433,7 +433,7 @@ func _sheet_panel(title: String) -> Panel:
 	scroll.offset_bottom = -(UITheme.GAP_MD + 6)
 	panel.add_child(scroll)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 8)
+	vb.add_theme_constant_override("separation", 6)
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(vb)
 
@@ -605,11 +605,11 @@ func _build_sheet_upgrades() -> void:
 	var vb: VBoxContainer = sheet_upgrades.get_meta("content")
 
 	piece_grid_box = HBoxContainer.new()
-	piece_grid_box.add_theme_constant_override("separation", 8)
+	piece_grid_box.add_theme_constant_override("separation", 6)
 	vb.add_child(piece_grid_box)
 
 	upgrade_list_box = VBoxContainer.new()
-	upgrade_list_box.add_theme_constant_override("separation", 8)
+	upgrade_list_box.add_theme_constant_override("separation", 6)
 	vb.add_child(upgrade_list_box)
 
 
@@ -630,10 +630,10 @@ func _render_pieces() -> void:
 		sb.corner_radius_top_right = 12
 		sb.corner_radius_bottom_left = 12
 		sb.corner_radius_bottom_right = 12
-		sb.content_margin_left = 8
-		sb.content_margin_right = 8
-		sb.content_margin_top = 8
-		sb.content_margin_bottom = 8
+		sb.content_margin_left = 6
+		sb.content_margin_right = 6
+		sb.content_margin_top = 5
+		sb.content_margin_bottom = 5
 		panel.add_theme_stylebox_override("panel", sb)
 		var inner := VBoxContainer.new()
 		panel.add_child(inner)
@@ -681,10 +681,10 @@ func _render_upgrades() -> void:
 		sb.corner_radius_top_right = 14
 		sb.corner_radius_bottom_left = 14
 		sb.corner_radius_bottom_right = 14
-		sb.content_margin_left = 14
-		sb.content_margin_right = 14
-		sb.content_margin_top = 12
-		sb.content_margin_bottom = 12
+		sb.content_margin_left = 10
+		sb.content_margin_right = 10
+		sb.content_margin_top = 7
+		sb.content_margin_bottom = 7
 		panel.add_theme_stylebox_override("panel", sb)
 		panel.modulate = Color(1, 1, 1, 0.45) if locked else Color.WHITE
 		var row := HBoxContainer.new()
