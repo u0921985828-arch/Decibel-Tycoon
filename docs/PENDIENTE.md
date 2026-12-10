@@ -34,6 +34,18 @@ Orden propuesto arriba del todo; lo de abajo no está descartado, está en cola.
 
 ## B. La furgoneta
 
+**Hecho una primera parte** (la más barata de las cuatro de abajo): al llegar
+un lote de desguace, la furgoneta da un pequeño rebote de suspensión y los
+faros destellan un momento (`_van_arrival_fx` en `world_builder.gd`), con su
+propio sonido ("arrival" en `sfx.gd`) — para que "llegar" se note en el patio
+y no solo en el contador del contenedor. Y la guantera: un `Interactable`
+("glovebox") en la furgoneta enseña, cada vez que se abre, una nota distinta
+del dueño anterior del taller (`GameState.GLOVEBOX_NOTES`, se persiste qué
+nota toca). Sigue sin pasar: la furgoneta no trae/lleva nada de verdad (los
+lotes se siguen generando por temporizador, la furgoneta solo "finge" que
+acaba de traerlo) ni hay mecánica de ruta — eso sí pide diseño nuevo, no solo
+una reacción visual, y queda abierto como antes.
+
 Hoy es decorado. Lo que pide: que sirva para algo y que tenga historia.
 Propuesta a desarrollar, no cerrada:
 

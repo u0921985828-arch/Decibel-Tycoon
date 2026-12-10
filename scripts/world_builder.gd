@@ -17,6 +17,8 @@ var upgrade_meshes: Array = []
 var _slot_upgrade: Array = []
 var _slot_locked: Dictionary = {}
 var _salvage_area: Interactable
+var _van_node: Node3D
+var _van_body_mat: StandardMaterial3D
 var models_group: Node3D
 var crank_pivot: Node3D
 ## {appliance_id: Node3D raíz} — para poder quitarlo del mapa al repararse
@@ -331,6 +333,29 @@ func _build_reform_plates() -> void:
 		_reform_areas[rid] = area
 
 
+## La furgoneta "acaba de traer" el lote: rebote de suspensión + faros que
+## destellan un momento, para que el lote no aparezca de la nada en el
+## contenedor sin que se note nada en el patio (PENDIENTE.md sección B).
+func _van_arrival_fx() -> void:
+	if not is_instance_valid(_van_node):
+		return
+	var base_y: float = _van_node.position.y
+	var tw := create_tween()
+	tw.tween_property(_van_node, "position:y", base_y - 0.04, 0.08)
+	tw.tween_property(_van_node, "position:y", base_y, 0.3).set_trans(Tween.TRANS_BOUNCE)
+	if _van_body_mat:
+		var orig_energy: float = _van_body_mat.emission_energy_multiplier
+		var orig_enabled: bool = _van_body_mat.emission_enabled
+		_van_body_mat.emission_enabled = true
+		_van_body_mat.emission = Color(1.0, 1.0, 0.9)
+		_van_body_mat.emission_energy_multiplier = 1.2
+		var tw2 := create_tween()
+		tw2.tween_interval(0.5)
+		tw2.tween_callback(func():
+			_van_body_mat.emission_enabled = orig_enabled
+			_van_body_mat.emission_energy_multiplier = orig_energy)
+
+
 ## Cada herramienta solo se ve montada junto a su caja una vez comprada;
 ## antes, la caja está pero el banco de al lado se ve vacío.
 func _refresh_tool_props() -> void:
@@ -623,6 +648,22 @@ func _build_yard() -> void:
 		wheel.position = Vector3(wp[0], 0.33, wp[1])
 	van.position = Vector3(-2.1, 0.0, yard_z0 + 2.2)
 	van.rotation.y = 0.1
+	_van_node = van
+	_van_body_mat = van_body.material_override as StandardMaterial3D
+
+	# guantera: historia del dueño anterior del taller (PENDIENTE.md sección B)
+	var glove_area := Interactable.new()
+	glove_area.interact_type = "glovebox"
+	glove_area.label = "Abrir la guantera"
+	van.add_child(glove_area)
+	glove_area.position = Vector3(1.75, 1.0, 0.45)
+	var glove_mesh := _box(0.1, 0.06, 0.05, MAT_PLASTIC, glove_area)
+	glove_area.visual = glove_mesh
+	var glove_shape := CollisionShape3D.new()
+	var glove_box := BoxShape3D.new()
+	glove_box.size = Vector3(0.3, 0.3, 0.3)
+	glove_shape.shape = glove_box
+	glove_area.add_child(glove_shape)
 
 	# farola — el brazo faltaba por completo: la bombilla quedaba a
 	# 0.45m del poste, flotando en el aire sin nada que la sostuviera

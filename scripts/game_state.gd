@@ -89,6 +89,26 @@ const REFORMS_DEF := [
 const REFORM_PHASE_SCALE := 2.0
 
 ## Logros: se comprueban con el estado actual; cada uno se desbloquea una vez.
+## Papeles del dueño anterior del taller, en la guantera de la furgoneta
+## (DISENO_TALLER.md / PENDIENTE.md sección B — "por donde entraría
+## cualquier hilo narrativo"). Solo texto, sin ningún efecto de juego.
+const GLOVEBOX_NOTES := [
+	"Factura de un \"lote de prueba\" del desguace — pagada antes de tiempo,\ncon la letra nerviosa de alguien que no podía permitírselo.",
+	"Una lista de encargos tachados uno a uno, menos el último:\n\"altavoces para la boda de mi hija\". Ese no tiene tachón.",
+	"Un recibo de la ferretería, dado la vuelta: en el dorso, a mano,\n\"si esto no funciona este trimestre, cierro\".",
+	"Una postal sin enviar: \"el taller va bien, no te preocupes\".\nEl matasellos de destino nunca se rellenó.",
+	"Las llaves de un candado que ya no está en ninguna puerta de este\ntaller. Nadie ha preguntado por ellas.",
+]
+var glovebox_read: int = 0
+
+
+func next_glovebox_note() -> String:
+	var note: String = GLOVEBOX_NOTES[min(glovebox_read, GLOVEBOX_NOTES.size() - 1)]
+	if glovebox_read < GLOVEBOX_NOTES.size() - 1:
+		glovebox_read += 1
+	return note
+
+
 const ACHIEVEMENTS_DEF := [
 	{"id": "primer_toque", "name": "Primera chispa", "desc": "Toca la dinamo por primera vez"},
 	{"id": "mil_w", "name": "Mil vatios", "desc": "Acumula 1 000 W en total"},
@@ -386,6 +406,7 @@ func _fresh_state() -> void:
 		tools_in_station[st] = []
 	tools_bought = {}
 	station_levels = {}
+	glovebox_read = 0
 	appliance_fill = {}
 	appliance_repaired = {}
 
@@ -1122,6 +1143,7 @@ func serialize() -> Dictionary:
 		"toolsInStation": tools_in_station,
 		"toolsBought": tools_bought,
 		"stationLevels": station_levels,
+		"gloveboxRead": glovebox_read,
 		"applianceFill": appliance_fill,
 		"applianceRepaired": appliance_repaired,
 		"lastSave": Time.get_unix_time_from_system(),
@@ -1172,6 +1194,7 @@ func deserialize(data: Dictionary) -> int:
 				tools_in_station[station].append(String(tool_id))
 	tools_bought = data.get("toolsBought", {})
 	station_levels = data.get("stationLevels", {})
+	glovebox_read = clampi(int(data.get("gloveboxRead", 0)), 0, GLOVEBOX_NOTES.size() - 1)
 	# partidas anteriores a este coste: lo que ya estaba equipado se da por
 	# comprado, para no desequipar nada de golpe en un guardado antiguo
 	for station in tools_in_station:

@@ -37,6 +37,10 @@ func _ready() -> void:
 	GameState.achievement_unlocked.connect(func(id): ui.toast("Logro: " + GameState.achievement_name(id)))
 	GameState.model_built.connect(func(_m): GameState.guide_advance(5))
 	GameState.job_finished.connect(_on_job_finished)
+	GameState.salvage_arrived.connect(func(_n):
+		sfx.play_at("arrival", WorldData.SALVAGE_POS)
+		world_builder._van_arrival_fx()
+	)
 
 
 ## Lo que deja un trabajo al terminar se cuenta aquí, no en GameState: el
@@ -210,3 +214,7 @@ func _on_interacted(node: Node3D) -> void:
 			else:
 				sfx.play("error")
 				ui.toast("Faltan W para: " + reform_name, true)
+		"glovebox":
+			sfx.play_at("click", it.global_position)
+			ui.toast(GameState.next_glovebox_note(), false, 6.0)
+			it.pulse()
