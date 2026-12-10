@@ -120,7 +120,7 @@ func _ready() -> void:
 	GameState.state_changed.connect(_render_hud)
 	GameState.offline_progress.connect(_on_offline_progress)
 	GameState.job_finished.connect(func(_station, job):
-		if String(job.get("kind", "")) == "measure" and sheet_editor.visible:
+		if String(job.get("kind", "")) in ["measure", "series"] and sheet_editor.visible:
 			_render_models_list()
 	)
 	InputState.joystick_changed.connect(_on_joystick_changed)
@@ -1798,6 +1798,20 @@ func _render_models_list() -> void:
 					)
 					_style_chip(measure_btn)
 					card_col.add_child(measure_btn)
+
+				var series_check := GameState.can_build(m["cfg"])
+				var series_btn := Button.new()
+				series_btn.text = "Fabricar en serie (%s W)" % fmt(series_check["cost"]["watts"])
+				series_btn.disabled = GameState.station_busy("linea") or not series_check["ok"]
+				series_btn.pressed.connect(func():
+					if GameState.start_series(idx):
+						toast("La línea está montando otra unidad…")
+					else:
+						toast("Faltan piezas o W, o la línea está ocupada", true)
+					_render_models_list()
+				)
+				_style_chip(series_btn)
+				card_col.add_child(series_btn)
 
 				box.add_child(card_col)
 			var fill := Control.new()

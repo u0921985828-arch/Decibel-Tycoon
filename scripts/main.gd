@@ -35,6 +35,10 @@ func _on_job_finished(_station: String, job: Dictionary) -> void:
 		sfx.play("craft")
 		ui.toast("Medición completa")
 		return
+	if String(job.get("kind", "")) == "series":
+		sfx.play("build")
+		ui.toast("Línea de montaje: unidad lista")
+		return
 	if String(job.get("kind", "")) != "salvage":
 		return
 	var got: Dictionary = job.get("data", {}).get("got", {})
@@ -80,6 +84,11 @@ func _on_interacted(node: Node3D) -> void:
 		"escucha_station":
 			if GameState.models.is_empty():
 				ui.toast("Aún no has fabricado ningún modelo", true)
+			else:
+				ui.open_sheet("editor", "models")
+		"linea_station":
+			if GameState.models.is_empty():
+				ui.toast("Diseña un modelo en la mesa primero", true)
 			else:
 				ui.open_sheet("editor", "models")
 		"editor_station":

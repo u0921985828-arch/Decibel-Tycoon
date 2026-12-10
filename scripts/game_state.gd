@@ -529,6 +529,13 @@ func build_model(cfg: Dictionary) -> Dictionary:
 	watts -= check["cost"]["watts"]
 	for k in check["cost"]["pieces"]:
 		pieces[k] -= check["cost"]["pieces"][k]
+	return _finalize_build(cfg, false)
+
+
+## Núcleo común a fabricar en la mesa y a una unidad de la línea de montaje:
+## calcula estadísticas, W/s y reputación, y añade el modelo a la lista. El
+## cobro de W y piezas lo hace quien llama, antes.
+func _finalize_build(cfg: Dictionary, measured: bool) -> Dictionary:
 	var stats := compute_stats(cfg)
 	var avg: float = (stats["spl"] + stats["bass"] + stats["pure"] + stats["eff"]) / 4.0
 	var wps: float = max(0.1, round(avg * (0.05 + cfg["liters"] * 0.01) * 10.0) / 10.0)
@@ -545,13 +552,36 @@ func build_model(cfg: Dictionary) -> Dictionary:
 		"stats": stats,
 		"repGain": rep_gain,
 		"cfg": cfg,
-		"measured": false,
+		"measured": measured,
 	}
 	models.append(model)
 	recompute_passive()
 	model_built.emit(model)
 	state_changed.emit()
 	return model
+
+
+## Tiempo (unidades de taller) que tarda la línea en repetir un modelo.
+const SERIES_TIME := 4.0
+
+
+## Encarga en la línea de montaje otra unidad de un modelo ya diseñado.
+## Cobra W y piezas al pedirlo, igual que fabricar en la mesa: el puesto
+## solo administra el tiempo.
+func start_series(idx: int) -> bool:
+	if idx < 0 or idx >= models.size():
+		return false
+	if station_busy("linea"):
+		return false
+	var cfg: Dictionary = models[idx]["cfg"]
+	var check := can_build(cfg)
+	if not check["ok"]:
+		return false
+	watts -= check["cost"]["watts"]
+	for k in check["cost"]["pieces"]:
+		pieces[k] -= check["cost"]["pieces"][k]
+	state_changed.emit()
+	return start_job("linea", "series", SERIES_TIME, {"cfg": cfg})
 
 
 ## ---------------- Economía pasiva ----------------
@@ -809,6 +839,9 @@ func _finish_job(station: String, job: Dictionary) -> void:
 			var idx: int = int(data.get("idx", -1))
 			if idx >= 0 and idx < models.size():
 				models[idx]["measured"] = true
+		"series":
+			var data: Dictionary = job.get("data", {})
+			_finalize_build(data.get("cfg", {}), true)
 	job_finished.emit(station, job)
 
 

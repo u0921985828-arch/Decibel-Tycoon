@@ -50,6 +50,7 @@ func _ready() -> void:
 	_build_table_station()
 	_build_projects_bench()
 	_build_listening_booth()
+	_build_assembly_line()
 	_build_wear()
 	_build_entrance_decor()
 	_build_waypoints()
@@ -1098,6 +1099,31 @@ func _build_projects_bench() -> void:
 	area.add_child(shape)
 
 	_build_toolbox(bench_pos + Vector3(0.9, 0.0, 0.0), "proyectos", "Caja de herramientas (proyectos)")
+
+
+## ---------------- línea de montaje (mitad trasera de la sala) ----------------
+
+## Repite un modelo ya diseñado sin pasar por la mesa: consume componentes
+## y tiempo de taller, no decisión.
+func _build_assembly_line() -> void:
+	var pos := Vector3(0.7, 0.0, -4.55)
+	var belt := _box(1.1, 0.5, 0.45, _mat(Color8(0x45, 0x4a, 0x52), 0.7))
+	belt.position = pos + Vector3(0, 0.25, 0)
+	for sx in [-0.4, 0.0, 0.4]:
+		var roller := _cyl(0.06, 0.06, 0.45, MAT_METAL, 10)
+		roller.rotation.x = PI / 2.0
+		roller.position = pos + Vector3(sx, 0.51, 0)
+
+	var area := Interactable.new()
+	area.interact_type = "linea_station"
+	area.label = "Línea de montaje — fabricar en serie"
+	add_child(area)
+	area.position = pos + Vector3(0, 0.3, 0)
+	var shape := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = Vector3(1.2, 0.7, 0.6)
+	shape.shape = box_shape
+	area.add_child(shape)
 
 
 ## ---------------- cabina de escucha (esquina del fondo) ----------------
