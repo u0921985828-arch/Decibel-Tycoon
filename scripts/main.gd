@@ -44,10 +44,12 @@ func _ready() -> void:
 func _on_job_finished(_station: String, job: Dictionary) -> void:
 	if String(job.get("kind", "")) == "measure":
 		sfx.play_at("craft", WorldData.STATION_WORLD_POS["escucha"])
+		_spark_at(WorldData.STATION_WORLD_POS["escucha"], Color8(0x3e, 0xc1, 0xff))
 		ui.toast("Medición completa")
 		return
 	if String(job.get("kind", "")) == "series":
 		sfx.play_at("build", WorldData.STATION_WORLD_POS["linea"])
+		_spark_at(WorldData.STATION_WORLD_POS["linea"], Color8(0x4a, 0xde, 0x80))
 		ui.toast("Línea de montaje: unidad lista")
 		return
 	if String(job.get("kind", "")) != "salvage":
@@ -61,6 +63,7 @@ func _on_job_finished(_station: String, job: Dictionary) -> void:
 		if got.has(k):
 			parts.append("%d %s" % [int(got[k]), String(GameState.PIECE_TYPES[k]["name"]).to_lower()])
 	sfx.play_at("craft", WorldData.SALVAGE_POS)
+	_spark_at(WorldData.SALVAGE_POS, Color8(0x9a, 0x8a, 0x6a))
 	ui.toast("Del desguace: " + ", ".join(parts))
 
 
@@ -91,6 +94,44 @@ func _on_look_target_changed(node: Node3D) -> void:
 		_highlight_label.visible = false
 
 
+## Confirmación visual (PENDIENTE.md A.2): antes, girar la dinamo, desguazar
+## o terminar un trabajo solo sonaban y avisaban en texto. Una chispa corta
+## (sin luz, GPUParticles3D de usar y tirar) en el punto donde pasó.
+func _spark_at(pos: Vector3, color: Color) -> void:
+	var p := GPUParticles3D.new()
+	add_child(p)
+	p.global_position = pos
+	p.amount = 14
+	p.lifetime = 0.45
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.emitting = true
+	var mat := ParticleProcessMaterial.new()
+	mat.direction = Vector3(0, 1, 0)
+	mat.spread = 60.0
+	mat.initial_velocity_min = 0.7
+	mat.initial_velocity_max = 1.5
+	mat.gravity = Vector3(0, -2.2, 0)
+	mat.scale_min = 0.04
+	mat.scale_max = 0.08
+	mat.color = color
+	p.process_material = mat
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1, 1)
+	var qmat := StandardMaterial3D.new()
+	qmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	qmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	qmat.albedo_color = color
+	qmat.emission_enabled = true
+	qmat.emission = color
+	qmat.emission_energy_multiplier = 2.0
+	quad.material = qmat
+	p.draw_pass_1 = quad
+	var t := get_tree().create_timer(p.lifetime + 0.1)
+	t.timeout.connect(func(): p.queue_free())
+
+
 func _clear_highlight() -> void:
 	if _highlight_mesh and is_instance_valid(_highlight_mesh) and _highlight_mesh.material_override is StandardMaterial3D:
 		var mat: StandardMaterial3D = _highlight_mesh.material_override
@@ -111,6 +152,7 @@ func _on_interacted(node: Node3D) -> void:
 			ui.hide_walk_hint()
 		"click_station":
 			sfx.play_at("crank", it.global_position)
+			_spark_at(it.global_position, Color8(0xff, 0xcf, 0x3b))
 			# el primer clic cumple a la vez "acércate" (paso 0) y "pulsa E"
 			# (paso 1): sin este guide_advance(0) el tutorial se quedaba
 			# parado en el paso 0 para siempre, porque nada mas hacia esa
@@ -148,6 +190,7 @@ func _on_interacted(node: Node3D) -> void:
 		"salvage":
 			if GameState.start_salvage():
 				sfx.play_at("craft", it.global_position)
+				_spark_at(it.global_position, Color8(0x9a, 0x8a, 0x6a))
 				ui.toast("Desmontando: " + str(GameState.current_lot()["name"]))
 				it.pulse()
 			elif GameState.station_busy("desguace"):
@@ -162,6 +205,7 @@ func _on_interacted(node: Node3D) -> void:
 					reform_name = r["name"]
 			if GameState.buy_reform(it.reform_id):
 				ui.toast("Reformado: " + reform_name)
+				_spark_at(it.global_position, Color8(0x3e, 0xc1, 0xff))
 				it.pulse()
 			else:
 				sfx.play("error")

@@ -236,6 +236,20 @@ func _flash_save_indicator() -> void:
 	tw.tween_property(save_indicator, "modulate:a", 0.0, 0.6)
 
 
+func _juice(ctrl: Control) -> void:
+	if ctrl == null:
+		return
+	ctrl.pivot_offset = ctrl.size / 2.0
+	ctrl.scale = Vector2.ONE
+	var orig_modulate: Color = ctrl.modulate
+	var tw := create_tween()
+	tw.tween_property(ctrl, "scale", Vector2(1.3, 1.3), 0.08)
+	tw.tween_property(ctrl, "scale", Vector2.ONE, 0.22)
+	var tw2 := create_tween()
+	ctrl.modulate = Color(1.4, 1.4, 0.8)
+	tw2.tween_property(ctrl, "modulate", orig_modulate, 0.3)
+
+
 func _build_hud() -> void:
 	var hud := VBoxContainer.new()
 	hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -1504,6 +1518,7 @@ func _upgrade_row(i: int) -> Control:
 		buy_btn.custom_minimum_size = Vector2(90, 0)
 		buy_btn.pressed.connect(func():
 			if GameState.buy_upgrade(i):
+				_juice(watts_label)
 				_render_upgrades()
 				toast("¡Pieza montada en el taller!")
 		)
