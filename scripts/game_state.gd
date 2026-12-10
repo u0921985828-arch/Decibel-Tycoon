@@ -18,6 +18,7 @@ signal salvage_arrived(waiting: int)
 signal job_started(station: String, job: Dictionary)
 signal job_finished(station: String, job: Dictionary)
 signal appliance_fixed(appliance_id: String)
+signal tool_bought(tool_id: String)
 
 const PIECE_TYPES := {
 	"conos":   {"name": "Conos",   "icon": "cone", "cap": 16, "regen": 0.03},
@@ -324,21 +325,26 @@ const PIECE_PROJECTS := {
 ## descripción corta (la enseña la hoja "Herramientas"; ver aplicación de
 ## cada "effect" en _station_has_effect / apply_tool_effects / _grant_salvage
 ## / start_project)
+## "cost" es un primer ajuste de equilibrio (orientado a las fases en que
+## cada herramienta empieza a importar); se ajusta sin tocar nada más.
 const TOOLS := {
-	"destornillador": {"name": "Destornillador de carraca", "station": "desguace", "effect": "extra_piece", "desc": "+1 pieza por lote desguazado"},
-	"pistola_calor":  {"name": "Pistola de calor", "station": "desguace", "effect": "save_borde", "desc": "-20% tiempo de desguace"},
-	"iman":           {"name": "Imán de clasificar", "station": "desguace", "effect": "see_rarity", "desc": "siempre el máximo del lote, nunca el peor tiro"},
-	"calibre":        {"name": "Calibre", "station": "proyectos", "effect": "cost_down", "desc": "-20% coste W de los proyectos de pieza"},
-	"bobinadora":     {"name": "Bobinadora de mano", "station": "proyectos", "effect": "bobina_fast", "desc": "-50% tiempo de proyecto de bobinas"},
-	"prensa":         {"name": "Prensa de conos", "station": "proyectos", "effect": "cono_fast", "desc": "-50% tiempo de proyecto de conos"},
-	"sierra_banco":   {"name": "Sierra de banco", "station": "mesa", "effect": "unlock_thick", "desc": "desbloquea grosor de pared > 20 mm"},
-	"fresadora":      {"name": "Fresadora", "station": "mesa", "effect": "unlock_material", "desc": "desbloquea contrachapado y fibra de carbono"},
-	"microfono":      {"name": "Micrófono de medida", "station": "escucha", "effect": "margin_low", "desc": "margen de medida ±15% → ±4%"},
-	"camara_anecoica": {"name": "Cámara anecoica", "station": "escucha", "effect": "margin_zero", "desc": "margen de medida a 0% y +10% reputación por modelo"},
+	"destornillador": {"name": "Destornillador de carraca", "station": "desguace", "effect": "extra_piece", "desc": "+1 pieza por lote desguazado", "cost": 150.0},
+	"pistola_calor":  {"name": "Pistola de calor", "station": "desguace", "effect": "save_borde", "desc": "-20% tiempo de desguace", "cost": 250.0},
+	"iman":           {"name": "Imán de clasificar", "station": "desguace", "effect": "see_rarity", "desc": "siempre el máximo del lote, nunca el peor tiro", "cost": 600.0},
+	"calibre":        {"name": "Calibre", "station": "proyectos", "effect": "cost_down", "desc": "-20% coste W de los proyectos de pieza", "cost": 400.0},
+	"bobinadora":     {"name": "Bobinadora de mano", "station": "proyectos", "effect": "bobina_fast", "desc": "-50% tiempo de proyecto de bobinas", "cost": 1200.0},
+	"prensa":         {"name": "Prensa de conos", "station": "proyectos", "effect": "cono_fast", "desc": "-50% tiempo de proyecto de conos", "cost": 1200.0},
+	"sierra_banco":   {"name": "Sierra de banco", "station": "mesa", "effect": "unlock_thick", "desc": "desbloquea grosor de pared > 20 mm", "cost": 8000.0},
+	"fresadora":      {"name": "Fresadora", "station": "mesa", "effect": "unlock_material", "desc": "desbloquea contrachapado y fibra de carbono", "cost": 15000.0},
+	"microfono":      {"name": "Micrófono de medida", "station": "escucha", "effect": "margin_low", "desc": "margen de medida ±15% → ±4%", "cost": 5000.0},
+	"camara_anecoica": {"name": "Cámara anecoica", "station": "escucha", "effect": "margin_zero", "desc": "margen de medida a 0% y +10% reputación por modelo", "cost": 40000.0},
 }
 
 ## Almacena herramientas por puesto: {station: [tool_id, tool_id, ...]}
 var tools_in_station: Dictionary = {}
+
+## Herramientas ya compradas (una vez comprada, equipar/desequipar es libre)
+var tools_bought: Dictionary = {}
 
 var salvage_waiting: int = 0
 var _salvage_t: float = 0.0
@@ -376,6 +382,7 @@ func _fresh_state() -> void:
 	tools_in_station = {}
 	for st in STATIONS:
 		tools_in_station[st] = []
+	tools_bought = {}
 	appliance_fill = {}
 	appliance_repaired = {}
 
@@ -878,6 +885,19 @@ func start_project(piece_kind: String) -> bool:
 
 
 ## Equipa una herramienta a un puesto (máximo 3 por nivel)
+## true si la herramienta ya se compró (si no la compra, cobrando su coste).
+func _ensure_tool_bought(tool_id: String) -> bool:
+	if tools_bought.get(tool_id, false):
+		return true
+	var cost: float = float(TOOLS[tool_id].get("cost", 0.0))
+	if watts < cost:
+		return false
+	watts -= cost
+	tools_bought[tool_id] = true
+	tool_bought.emit(tool_id)
+	return true
+
+
 func equip_tool(station: String, tool_id: String) -> bool:
 	if not tools_in_station.has(station) or not TOOLS.has(tool_id):
 		return false
@@ -889,6 +909,8 @@ func equip_tool(station: String, tool_id: String) -> bool:
 	var max_slots: int = 1 + (station_level(station) if station != "desguace" else 0)
 	if current.size() >= max_slots:
 		return false  # No hay ranura disponible
+	if not _ensure_tool_bought(tool_id):
+		return false  # Sin fondos para comprarla
 	current.append(tool_id)
 	state_changed.emit()
 	return true
@@ -1063,6 +1085,7 @@ func serialize() -> Dictionary:
 		"salvageWaiting": salvage_waiting,
 		"salvageT": _salvage_t,
 		"toolsInStation": tools_in_station,
+		"toolsBought": tools_bought,
 		"applianceFill": appliance_fill,
 		"applianceRepaired": appliance_repaired,
 		"lastSave": Time.get_unix_time_from_system(),
@@ -1111,6 +1134,12 @@ func deserialize(data: Dictionary) -> int:
 		if tools_in_station.has(station):
 			for tool_id in data["toolsInStation"][station]:
 				tools_in_station[station].append(String(tool_id))
+	tools_bought = data.get("toolsBought", {})
+	# partidas anteriores a este coste: lo que ya estaba equipado se da por
+	# comprado, para no desequipar nada de golpe en un guardado antiguo
+	for station in tools_in_station:
+		for tool_id in tools_in_station[station]:
+			tools_bought[tool_id] = true
 	appliance_fill = data.get("applianceFill", {})
 	appliance_repaired = data.get("applianceRepaired", {})
 	# partidas anteriores a la guía: si ya hay progreso, la guía ya no hace falta

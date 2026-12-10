@@ -33,6 +33,9 @@ var _debug_boxes_built: bool = false
 var _debug_boxes_visible: bool = false
 var _wear: Dictionary = {"paredes": [], "estanterias": [], "banco": [], "suelo": []}
 var _reform_areas: Dictionary = {}
+## {tool_id: Node3D raíz} — se oculta hasta que la herramienta está comprada,
+## para que el taller empiece vacío y se note cuando se monta cada una
+var _tool_prop_nodes: Dictionary = {}
 
 const UPGRADE_COLORS := [Color(1.0, 0.54, 0.24), Color(0.24, 0.76, 1.0), Color(0.29, 0.87, 0.5), Color(0.71, 0.48, 1.0)]
 const UPGRADE_Z_SLOTS := [-0.68, -0.22, 0.24, 0.70]
@@ -63,6 +66,9 @@ func _ready() -> void:
 	GameState.model_built.connect(func(m): _add_model_prop(m))
 	for m in GameState.models:
 		_add_model_prop(m)
+	GameState.tool_bought.connect(func(_id): _refresh_tool_props())
+	GameState.state_changed.connect(_refresh_tool_props)
+	_refresh_tool_props()
 
 
 ## ---------------- helpers de primitivas ----------------
@@ -323,6 +329,15 @@ func _build_reform_plates() -> void:
 		shape.shape = box_shape
 		area.add_child(shape)
 		_reform_areas[rid] = area
+
+
+## Cada herramienta solo se ve montada junto a su caja una vez comprada;
+## antes, la caja está pero el banco de al lado se ve vacío.
+func _refresh_tool_props() -> void:
+	for tool_id in _tool_prop_nodes:
+		var node: Node3D = _tool_prop_nodes[tool_id]
+		if is_instance_valid(node):
+			node.visible = GameState.tools_bought.get(tool_id, false)
 
 
 func _apply_reforms() -> void:
@@ -1161,6 +1176,7 @@ func _build_tool_prop(kind: String, pos: Vector3, rot_y: float) -> void:
 	var g := Node3D.new()
 	add_child(g)
 	g.rotation.y = rot_y
+	_tool_prop_nodes[kind] = g
 
 	match kind:
 		"destornillador":

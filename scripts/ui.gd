@@ -971,18 +971,28 @@ func _render_tools_sheet() -> void:
 		if String(def["station"]) != station:
 			continue
 		var is_on: bool = equipped.has(tool_id)
+		var is_bought: bool = GameState.tools_bought.get(tool_id, false)
+		var cost: float = float(def.get("cost", 0.0))
 		var btn := Button.new()
-		btn.text = ("✓ " if is_on else "") + String(def["name"])
+		var label := String(def["name"])
+		if not is_bought:
+			label += " (%s W)" % fmt(cost)
+		btn.text = ("✓ " if is_on else "") + label
 		btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		btn.pressed.connect(func():
 			if is_on:
 				GameState.unequip_tool(station, tool_id)
 				toast("Desequipada: " + String(def["name"]))
 			else:
-				if GameState.equip_tool(station, tool_id):
-					toast("Equipada: " + String(def["name"]))
-				else:
+				if not is_bought and GameState.watts < cost:
+					toast("No llega: faltan %s W" % fmt(cost - GameState.watts), true)
+				elif equipped.size() >= max_slots:
 					toast("No hay ranuras libres", true)
+				elif GameState.equip_tool(station, tool_id):
+					_juice(watts_label)
+					toast(("Comprada y equipada: " if not is_bought else "Equipada: ") + String(def["name"]))
+				else:
+					toast("No se pudo equipar", true)
 			_render_tools_sheet()
 		)
 		_style_chip(btn)

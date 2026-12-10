@@ -17,8 +17,14 @@ Orden propuesto arriba del todo; lo de abajo no está descartado, está en cola.
    desguace y la línea deberían sonar desde donde están.
 5. **Guardado visible.** Se guarda cada 5 s en silencio; falta avisar y poder
    guardar a mano.
-6. **Primera partida.** La guía son tres frases; falta que el taller empiece
-   más vacío y se vaya llenando, que es lo que enseña sin texto.
+6. **Primera partida.** ~~La guía son tres frases; falta que el taller empiece
+   más vacío y se vaya llenando, que es lo que enseña sin texto.~~ Hecho para
+   las herramientas: antes eran gratis y estaban montadas desde el minuto 1;
+   ahora cada una tiene un coste en W (`GameState.TOOLS[id].cost`, un primer
+   ajuste de equilibrio) y su pieza en el mundo está oculta
+   (`_tool_prop_nodes` en `world_builder.gd`) hasta que se compra. Lo que
+   queda de este punto: el resto del taller (estación de escucha, línea de
+   montaje, aparatos hallados) sigue montado entero desde el principio.
 7. **Opciones que faltan**: invertir eje, campo de visión, volumen de música
    aparte, tamaño de interfaz.
 
