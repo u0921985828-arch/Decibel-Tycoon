@@ -1271,6 +1271,65 @@ func _build_tool_prop(kind: String, pos: Vector3, rot_y: float) -> void:
 			ram.position = Vector3(-0.045, 0.115, 0.0)
 			var ram_tip := _cyl(0.014, 0.014, 0.012, MAT_METAL_DARK, 10, g)
 			ram_tip.position = Vector3(-0.045, 0.058, 0.0)
+		"sierra_banco":
+			# sierra de mesa en miniatura: bancada, disco asomando por la
+			# ranura, carcasa del motor por debajo y guía paralela — el disco
+			# va de pie (normal en Z) para que sobresalga hacia arriba
+			g.position = pos
+			var bed := _box(0.17, 0.018, 0.13, MAT_METAL_DARK, g)
+			bed.position.y = 0.009
+			var motor_box := _rbox(0.09, 0.08, 0.09, MAT_METAL_DARK, g)
+			motor_box.position = Vector3(0.0, -0.03, -0.045)
+			var blade := _cyl(0.055, 0.055, 0.004, MAT_METAL, 20, g)
+			blade.rotation.x = PI / 2.0
+			blade.position = Vector3(0.0, 0.065, 0.01)
+			var guard := _box(0.02, 0.05, 0.05, _mat(Color8(0xd0, 0x39, 0x3a)), g)
+			guard.position = Vector3(0.0, 0.085, 0.01)
+			var fence := _box(0.15, 0.015, 0.014, MAT_METAL, g)
+			fence.position = Vector3(0.0, 0.026, 0.04)
+		"fresadora":
+			# fresadora de mano: cuerpo cilíndrico vertical con asas a los
+			# lados, base de apoyo y fresa fina asomando por debajo
+			g.position = pos
+			var base_plate := _box(0.09, 0.01, 0.09, MAT_PLASTIC, g)
+			base_plate.position.y = 0.018
+			var body := _cyl(0.028, 0.028, 0.13, MAT_METAL_DARK, 14, g)
+			body.position.y = 0.1
+			for side in [-1.0, 1.0]:
+				var handle := _cyl(0.012, 0.012, 0.05, MAT_PLASTIC, 10, g)
+				handle.rotation.z = PI / 2.0
+				handle.position = Vector3(side * 0.045, 0.1, 0.0)
+			var depth_ring := _cyl(0.031, 0.031, 0.012, MAT_METAL, 14, g)
+			depth_ring.position.y = 0.155
+			var bit := _cyl(0.004, 0.004, 0.03, MAT_METAL, 6, g)
+			bit.position.y = 0.0
+		"microfono":
+			# micrófono de medida sobre trípode de mesa: pie, varilla,
+			# pinza y cápsula fina con punta redondeada
+			g.position = pos
+			var foot := _cyl(0.045, 0.045, 0.01, MAT_METAL_DARK, 16, g)
+			foot.position.y = 0.005
+			var rod := _cyl(0.004, 0.004, 0.12, MAT_METAL, 8, g)
+			rod.position.y = 0.065
+			var clip := _box(0.018, 0.022, 0.018, MAT_PLASTIC, g)
+			clip.position.y = 0.13
+			var capsule := _cyl(0.006, 0.006, 0.09, _mat(Color8(0xc7, 0xcc, 0xd4), 0.3, 0.6), 10, g)
+			capsule.rotation.z = 0.12
+			capsule.position = Vector3(0.015, 0.185, 0.0)
+			var tip := _sphere(0.0065, _mat(Color8(0xc7, 0xcc, 0xd4), 0.3, 0.6), g)
+			tip.position = Vector3(0.024, 0.228, 0.0)
+		"camara_anecoica":
+			# caja de espuma acústica de sobremesa: marco bajo con cuñas
+			# piramidales (varios conos finos en rejilla) para amortiguar
+			# reflejos al medir — versión de bolsillo, no la sala entera
+			g.position = pos
+			var frame := _box(0.16, 0.03, 0.16, MAT_METAL_DARK, g)
+			frame.position.y = 0.015
+			var foam_mat := _mat(Color8(0x1b, 0x1c, 0x1f), 0.9)
+			for wi in range(3):
+				for wj in range(3):
+					var wedge := _cone(0.026, 0.045, foam_mat, 4, g)
+					wedge.position = Vector3(-0.05 + wi * 0.05, 0.0525, -0.05 + wj * 0.05)
 
 
 ## ---------------- aparatos hallados (DISENO_COMPONENTES.md, 4 ter) ----------------
@@ -1433,6 +1492,8 @@ func _build_listening_booth() -> void:
 	var light := _box(0.3, 0.05, 0.05, _glow_mat(Color8(0x6a, 0xe0, 0x6a), 0.6))
 	light.position = pos + Vector3(0, 1.5, 0.41)
 	_build_toolbox(pos + Vector3(-0.9, 0.0, 0.0), "escucha", "Caja de herramientas (escucha)")
+	_build_tool_prop("microfono", pos + Vector3(-1.25, 0.0, -0.18), 0.3)
+	_build_tool_prop("camara_anecoica", pos + Vector3(-1.2, 0.0, 0.22), -0.1)
 
 	var area := Interactable.new()
 	area.interact_type = "escucha_station"
@@ -1453,6 +1514,8 @@ func _build_table_station() -> void:
 	var table := _box(0.95, 0.85, 1.9, _mat(Color8(0x39, 0x41, 0x50), 0.7))
 	table.position = Vector3(table_x - 0.3, 0.42, 0.0)
 	_build_toolbox(Vector3(table_x - 0.3, 0.0, 1.3), "mesa", "Caja de herramientas (mesa)")
+	_build_tool_prop("sierra_banco", Vector3(table_x - 0.65, 0.0, 1.48), 0.4)
+	_build_tool_prop("fresadora", Vector3(table_x - 0.65, 0.0, 1.12), -0.2)
 	for p in [[-0.4, -0.85], [0.4, -0.85], [-0.4, 0.85], [0.4, 0.85]]:
 		var leg := _box(0.06, 0.85, 0.06, MAT_METAL_DARK)
 		leg.position = Vector3(table_x - 0.3 + p[0], 0.42, p[1])
