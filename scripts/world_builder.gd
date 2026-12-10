@@ -1420,6 +1420,7 @@ func _build_listening_booth() -> void:
 	foam.position = pos + Vector3(0, 1.0, 0.41)
 	var light := _box(0.3, 0.05, 0.05, _glow_mat(Color8(0x6a, 0xe0, 0x6a), 0.6))
 	light.position = pos + Vector3(0, 1.5, 0.41)
+	_build_toolbox(pos + Vector3(-0.9, 0.0, 0.0), "escucha", "Caja de herramientas (escucha)")
 
 	var area := Interactable.new()
 	area.interact_type = "escucha_station"
@@ -1439,6 +1440,7 @@ func _build_table_station() -> void:
 	var table_x: float = WorldData.TABLE_X
 	var table := _box(0.95, 0.85, 1.9, _mat(Color8(0x39, 0x41, 0x50), 0.7))
 	table.position = Vector3(table_x - 0.3, 0.42, 0.0)
+	_build_toolbox(Vector3(table_x - 0.3, 0.0, 1.3), "mesa", "Caja de herramientas (mesa)")
 	for p in [[-0.4, -0.85], [0.4, -0.85], [-0.4, 0.85], [0.4, 0.85]]:
 		var leg := _box(0.06, 0.85, 0.06, MAT_METAL_DARK)
 		leg.position = Vector3(table_x - 0.3 + p[0], 0.42, p[1])

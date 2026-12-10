@@ -241,6 +241,10 @@ const TOOLS := {
 	"calibre":        {"name": "Calibre", "station": "proyectos", "effect": "cost_down", "desc": "-20% coste W de los proyectos de pieza"},
 	"bobinadora":     {"name": "Bobinadora de mano", "station": "proyectos", "effect": "bobina_fast", "desc": "-50% tiempo de proyecto de bobinas"},
 	"prensa":         {"name": "Prensa de conos", "station": "proyectos", "effect": "cono_fast", "desc": "-50% tiempo de proyecto de conos"},
+	"sierra_banco":   {"name": "Sierra de banco", "station": "mesa", "effect": "unlock_thick", "desc": "desbloquea grosor de pared > 20 mm"},
+	"fresadora":      {"name": "Fresadora", "station": "mesa", "effect": "unlock_material", "desc": "desbloquea contrachapado y fibra de carbono"},
+	"microfono":      {"name": "Micrófono de medida", "station": "escucha", "effect": "margin_low", "desc": "margen de medida ±15% → ±4%"},
+	"camara_anecoica": {"name": "Cámara anecoica", "station": "escucha", "effect": "margin_zero", "desc": "margen de medida a 0% y +10% reputación por modelo"},
 }
 
 ## Almacena herramientas por puesto: {station: [tool_id, tool_id, ...]}
@@ -518,6 +522,10 @@ func compute_stats(cfg: Dictionary) -> Dictionary:
 ## Margen de error (±puntos) con el que la mesa enseña las estadísticas sin
 ## medir en la cabina de escucha. Se estrecha con el nivel de la cabina.
 func margin_of_error() -> float:
+	if _station_has_effect("escucha", "margin_zero"):
+		return 0.0
+	if _station_has_effect("escucha", "margin_low"):
+		return 4.0
 	return maxf(0.0, 15.0 - station_level("escucha") * 5.0)
 
 
@@ -560,7 +568,16 @@ func can_build(cfg: Dictionary) -> Dictionary:
 		if pieces[k] < cost["pieces"][k]:
 			ok = false
 			missing[k] = cost["pieces"][k] - pieces[k]
-	return {"ok": ok, "cost": cost, "missing": missing}
+	# sierra de banco / fresadora (mesa): sin ellas, el grosor y los
+	# materiales que piden máquina quedan fuera de alcance, no solo caros
+	var locked := ""
+	if float(cfg["thick"]) > 20.0 and not _station_has_effect("mesa", "unlock_thick"):
+		ok = false
+		locked = "Grosor > 20 mm necesita la sierra de banco (mesa)"
+	elif String(cfg["material"]) in ["contrachapado", "carbono"] and not _station_has_effect("mesa", "unlock_material"):
+		ok = false
+		locked = "Ese material necesita la fresadora (mesa)"
+	return {"ok": ok, "cost": cost, "missing": missing, "locked": locked}
 
 
 func build_model(cfg: Dictionary) -> Dictionary:
@@ -586,6 +603,8 @@ func _finalize_build(cfg: Dictionary, measured: bool) -> Dictionary:
 	# (recompute_passive), así que construir bien compensa con el tiempo,
 	# no solo en el momento de la venta
 	var rep_gain: float = (avg / 100.0) * (1.0 + cfg["liters"] * 0.02)
+	if _station_has_effect("escucha", "margin_zero"):
+		rep_gain *= 1.1
 	rep += rep_gain
 	var model := {
 		"name": "%s · %s · %sL · %sx%s\"" % [cfg["boxLabel"], cfg["materialLabel"], cfg["liters"], cfg["driverCount"], cfg["driverSizeId"]],

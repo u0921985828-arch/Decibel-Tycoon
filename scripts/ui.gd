@@ -1710,7 +1710,8 @@ func _on_build_pressed() -> void:
 	var cfg := _current_cfg()
 	var check := GameState.can_build(cfg)
 	if not check["ok"]:
-		toast("Faltan piezas o W", true)
+		var locked: String = String(check.get("locked", ""))
+		toast(locked if locked != "" else "Faltan piezas o W", true)
 		return
 	var model := GameState.build_model(cfg)
 	if model.is_empty():
