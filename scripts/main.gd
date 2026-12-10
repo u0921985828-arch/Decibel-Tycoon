@@ -13,12 +13,22 @@ const WorldData = preload("res://scripts/world_data.gd")
 
 
 var sfx: Node
+var _highlight_mesh: MeshInstance3D = null
+var _highlight_saved: Dictionary = {}
+var _highlight_label: Label3D
 
 func _ready() -> void:
 	player.look_target_changed.connect(_on_look_target_changed)
 	player.interacted.connect(_on_interacted)
 	sfx = Sfx.new()
 	add_child(sfx)
+	_highlight_label = Label3D.new()
+	_highlight_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_highlight_label.font_size = 30
+	_highlight_label.outline_size = 14
+	_highlight_label.no_depth_test = true
+	_highlight_label.visible = false
+	add_child(_highlight_label)
 	GameState.upgrade_bought.connect(func(_i): sfx.play("buy"))
 	GameState.reform_bought.connect(func(_id): sfx.play("reform"))
 	GameState.model_built.connect(func(_m): sfx.play("build"))
@@ -54,11 +64,41 @@ func _on_job_finished(_station: String, job: Dictionary) -> void:
 	ui.toast("Del desguace: " + ", ".join(parts))
 
 
+## Resalte al apuntar (PENDIENTE.md A.1): antes, mirar un objeto solo
+## cambiaba el texto de abajo. Ahora también sube una etiqueta flotante
+## sobre él, y si el objeto expone "visual" (dinamo, mesa de diseño,
+## reformas, ranuras de mejora) se le suma un brillo propio — el resto de
+## interactuables no lo expone (su malla vive fuera del Area3D) y se queda
+## solo con la etiqueta, que no depende de esa estructura.
 func _on_look_target_changed(node: Node3D) -> void:
+	_clear_highlight()
 	if node and node is Interactable and (node as Interactable).label != "":
-		ui.show_look_prompt((node as Interactable).label)
+		var it: Interactable = node
+		ui.show_look_prompt(it.label)
+		_highlight_label.text = it.label
+		_highlight_label.global_position = node.global_position + Vector3(0, 0.4, 0)
+		_highlight_label.visible = true
+		var vis: Node3D = it.visual
+		if vis is MeshInstance3D and (vis as MeshInstance3D).material_override is StandardMaterial3D:
+			_highlight_mesh = vis
+			var mat: StandardMaterial3D = _highlight_mesh.material_override
+			_highlight_saved = {"enabled": mat.emission_enabled, "color": mat.emission, "energy": mat.emission_energy_multiplier}
+			mat.emission_enabled = true
+			mat.emission = _highlight_saved["color"] if _highlight_saved["enabled"] else Color(1, 1, 1)
+			mat.emission_energy_multiplier = float(_highlight_saved["energy"]) + 0.5
 	else:
 		ui.hide_look_prompt()
+		_highlight_label.visible = false
+
+
+func _clear_highlight() -> void:
+	if _highlight_mesh and is_instance_valid(_highlight_mesh) and _highlight_mesh.material_override is StandardMaterial3D:
+		var mat: StandardMaterial3D = _highlight_mesh.material_override
+		mat.emission_enabled = bool(_highlight_saved.get("enabled", false))
+		mat.emission = _highlight_saved.get("color", Color.BLACK)
+		mat.emission_energy_multiplier = float(_highlight_saved.get("energy", 0.0))
+	_highlight_mesh = null
+	_highlight_saved = {}
 
 
 func _on_interacted(node: Node3D) -> void:
