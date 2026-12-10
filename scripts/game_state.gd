@@ -150,6 +150,9 @@ const GUIDE_TEXTS := [
 	"✓ Excelente. Ahora ve a la mesa de diseño (el escritorio)",
 	"📐 Presiona E en la mesa para abrir el editor y diseña tu primer altavoz",
 	"🎵 Presiona 'Forjar' para fabricar. ¡Ahora eres un tycoon de audio!",
+	"🔧 Ve al desguace (patio) y abre su caja de herramientas: equipan el puesto y cada una ayuda distinto",
+	"🎧 Cuando tengas un altavoz, llévalo a la cabina de escucha para medirlo y afinar sus estadísticas",
+	"🏭 Y en la línea de montaje puedes fabricar en serie un modelo ya diseñado, sin volver a la mesa",
 ]
 
 ## ---------------- Tiempo de taller ----------------
@@ -227,14 +230,17 @@ const PIECE_PROJECTS := {
 	"paneles": {"cost": 9.0, "time": 2.0},
 }
 
-## Herramientas por puesto: nombre, dónde se encuentran, efecto
+## Herramientas por puesto: nombre, dónde se encuentran, efecto y su
+## descripción corta (la enseña la hoja "Herramientas"; ver aplicación de
+## cada "effect" en _station_has_effect / apply_tool_effects / _grant_salvage
+## / start_project)
 const TOOLS := {
-	"destornillador": {"name": "Destornillador de carraca", "station": "desguace", "effect": "extra_piece"},
-	"pistola_calor":  {"name": "Pistola de calor", "station": "desguace", "effect": "save_borde"},
-	"iman":           {"name": "Imán de clasificar", "station": "desguace", "effect": "see_rarity"},
-	"calibre":        {"name": "Calibre", "station": "proyectos", "effect": "cost_down"},
-	"bobinadora":     {"name": "Bobinadora de mano", "station": "proyectos", "effect": "bobina_fast"},
-	"prensa":         {"name": "Prensa de conos", "station": "proyectos", "effect": "cono_fast"},
+	"destornillador": {"name": "Destornillador de carraca", "station": "desguace", "effect": "extra_piece", "desc": "+1 pieza por lote desguazado"},
+	"pistola_calor":  {"name": "Pistola de calor", "station": "desguace", "effect": "save_borde", "desc": "-20% tiempo de desguace"},
+	"iman":           {"name": "Imán de clasificar", "station": "desguace", "effect": "see_rarity", "desc": "siempre el máximo del lote, nunca el peor tiro"},
+	"calibre":        {"name": "Calibre", "station": "proyectos", "effect": "cost_down", "desc": "-20% coste W de los proyectos de pieza"},
+	"bobinadora":     {"name": "Bobinadora de mano", "station": "proyectos", "effect": "bobina_fast", "desc": "-50% tiempo de proyecto de bobinas"},
+	"prensa":         {"name": "Prensa de conos", "station": "proyectos", "effect": "cono_fast", "desc": "-50% tiempo de proyecto de conos"},
 }
 
 ## Almacena herramientas por puesto: {station: [tool_id, tool_id, ...]}
@@ -688,7 +694,13 @@ func start_salvage() -> bool:
 ## Devuelve lo que de verdad ha entrado, que es lo que enseña el aviso.
 func _grant_salvage(lot_id: String) -> Dictionary:
 	var lot := lot_by_id(lot_id)
-	var total: int = randi_range(int(lot["min"]), int(lot["max"]))
+	# el imán de clasificar separa lo bueno antes de que se pierda entre la
+	# chatarra: siempre el extremo alto del lote, nunca un tiro bajo
+	var total: int = int(lot["max"]) if _station_has_effect("desguace", "see_rarity") else randi_range(int(lot["min"]), int(lot["max"]))
+	# el destornillador de carraca desarma sin romper: una pieza más que no
+	# se pierde al forzar el desmontaje
+	if _station_has_effect("desguace", "extra_piece"):
+		total += 1
 	var got := {}
 	for i in total:
 		# empieza por donde más falta hace: la pieza más lejos de su tope
@@ -713,6 +725,9 @@ func start_project(piece_kind: String) -> bool:
 	if station_busy("proyectos"):
 		return false
 	var cost: float = float(PIECE_PROJECTS[piece_kind]["cost"])
+	# el calibre mide con precisión: menos material desperdiciado, menos W
+	if _station_has_effect("proyectos", "cost_down"):
+		cost *= 0.8
 	var time: float = float(PIECE_PROJECTS[piece_kind]["time"])
 	if watts < cost:
 		return false
@@ -762,6 +777,14 @@ func tools_at(station: String) -> Array:
 	return tools_in_station.get(station, [])
 
 
+## Si el puesto tiene equipada alguna herramienta con este "effect".
+func _station_has_effect(station: String, effect_id: String) -> bool:
+	for tool_id in tools_at(station):
+		if TOOLS.has(tool_id) and String(TOOLS[tool_id]["effect"]) == effect_id:
+			return true
+	return false
+
+
 ## Aplica efectos de herramientas al tiempo de un trabajo
 func apply_tool_effects(station: String, job: Dictionary) -> void:
 	var tools: Array = tools_at(station)
@@ -779,6 +802,11 @@ func apply_tool_effects(station: String, job: Dictionary) -> void:
 			"cono_fast":
 				if kind == "project" and job["data"].get("kind") == "conos":
 					multiplier *= 0.5
+			"save_borde":
+				# la pistola de calor ablanda el pegamento: el desmontaje
+				# del lote va más rápido
+				if kind == "salvage":
+					multiplier *= 0.8
 
 	if multiplier != 1.0:
 		job["left"] *= multiplier

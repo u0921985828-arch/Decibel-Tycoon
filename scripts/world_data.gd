@@ -31,6 +31,11 @@ static func waypoints() -> Dictionary:
 		"shelf": {"pos": Vector3(SHELF_X + 1.9, EYE_Y, 0.0), "yaw": PI / 2.0, "pitch": -0.08},
 		"table": {"pos": Vector3(TABLE_X - 1.9, EYE_Y, 0.0), "yaw": -PI / 2.0, "pitch": -0.08},
 		"salvage": {"pos": Vector3(SALVAGE_POS.x, EYE_Y, SALVAGE_POS.z - 1.6), "yaw": 0.0, "pitch": -0.12},
+		# cabina de escucha (2.4, 0, -4.4) y línea de montaje (0.7, 0, -4.55):
+		# llegadas esta sesión junto al banco, pero sin pad propio — el
+		# jugador solo podía llegar a pie desde "workbench"
+		"escucha": {"pos": Vector3(2.4, EYE_Y, -3.6), "yaw": 0.0, "pitch": -0.12},
+		"linea": {"pos": Vector3(0.7, EYE_Y, -3.6), "yaw": 0.0, "pitch": -0.15},
 	}
 
 

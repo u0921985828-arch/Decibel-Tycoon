@@ -906,6 +906,13 @@ func _render_tools_sheet() -> void:
 		_style_chip(btn)
 		box.add_child(btn)
 
+		var desc := Label.new()
+		desc.text = String(def.get("desc", ""))
+		desc.add_theme_color_override("font_color", MUTED)
+		desc.add_theme_font_size_override("font_size", FS_LABEL)
+		desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(desc)
+
 
 func _build_sheet_menu() -> void:
 	sheet_menu = _sheet_panel("Menú", 275.0)

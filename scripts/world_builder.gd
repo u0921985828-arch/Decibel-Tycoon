@@ -1750,6 +1750,8 @@ func _build_waypoints() -> void:
 	_add_marker("table", Vector3(table_x - 1.3, 0.0, 0.0), "Mesa de diseño")
 	_add_marker("overview", Vector3(0.0, 0.0, 2.4), "Entrada")
 	_add_marker("salvage", Vector3(WorldData.SALVAGE_POS.x, 0.0, WorldData.SALVAGE_POS.z - 1.6), "Contenedor")
+	_add_marker("escucha", Vector3(2.4, 0.0, -3.6), "Cabina de escucha")
+	_add_marker("linea", Vector3(0.7, 0.0, -3.6), "Línea de montaje")
 
 
 func _add_marker(key: String, pos: Vector3, label: String) -> void:

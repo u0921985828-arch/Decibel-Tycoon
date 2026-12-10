@@ -70,6 +70,11 @@ func _on_interacted(node: Node3D) -> void:
 			ui.hide_walk_hint()
 		"click_station":
 			sfx.play("crank")
+			# el primer clic cumple a la vez "acércate" (paso 0) y "pulsa E"
+			# (paso 1): sin este guide_advance(0) el tutorial se quedaba
+			# parado en el paso 0 para siempre, porque nada mas hacia esa
+			# primera transicion
+			GameState.guide_advance(0)
 			GameState.guide_advance(1)
 			GameState.gain_watts(GameState.click_gain())
 			ui.toast("+" + ui.fmt(GameState.click_gain()) + " W")
@@ -80,11 +85,13 @@ func _on_interacted(node: Node3D) -> void:
 		"projects":
 			ui.open_sheet("proyectos")
 		"tools":
+			GameState.guide_advance(6)
 			ui.open_sheet("tools", it.station_id)
 		"escucha_station":
 			if GameState.models.is_empty():
 				ui.toast("Aún no has fabricado ningún modelo", true)
 			else:
+				GameState.guide_advance(7)
 				ui.open_sheet("editor", "models")
 		"aparato_hallado":
 			ui.toast(it.label + " — para restaurar hace falta llenar sus ranuras (pronto)")
@@ -92,6 +99,7 @@ func _on_interacted(node: Node3D) -> void:
 			if GameState.models.is_empty():
 				ui.toast("Diseña un modelo en la mesa primero", true)
 			else:
+				GameState.guide_advance(8)
 				ui.open_sheet("editor", "models")
 		"editor_station":
 			GameState.guide_advance(4)
