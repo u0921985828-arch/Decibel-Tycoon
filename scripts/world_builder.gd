@@ -51,6 +51,7 @@ func _ready() -> void:
 	_build_projects_bench()
 	_build_listening_booth()
 	_build_assembly_line()
+	_build_found_appliances()
 	_build_wear()
 	_build_entrance_decor()
 	_build_waypoints()
@@ -1123,6 +1124,143 @@ func _build_assembly_line() -> void:
 	var box_shape := BoxShape3D.new()
 	box_shape.size = Vector3(1.2, 0.7, 0.6)
 	shape.shape = box_shape
+	area.add_child(shape)
+
+
+## ---------------- aparatos hallados (DISENO_COMPONENTES.md, 4 ter) ----------------
+
+## Ocho piezas fijas, rotas a la vista, una por `GameState.FOUND_APPLIANCES`,
+## cada una con su rareza pintada en una franja de color. Hoy son solo el
+## objeto del mundo: tocarlo enseña qué es y de qué rareza, nada más — las
+## ranuras y la reparación son trabajo futuro.
+func _build_found_appliances() -> void:
+	var y0: float = WorldData.YARD_Z0
+	var layout := {
+		"radio1":  {"pos": Vector3(-3.5, 0.0, 3.3), "rot": 0.4},
+		"cascos1": {"pos": Vector3(3.3, 0.0, 3.2), "rot": -0.3},
+		"tele1":   {"pos": Vector3(-3.4, 0.0, -2.0), "rot": PI / 2.0},
+		"puerta1": {"pos": Vector3(-2.7, 0.0, y0 + 1.0), "rot": 0.6},
+		"mueble1": {"pos": Vector3(-3.2, 0.0, -4.2), "rot": 0.3},
+		"ampli1":  {"pos": Vector3(3.3, 0.0, y0 + 3.1), "rot": -0.5},
+		"bafle1":  {"pos": Vector3(-1.0, 0.0, y0 + 4.6), "rot": 0.2},
+		"cabina1": {"pos": Vector3(-1.3, 0.02, y0 + 2.05), "rot": 0.0},
+	}
+	for def in GameState.FOUND_APPLIANCES:
+		var L: Dictionary = layout[def["id"]]
+		_build_found_appliance(def, L["pos"], L["rot"])
+
+
+func _build_found_appliance(def: Dictionary, pos: Vector3, rot_y: float) -> void:
+	var rarity: Dictionary = GameState.rarity_def(String(def["rarity"]))
+	var rim_color: Color = rarity["color"]
+	var is_relic: bool = String(def["rarity"]) == "reliquia"
+	var rim_mat := _glow_mat(rim_color, 1.1 if is_relic else 0.5)
+	var body_mat := _mat(Color8(0x4a, 0x47, 0x42), 0.85)
+	var grime_mat := _mat(Color8(0x33, 0x31, 0x2e), 0.9)
+
+	var root := Node3D.new()
+	add_child(root)
+	root.position = pos
+	root.rotation.y = rot_y
+
+	match String(def["kind"]):
+		"radio":
+			var body := _box(0.42, 0.26, 0.22, body_mat, root)
+			body.position = Vector3(0, 0.15, 0)
+			var dial := _cyl(0.05, 0.05, 0.03, grime_mat, 12, root)
+			dial.rotation.x = PI / 2.0
+			dial.position = Vector3(0.1, 0.17, 0.12)
+			var rim := _box(0.44, 0.03, 0.24, rim_mat, root)
+			rim.position = Vector3(0, 0.29, 0)
+		"cascos":
+			var band := _cyl(0.14, 0.14, 0.03, grime_mat, 16, root)
+			band.rotation.z = PI / 2.0
+			band.position = Vector3(0, 0.3, 0)
+			for sx in [-0.14, 0.14]:
+				var cup := _cyl(0.07, 0.07, 0.07, body_mat, 14, root)
+				cup.rotation.z = PI / 2.0
+				cup.position = Vector3(sx, 0.17, 0)
+				var ring := _cyl(0.075, 0.075, 0.01, rim_mat, 14, root)
+				ring.rotation.z = PI / 2.0
+				ring.position = Vector3(sx, 0.17, 0.035)
+			var hook := _box(0.04, 0.06, 0.04, MAT_METAL_DARK, root)
+			hook.position = Vector3(0, 0.4, 0)
+		"tele":
+			var body := _box(0.6, 0.55, 0.55, body_mat, root)
+			body.position = Vector3(0, 0.3, 0)
+			var screen := _box(0.42, 0.34, 0.03, _mat(Color8(0x1a, 0x1c, 0x22), 0.3), root)
+			screen.position = Vector3(0, 0.33, 0.27)
+			var crack := _box(0.3, 0.015, 0.01, grime_mat, root)
+			crack.rotation.z = 0.5
+			crack.position = Vector3(0.02, 0.33, 0.29)
+			var rim := _box(0.64, 0.03, 0.59, rim_mat, root)
+			rim.position = Vector3(0, 0.03, 0)
+		"puerta":
+			var panel := _box(0.1, 0.75, 1.0, body_mat, root)
+			panel.position = Vector3(0, 0.4, 0)
+			var speaker := _cyl(0.17, 0.17, 0.05, grime_mat, 18, root)
+			speaker.rotation.z = PI / 2.0
+			speaker.position = Vector3(0.08, 0.5, 0)
+			var rim := _cyl(0.19, 0.19, 0.01, rim_mat, 18, root)
+			rim.rotation.z = PI / 2.0
+			rim.position = Vector3(0.11, 0.5, 0)
+		"mueble":
+			var cab := _box(1.1, 0.75, 0.4, body_mat, root)
+			cab.position = Vector3(0, 0.4, 0)
+			for sx in [-0.3, 0.3]:
+				var spk := _cyl(0.14, 0.14, 0.04, grime_mat, 16, root)
+				spk.rotation.x = PI / 2.0
+				spk.position = Vector3(sx, 0.45, 0.21)
+			var rim := _box(1.14, 0.04, 0.44, rim_mat, root)
+			rim.position = Vector3(0, 0.78, 0)
+		"ampli":
+			var chassis := _box(0.55, 0.22, 0.4, MAT_METAL_DARK, root)
+			chassis.position = Vector3(0, 0.3, 0)
+			var burn := _box(0.3, 0.03, 0.2, _mat(Color8(0x15, 0x12, 0x10), 0.95), root)
+			burn.position = Vector3(0.05, 0.41, 0)
+			var rim := _box(0.59, 0.03, 0.44, rim_mat, root)
+			rim.position = Vector3(0, 0.19, 0)
+		"bafle":
+			var cab := _box(0.75, 1.15, 0.7, body_mat, root)
+			cab.position = Vector3(0, 0.58, 0)
+			var cone := _cyl(0.24, 0.24, 0.08, grime_mat, 20, root)
+			cone.rotation.x = PI / 2.0
+			cone.position = Vector3(0, 0.75, 0.36)
+			var tear := _box(0.05, 0.3, 0.02, grime_mat, root)
+			tear.rotation.z = 0.3
+			tear.position = Vector3(0.18, 0.95, 0.37)
+			var rim := _box(0.79, 0.04, 0.74, rim_mat, root)
+			rim.position = Vector3(0, 1.17, 0)
+			var wheel := _cyl(0.07, 0.07, 0.04, MAT_METAL_DARK, 10, root)
+			wheel.rotation.z = PI / 2.0
+			wheel.position = Vector3(0.3, 0.05, 0.28)
+		"cabina":
+			# el hallazgo más raro: un rack entero bajo la furgoneta, apenas
+			# visible, con un resplandor magenta que delata lo que es
+			var rack := _box(0.5, 0.18, 0.7, MAT_METAL_DARK, root)
+			rack.position = Vector3(0, 0.1, 0)
+			for i in range(3):
+				var slot := _box(0.44, 0.03, 0.12, body_mat, root)
+				slot.position = Vector3(0, 0.1 + i * 0.045, -0.2 + i * 0.18)
+			var rim := _box(0.54, 0.02, 0.74, rim_mat, root)
+			rim.position = Vector3(0, 0.2, 0)
+			var glow := OmniLight3D.new()
+			glow.light_color = rim_color
+			glow.light_energy = 0.4
+			glow.omni_range = 1.2
+			glow.position = Vector3(0, 0.25, 0)
+			root.add_child(glow)
+
+	var area := Interactable.new()
+	area.interact_type = "aparato_hallado"
+	area.label = "Hallazgo: %s (%s)" % [String(def["name"]), String(GameState.rarity_def(def["rarity"])["name"])]
+	area.appliance_id = String(def["id"])
+	root.add_child(area)
+	var shape := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = Vector3(0.8, 1.0, 0.8)
+	shape.shape = box_shape
+	area.position = Vector3(0, 0.4, 0)
 	area.add_child(shape)
 
 

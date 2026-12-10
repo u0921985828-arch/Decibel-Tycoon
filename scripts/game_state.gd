@@ -163,6 +163,41 @@ const WORK_UNIT_SEC := 20.0
 ## el nivel del puesto importen.
 const STATIONS := ["mesa", "desguace", "proyectos", "linea", "escucha"]
 
+## ---------------- Rarezas (docs/DISENO_COMPONENTES.md, apartado 2) ----------------
+## Cinco niveles compartidos por toda la materia prima del taller: multiplican
+## precio y calidad, y son el color con el que se pinta cada aparato hallado.
+## El color es el mismo en todo el juego (mundo 3D y UI), de ahí que viva aquí
+## y no en ui_theme.gd o world_builder.gd por separado.
+const RARITY_DEF := [
+	{"id": "comun",    "name": "Común",    "color": Color8(0xb8, 0xbd, 0xcc)},
+	{"id": "buena",    "name": "Buena",    "color": Color8(0x4a, 0xde, 0x80)},
+	{"id": "fina",     "name": "Fina",     "color": Color8(0x3e, 0xc1, 0xff)},
+	{"id": "prime",    "name": "Prime",    "color": Color8(0xff, 0xb0, 0x20)},
+	{"id": "reliquia", "name": "Reliquia", "color": Color8(0xe0, 0x4a, 0xe8)},
+]
+
+func rarity_def(id: String) -> Dictionary:
+	for r in RARITY_DEF:
+		if r["id"] == id:
+			return r
+	return RARITY_DEF[0]
+
+
+## ---------------- Aparatos hallados (DISENO_COMPONENTES.md, 4 ter) ----------------
+## Fijos en el escenario, uno por partida, con su rareza pintada en el borde.
+## Hoy son solo el objeto del mundo: las ranuras y la reparación son el
+## siguiente paso (ver docs/PENDIENTE.md).
+const FOUND_APPLIANCES := [
+	{"id": "radio1",  "kind": "radio",   "rarity": "comun",    "name": "Radio de cocina"},
+	{"id": "cascos1", "kind": "cascos",  "rarity": "comun",    "name": "Cascos rotos"},
+	{"id": "tele1",   "kind": "tele",    "rarity": "buena",    "name": "Tele de tubo"},
+	{"id": "puerta1", "kind": "puerta",  "rarity": "buena",    "name": "Puerta de coche"},
+	{"id": "mueble1", "kind": "mueble",  "rarity": "fina",     "name": "Mueble de salón"},
+	{"id": "ampli1",  "kind": "ampli",   "rarity": "fina",     "name": "Amplificador quemado"},
+	{"id": "bafle1",  "kind": "bafle",   "rarity": "prime",    "name": "Bafle de PA reventado"},
+	{"id": "cabina1", "kind": "cabina",  "rarity": "reliquia", "name": "Equipo de cabina de directo"},
+]
+
 ## Tiempo (unidades de taller) que tarda medir un modelo en la cabina de escucha.
 const MEASURE_TIME := 3.0
 

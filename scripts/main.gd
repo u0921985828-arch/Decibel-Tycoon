@@ -86,6 +86,8 @@ func _on_interacted(node: Node3D) -> void:
 				ui.toast("Aún no has fabricado ningún modelo", true)
 			else:
 				ui.open_sheet("editor", "models")
+		"aparato_hallado":
+			ui.toast(it.label + " — para restaurar hace falta llenar sus ranuras (pronto)")
 		"linea_station":
 			if GameState.models.is_empty():
 				ui.toast("Diseña un modelo en la mesa primero", true)
