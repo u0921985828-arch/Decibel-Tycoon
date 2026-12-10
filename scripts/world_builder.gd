@@ -652,6 +652,58 @@ func _build_yard() -> void:
 		# en vez de verse de perfil como una rueda real
 		wheel.rotation.x = PI / 2.0
 		wheel.position = Vector3(wp[0], 0.33, wp[1])
+	# detalle real de furgoneta — hasta ahora eran dos cajas lisas sin
+	# nada que las leyera como vehículo (ni parabrisas, ni faros, ni
+	# ventanas, ni parachoques): con la proporción ya arreglada pero sin
+	# ningún rasgo, seguía leyendo como un bloque sin forma
+	var glass_mat := _mat(Color8(0x16, 0x2a, 0x38), 0.15)
+	var trim_mat := _mat(Color8(0x2a, 0x2d, 0x32), 0.4)
+	var headlight_mat := _glow_mat(Color8(0xff, 0xf4, 0xd0), 0.5)
+	var taillight_mat := _glow_mat(Color8(0xff, 0x3b, 0x30), 0.5)
+
+	# parabrisas — cara frontal superior de la cabina, inclinado hacia
+	# atrás como uno real, no vertical y a plomo con el morro
+	var windshield := _box(0.03, 0.55, 1.5, glass_mat, van)
+	windshield.position = Vector3(2.18, 1.58, 0.0)
+	windshield.rotation.z = -0.3
+
+	# ventanas laterales de la cabina, una por lado
+	for side in [-1.0, 1.0]:
+		var side_win := _box(0.55, 0.42, 0.03, glass_mat, van)
+		side_win.position = Vector3(1.85, 1.55, side * 0.865)
+		# retrovisor — brazo + espejo, a la altura del parabrisas
+		var mirror_arm := _box(0.12, 0.03, 0.03, trim_mat, van)
+		mirror_arm.position = Vector3(2.15, 1.45, side * 0.92)
+		var mirror_head := _box(0.04, 0.1, 0.08, trim_mat, van)
+		mirror_head.position = Vector3(2.15, 1.45, side * 0.98)
+
+	# rejilla + parachoques delantero
+	var grille := _box(0.03, 0.3, 1.1, MAT_METAL_DARK, van)
+	grille.position = Vector3(2.47, 0.95, 0.0)
+	var bumper_f := _box(0.08, 0.16, 1.68, trim_mat, van)
+	bumper_f.position = Vector3(2.49, 0.45, 0.0)
+	# faros, un bloque a cada lado de la rejilla
+	for side in [-1.0, 1.0]:
+		var headlight := _box(0.03, 0.14, 0.22, headlight_mat, van)
+		headlight.position = Vector3(2.48, 0.75, side * 0.65)
+
+	# parachoques trasero + pilotos
+	var bumper_r := _box(0.08, 0.16, 1.72, trim_mat, van)
+	bumper_r.position = Vector3(-1.49, 0.45, 0.0)
+	for side in [-1.0, 1.0]:
+		var taillight := _box(0.03, 0.18, 0.16, taillight_mat, van)
+		taillight.position = Vector3(-1.48, 1.0, side * 0.72)
+
+	# junta de la puerta de carga trasera + línea de la puerta lateral
+	# corredera (tiras finas en relieve — sin esto el lateral era una
+	# pared lisa sin ninguna marca que la leyera como carrocería)
+	var rear_seam := _box(0.02, 1.3, 0.02, trim_mat, van)
+	rear_seam.position = Vector3(-1.46, 1.36, 0.0)
+	var side_door_line := _box(1.6, 0.03, 0.02, trim_mat, van)
+	side_door_line.position = Vector3(-0.1, 1.05, 0.875)
+	var side_door_line2 := _box(1.6, 0.03, 0.02, trim_mat, van)
+	side_door_line2.position = Vector3(-0.1, 1.05, -0.875)
+
 	van.position = Vector3(-2.1, 0.0, yard_z0 + 2.2)
 	van.rotation.y = 0.1
 	_van_node = van
