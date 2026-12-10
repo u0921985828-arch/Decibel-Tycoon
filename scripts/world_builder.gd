@@ -585,23 +585,26 @@ func _build_yard() -> void:
 			post.position = Vector3(p[0], 0.55, fz)
 			fz += 1.2
 
-	# furgoneta de reparto
+	# furgoneta de reparto — tamaño real de furgoneta de carga compacta
+	# (p. ej. Citroën Nemo / Fiat Fiorino: ~3.9 m de largo, ~1.75 m de
+	# ancho, techo a ~1.7 m); antes era 2.25 m de largo y 0.85 m de alto
+	# en el cuerpo (más baja que la cintura del jugador, EYE_Y=1.55)
 	var van := Node3D.new()
 	add_child(van)
-	var van_body := _box(1.7, 0.85, 0.9, _mat(Color8(0x3e, 0xc1, 0xff), 0.5), van)
-	van_body.position = Vector3(0.0, 0.55, 0.0)
-	var van_cab := _box(0.55, 0.6, 0.86, _mat(Color8(0xdf, 0xef, 0xfa), 0.5), van)
-	van_cab.position = Vector3(1.0, 0.42, 0.0)
-	for wp in [[-0.55, 0.4], [-0.55, -0.4], [0.6, 0.4], [0.6, -0.4]]:
-		var wheel := _cyl(0.18, 0.18, 0.1, _mat(Color8(0x1b, 0x1c, 0x1f), 0.9), 16, van)
+	var van_body := _box(2.3, 1.5, 1.75, _mat(Color8(0x3e, 0xc1, 0xff), 0.5), van)
+	van_body.position = Vector3(0.0, 1.41, 0.0)
+	var van_cab := _box(0.9, 1.25, 1.7, _mat(Color8(0xdf, 0xef, 0xfa), 0.5), van)
+	van_cab.position = Vector3(1.6, 1.28, 0.0)
+	for wp in [[-0.75, 0.8], [-0.75, -0.8], [1.15, 0.8], [1.15, -0.8]]:
+		var wheel := _cyl(0.33, 0.33, 0.22, _mat(Color8(0x1b, 0x1c, 0x1f), 0.9), 16, van)
 		# la furgoneta avanza en X (van_cab está en +X); una rueda
 		# necesita su eje (el Y del cilindro por defecto) alineado con Z
 		# (el ancho de vía), no con X — rotation.z la dejaba con la cara
 		# plana mirando al frente, como un platillo pegado al parachoques,
 		# en vez de verse de perfil como una rueda real
 		wheel.rotation.x = PI / 2.0
-		wheel.position = Vector3(wp[0], 0.18, wp[1])
-	van.position = Vector3(-1.5, 0.0, yard_z0 + 2.2)
+		wheel.position = Vector3(wp[0], 0.33, wp[1])
+	van.position = Vector3(-2.1, 0.0, yard_z0 + 2.2)
 	van.rotation.y = 0.1
 
 	# farola — el brazo faltaba por completo: la bombilla quedaba a
