@@ -578,10 +578,14 @@ func _build_room() -> void:
 	# brillo sutil (glow) para las bombillas/leds/cadena de oro — un
 	# toque de postprocesado que no depende de SSAO/SDFGI (no disponibles
 	# en el renderer "mobile" de este proyecto, solo en Forward+)
+	# intensity/strength altos (0.5/0.9) saturaban a blanco puro el patio
+	# visto desde dentro por las rendijas de la puerta — el umbral HDR no
+	# lo arregla (probado hasta 2.5 sin cambio visible), es la intensidad
+	# del glow la que sobreexpone un área grande de cielo de fondo
 	e.glow_enabled = true
-	e.glow_intensity = 0.5
+	e.glow_intensity = 0.15
 	e.glow_bloom = 0.05
-	e.glow_strength = 0.9
+	e.glow_strength = 0.5
 	e.glow_hdr_threshold = 1.0
 	# ligero ajuste de contraste/saturación — se nota en capturas sin
 	# tocar ni una textura ni un modelo
