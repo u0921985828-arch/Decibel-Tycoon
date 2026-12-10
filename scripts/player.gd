@@ -65,8 +65,9 @@ func _on_look_delta(delta: Vector2) -> void:
 	if not _travel.is_empty():
 		return
 	var sens: float = GameState.settings["sens"]
+	var invert: float = -1.0 if bool(GameState.settings.get("invertY", false)) else 1.0
 	yaw -= delta.x * sens
-	pitch -= delta.y * sens
+	pitch -= delta.y * sens * invert
 	pitch = clampf(pitch, PITCH_MIN, PITCH_MAX)
 
 
@@ -92,6 +93,7 @@ func _physics_process(delta: float) -> void:
 		_update_movement(delta)
 	_apply_yaw_pitch()
 	_update_look_prompt()
+	camera.fov = float(GameState.settings.get("fov", 75.0))
 
 
 func _update_travel(delta: float) -> void:

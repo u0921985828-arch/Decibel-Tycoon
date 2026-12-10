@@ -104,7 +104,7 @@ var achievements: Dictionary = {}
 
 ## Ajustes de usuario (no forman parte de la partida): van en su propio fichero
 const SETTINGS_PATH := "user://decibel_tycoon_settings.cfg"
-var settings: Dictionary = {"sens": 1.0, "volume": 0.8}
+var settings: Dictionary = {"sens": 1.0, "volume": 0.8, "invertY": false, "fov": 75.0}
 
 
 func load_settings() -> void:
@@ -113,12 +113,16 @@ func load_settings() -> void:
 		return
 	settings["sens"] = float(cf.get_value("ajustes", "sens", 1.0))
 	settings["volume"] = float(cf.get_value("ajustes", "volume", 0.8))
+	settings["invertY"] = bool(cf.get_value("ajustes", "invertY", false))
+	settings["fov"] = float(cf.get_value("ajustes", "fov", 75.0))
 
 
 func save_settings() -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("ajustes", "sens", settings["sens"])
 	cf.set_value("ajustes", "volume", settings["volume"])
+	cf.set_value("ajustes", "invertY", settings["invertY"])
+	cf.set_value("ajustes", "fov", settings["fov"])
 	cf.save(SETTINGS_PATH)
 
 

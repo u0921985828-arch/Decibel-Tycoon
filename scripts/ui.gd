@@ -1093,6 +1093,22 @@ func _build_sheet_menu() -> void:
 	var form := _form_grid(ajustes)
 	_add_slider_row(form, "Sensibilidad de mirada", 0.4, 2.0, 0.05, GameState.settings["sens"], "sens")
 	_add_slider_row(form, "Volumen de efectos", 0.0, 1.0, 0.05, GameState.settings["volume"], "volume")
+	_add_slider_row(form, "Campo de visión", 60.0, 100.0, 1.0, GameState.settings["fov"], "fov")
+
+	var invert_row := HBoxContainer.new()
+	invert_row.add_theme_constant_override("separation", GAP_SM)
+	ajustes.add_child(invert_row)
+	var invert_check := CheckButton.new()
+	invert_check.button_pressed = bool(GameState.settings["invertY"])
+	invert_check.pressed.connect(func():
+		GameState.settings["invertY"] = invert_check.button_pressed
+		GameState.save_settings()
+	)
+	invert_row.add_child(invert_check)
+	var invert_lbl := Label.new()
+	invert_lbl.text = "Invertir eje Y (mirar)"
+	invert_row.add_child(invert_lbl)
+
 	_add_section(ajustes, "Controles")
 	# cuatro columnas: teclas y descripción, dos parejas por fila, para que
 	# todas las teclas y todas las descripciones queden en vertical
@@ -1221,6 +1237,8 @@ func _add_slider_row(grid: GridContainer, text: String, lo: float, hi: float, st
 func _fmt_slider(key: String, v: float) -> String:
 	if key == "sens":
 		return "×%.2f" % v
+	if key == "fov":
+		return "%d°" % roundi(v)
 	return "%d %%" % roundi(v * 100.0)
 
 
