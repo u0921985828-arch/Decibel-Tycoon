@@ -47,6 +47,18 @@ Hecho hasta ahora: iconos de interfaz (18 medidos, desfase 0). Lo demás está s
 medir. Lo primero sería un script que recorra el mundo y liste todo lo que
 quede por debajo del suelo, por encima de su apoyo, o con la huella cruzada.
 
+**Intento 1 (este script ya corrió)**: recorrer todos los `CollisionShape3D`
+del árbol y listar los que asoman por debajo de y=0. Resultado: 18 aciertos,
+todos de -0.05 a -0.10, y todos son formas de `Area3D` de interacción (zonas de
+clic), no cuerpos físicos — el mundo no tiene `StaticBody3D` de suelo ni
+paredes; la colisión real del jugador es el sistema de huellas 2D a mano en
+`world_data.gd`. Ese margen hacia abajo es a propósito (zona de clic más
+generosa cerca del suelo), no un fallo. Conclusión: auditar colisión no sirve
+aquí; hace falta comparar la malla visual de cada objeto contra su apoyo
+esperado, y eso pide saber, objeto por objeto, qué cuenta como su apoyo
+(suelo, mesa, pared, otro objeto) — dato que hoy no existe en ningún sitio y
+que habría que decidir primero.
+
 **Hallazgo ya**: el patio sale sobreexpuesto, blanco puro, mirando hacia fuera
 desde la puerta. Es anterior a cualquier cambio de esta sesión.
 
