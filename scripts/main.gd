@@ -31,6 +31,10 @@ func _ready() -> void:
 ## Lo que deja un trabajo al terminar se cuenta aquí, no en GameState: el
 ## estado no sabe de avisos.
 func _on_job_finished(_station: String, job: Dictionary) -> void:
+	if String(job.get("kind", "")) == "measure":
+		sfx.play("craft")
+		ui.toast("Medición completa")
+		return
 	if String(job.get("kind", "")) != "salvage":
 		return
 	var got: Dictionary = job.get("data", {}).get("got", {})
@@ -73,6 +77,11 @@ func _on_interacted(node: Node3D) -> void:
 			ui.open_sheet("proyectos")
 		"tools":
 			ui.open_sheet("tools", it.station_id)
+		"escucha_station":
+			if GameState.models.is_empty():
+				ui.toast("Aún no has fabricado ningún modelo", true)
+			else:
+				ui.open_sheet("editor", "models")
 		"editor_station":
 			GameState.guide_advance(4)
 			ui.open_sheet("editor")

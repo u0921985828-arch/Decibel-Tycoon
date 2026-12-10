@@ -161,7 +161,10 @@ const WORK_UNIT_SEC := 20.0
 ## Puestos que pueden tener un trabajo en curso. Uno a la vez cada uno: un
 ## puesto ocupado no acepta otra orden, que es lo que hace que el espacio y
 ## el nivel del puesto importen.
-const STATIONS := ["mesa", "desguace", "proyectos", "linea"]
+const STATIONS := ["mesa", "desguace", "proyectos", "linea", "escucha"]
+
+## Tiempo (unidades de taller) que tarda medir un modelo en la cabina de escucha.
+const MEASURE_TIME := 3.0
 
 ## puesto -> {kind, data, left, total}; "left" y "total" en segundos.
 var jobs: Dictionary = {}
@@ -471,6 +474,29 @@ func compute_stats(cfg: Dictionary) -> Dictionary:
 	}
 
 
+## Margen de error (±puntos) con el que la mesa enseña las estadísticas sin
+## medir en la cabina de escucha. Se estrecha con el nivel de la cabina.
+func margin_of_error() -> float:
+	return maxf(0.0, 15.0 - station_level("escucha") * 5.0)
+
+
+## Rango [lo, hi] que ve el jugador para una estadística sin medir.
+func stat_range(value: int) -> Array:
+	var m: float = margin_of_error()
+	return [maxi(0, int(round(value - m))), mini(100, int(round(value + m)))]
+
+
+## Encarga medir un modelo construido en la cabina de escucha.
+func start_measure(idx: int) -> bool:
+	if idx < 0 or idx >= models.size():
+		return false
+	if bool(models[idx].get("measured", false)):
+		return false
+	if station_busy("escucha"):
+		return false
+	return start_job("escucha", "measure", MEASURE_TIME, {"idx": idx})
+
+
 func build_cost_for(cfg: Dictionary) -> Dictionary:
 	var watts_cost := int(ceil((20.0 + cfg["liters"] * 8.0 + cfg["thick"] * 3.0 + cfg["driverCount"] * 25.0) * float(MATERIAL_COST[cfg["material"]])))
 	var paneles := int(ceil(1.0 + cfg["liters"] * 0.08 + cfg["driverCount"] * 0.3))
@@ -519,6 +545,7 @@ func build_model(cfg: Dictionary) -> Dictionary:
 		"stats": stats,
 		"repGain": rep_gain,
 		"cfg": cfg,
+		"measured": false,
 	}
 	models.append(model)
 	recompute_passive()
@@ -777,6 +804,11 @@ func _finish_job(station: String, job: Dictionary) -> void:
 			var kind: String = String(data.get("kind", "conos"))
 			if PIECE_TYPES.has(kind):
 				pieces[kind] += 1.0
+		"measure":
+			var data: Dictionary = job.get("data", {})
+			var idx: int = int(data.get("idx", -1))
+			if idx >= 0 and idx < models.size():
+				models[idx]["measured"] = true
 	job_finished.emit(station, job)
 
 

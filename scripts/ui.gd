@@ -88,6 +88,7 @@ var _pending_autosize: bool = false
 var _autosize_run: int = 0
 var _menu_body: VBoxContainer
 var build_btn: Button
+var _margin_hint_label: Label
 var build_cost_label: Label
 
 
@@ -118,6 +119,10 @@ func _ready() -> void:
 
 	GameState.state_changed.connect(_render_hud)
 	GameState.offline_progress.connect(_on_offline_progress)
+	GameState.job_finished.connect(func(_station, job):
+		if String(job.get("kind", "")) == "measure" and sheet_editor.visible:
+			_render_models_list()
+	)
 	InputState.joystick_changed.connect(_on_joystick_changed)
 	InputState.sprint_toggled.connect(_on_sprint_toggled)
 
@@ -655,8 +660,8 @@ const CLOSE_BTN_W := 40
 ## Alto de una tecla dibujada; una de una letra es además así de ancha.
 const KEYCAP_H := 30
 ## Nombres de puesto y de trabajo para los avisos del HUD.
-const STATION_NAMES := {"mesa": "Mesa", "desguace": "Desguace", "proyectos": "Proyectos", "linea": "Línea"}
-const JOB_NAMES := {"dismantle": "Desmontando", "salvage": "Desguazando", "project": "Proyecto", "series": "Serie"}
+const STATION_NAMES := {"mesa": "Mesa", "desguace": "Desguace", "proyectos": "Proyectos", "linea": "Línea", "escucha": "Escucha"}
+const JOB_NAMES := {"dismantle": "Desmontando", "salvage": "Desguazando", "project": "Proyecto", "series": "Serie", "measure": "Midiendo"}
 ## Letra serigrafiada de la tecla: por debajo de la escala de texto, que es
 ## para leer, no para etiquetar una tecla.
 const KEYCAP_FS := 13
@@ -772,10 +777,10 @@ func open_sheet(name: String, param: String = "") -> void:
 		_render_upgrades()
 	elif name == "editor":
 		sheet_editor.visible = true
-		_go_page(sheet_editor, 0)
 		_render_driver_size_chips()
 		_recompute_stats()
 		_render_models_list()
+		_go_page(sheet_editor, EDITOR_PAGES_FIXED if param == "models" else 0)
 	elif name == "proyectos":
 		sheet_projects.visible = true
 		_render_projects_sheet()
@@ -1469,6 +1474,11 @@ func _build_sheet_editor() -> void:
 	var p1 := _add_page(sheet_editor)
 
 	_add_section(p1, "Medidas del modelo")
+	_margin_hint_label = Label.new()
+	_margin_hint_label.add_theme_font_size_override("font_size", FS_SMALL)
+	_margin_hint_label.add_theme_color_override("font_color", MUTED)
+	_margin_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p1.add_child(_margin_hint_label)
 	var stat_form := _form_grid(p1)
 	for stat_def in [["spl", "SPL (potencia)"], ["bass", "Graves"], ["pure", "Pureza"], ["eff", "Eficiencia"]]:
 		var made := _meter_row(stat_form, stat_def[1])
@@ -1646,10 +1656,18 @@ func _recompute_stats() -> void:
 	_clamp_driver_count()
 	var cfg := _current_cfg()
 	last_stats = GameState.compute_stats(cfg)
+	var margin: float = GameState.margin_of_error()
+	if _margin_hint_label != null:
+		_margin_hint_label.text = ("Estimado, ± %d sin medir en la cabina de escucha" % int(margin)) \
+			if margin > 0.0 else "Medido con la cabina de escucha: valores exactos."
 	for k in last_stats:
 		if stat_bars.has(k):
 			(stat_bars[k] as ProgressBar).value = last_stats[k]
-			(stat_labels[k] as Label).text = str(last_stats[k])
+			if margin > 0.0:
+				var rg: Array = GameState.stat_range(last_stats[k])
+				(stat_labels[k] as Label).text = "%d–%d" % [rg[0], rg[1]]
+			else:
+				(stat_labels[k] as Label).text = str(last_stats[k])
 
 	var check := GameState.can_build(cfg)
 	build_btn.text = "Fabricar modelo (coste: %s W)" % fmt(check["cost"]["watts"])
@@ -1729,6 +1747,8 @@ func _render_models_list() -> void:
 			pg.add_child(box)
 			for i in range(part * MODELS_PER_PAGE, mini((part + 1) * MODELS_PER_PAGE, rev.size())):
 				var m: Dictionary = rev[i]
+				var idx: int = GameState.models.size() - 1 - i
+				var card_col := VBoxContainer.new()
 				var card := PanelContainer.new()
 				card.add_theme_stylebox_override("panel", UITheme.slot_style(false))
 				var row := HBoxContainer.new()
@@ -1743,7 +1763,43 @@ func _render_models_list() -> void:
 				wps_l.add_theme_font_size_override("font_size", FS_LABEL)
 				wps_l.add_theme_color_override("font_color", ACCENT)
 				row.add_child(wps_l)
-				box.add_child(card)
+				card.add_child(row)
+				card_col.add_child(card)
+
+				var stats_l := Label.new()
+				stats_l.add_theme_font_size_override("font_size", FS_SMALL)
+				stats_l.add_theme_color_override("font_color", MUTED)
+				var measured: bool = bool(m.get("measured", false))
+				var st: Dictionary = m["stats"]
+				if measured:
+					stats_l.text = "SPL %d · Graves %d · Pureza %d · Efic %d — medido" % [st["spl"], st["bass"], st["pure"], st["eff"]]
+				else:
+					var margin: float = GameState.margin_of_error()
+					var parts: Array = []
+					for k in ["spl", "bass", "pure", "eff"]:
+						if margin > 0.0:
+							var rg: Array = GameState.stat_range(st[k])
+							parts.append("%d–%d" % [rg[0], rg[1]])
+						else:
+							parts.append(str(st[k]))
+					stats_l.text = "SPL/Graves/Pureza/Efic: %s — sin medir" % ", ".join(parts)
+				card_col.add_child(stats_l)
+
+				if not measured:
+					var measure_btn := Button.new()
+					measure_btn.text = "Medir en la cabina de escucha"
+					measure_btn.disabled = GameState.station_busy("escucha")
+					measure_btn.pressed.connect(func():
+						if GameState.start_measure(idx):
+							toast("Midiendo modelo…")
+						else:
+							toast("La cabina ya está ocupada", true)
+						_render_models_list()
+					)
+					_style_chip(measure_btn)
+					card_col.add_child(measure_btn)
+
+				box.add_child(card_col)
 			var fill := Control.new()
 			fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			pg.add_child(fill)

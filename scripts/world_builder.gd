@@ -49,6 +49,7 @@ func _ready() -> void:
 	_build_shelf_station()
 	_build_table_station()
 	_build_projects_bench()
+	_build_listening_booth()
 	_build_wear()
 	_build_entrance_decor()
 	_build_waypoints()
@@ -1097,6 +1098,31 @@ func _build_projects_bench() -> void:
 	area.add_child(shape)
 
 	_build_toolbox(bench_pos + Vector3(0.9, 0.0, 0.0), "proyectos", "Caja de herramientas (proyectos)")
+
+
+## ---------------- cabina de escucha (esquina del fondo) ----------------
+
+## Cabina pequeña e insonorizada: mide un modelo ya construido y da sus
+## estadísticas reales (sin ella, la mesa solo enseña un rango aproximado).
+func _build_listening_booth() -> void:
+	var pos := Vector3(2.4, 0.0, -4.4)
+	var booth := _box(0.9, 1.6, 0.8, _mat(Color8(0x2c, 0x30, 0x3a), 0.9))
+	booth.position = pos + Vector3(0, 0.8, 0)
+	var foam := _box(0.5, 0.5, 0.05, _mat(Color8(0x1c, 0x1e, 0x24), 0.95))
+	foam.position = pos + Vector3(0, 1.0, 0.41)
+	var light := _box(0.3, 0.05, 0.05, _glow_mat(Color8(0x6a, 0xe0, 0x6a), 0.6))
+	light.position = pos + Vector3(0, 1.5, 0.41)
+
+	var area := Interactable.new()
+	area.interact_type = "escucha_station"
+	area.label = "Cabina de escucha — medir un modelo"
+	add_child(area)
+	area.position = pos + Vector3(0, 0.8, 0)
+	var shape := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = Vector3(1.0, 1.7, 0.9)
+	shape.shape = box_shape
+	area.add_child(shape)
 
 
 ## ---------------- estación C: mesa de diseño ----------------
