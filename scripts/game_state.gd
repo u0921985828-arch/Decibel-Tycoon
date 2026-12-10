@@ -140,12 +140,16 @@ var upgrades: Array = []
 var pieces: Dictionary = {"conos": 0.0, "imanes": 0.0, "bobinas": 0.0, "paneles": 0.0}
 var models: Array = []
 var reforms_done: Dictionary = {}
-## Guía de inicio: 0 tocar dinamo · 1 comprar primera mejora · 2 fabricar primer altavoz · 3 terminada
+## Guía de inicio: secuencia de pasos de tutorial
 var guide_step: int = 0
 const GUIDE_TEXTS := [
-	"Paso 1/3 · Toca la dinamo para generar tus primeros W",
-	"Paso 2/3 · Compra tu primera mejora en la estantería",
-	"Paso 3/3 · Diseña y fabrica tu primer altavoz en la mesa",
+	"🎮 Usa WASD para moverte y el ratón para mirar. Acércate a la dinamo →",
+	"⚡ Acércate a la dinamo de la estantería y pulsa E para interactuar",
+	"✨ ¡Bien! Generaste W. Ahora abre el menú presionando TAB",
+	"🛒 Compra tu primera mejora en Mejorar (cuesta 12 W)",
+	"✓ Excelente. Ahora ve a la mesa de diseño (el escritorio)",
+	"📐 Presiona E en la mesa para abrir el editor y diseña tu primer altavoz",
+	"🎵 Presiona 'Forjar' para fabricar. ¡Ahora eres un tycoon de audio!",
 ]
 
 ## ---------------- Tiempo de taller ----------------
@@ -261,7 +265,7 @@ func guide_advance(from_step: int) -> void:
 
 
 func guide_text() -> String:
-	return "" if guide_step >= 3 else GUIDE_TEXTS[guide_step]
+	return "" if guide_step >= GUIDE_TEXTS.size() else GUIDE_TEXTS[guide_step]
 
 
 ## ---------------- Fases ----------------

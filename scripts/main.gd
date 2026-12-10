@@ -22,9 +22,9 @@ func _ready() -> void:
 	GameState.reform_bought.connect(func(_id): sfx.play("reform"))
 	GameState.model_built.connect(func(_m): sfx.play("build"))
 	GameState.piece_crafted.connect(func(_id): sfx.play("craft"))
-	GameState.upgrade_bought.connect(func(_i): GameState.guide_advance(1))
+	GameState.upgrade_bought.connect(func(_i): GameState.guide_advance(3))
 	GameState.achievement_unlocked.connect(func(id): ui.toast("Logro: " + GameState.achievement_name(id)))
-	GameState.model_built.connect(func(_m): GameState.guide_advance(2))
+	GameState.model_built.connect(func(_m): GameState.guide_advance(5))
 	GameState.job_finished.connect(_on_job_finished)
 
 
@@ -62,7 +62,7 @@ func _on_interacted(node: Node3D) -> void:
 			ui.hide_walk_hint()
 		"click_station":
 			sfx.play("crank")
-			GameState.guide_advance(0)
+			GameState.guide_advance(1)
 			GameState.gain_watts(GameState.click_gain())
 			ui.toast("+" + ui.fmt(GameState.click_gain()) + " W")
 			it.pulse()
@@ -70,6 +70,7 @@ func _on_interacted(node: Node3D) -> void:
 		"upgrade":
 			ui.open_sheet("upgrades")
 		"editor_station":
+			GameState.guide_advance(4)
 			ui.open_sheet("editor")
 		"salvage":
 			if GameState.start_salvage():

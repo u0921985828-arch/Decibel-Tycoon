@@ -48,6 +48,7 @@ var _temp_box: VBoxContainer
 var _fixed_items: Dictionary = {}
 var piece_row_labels: Dictionary = {}
 var hint_label: Label
+var tutorial_hint_label: Label
 var prompt_label: Label
 var crosshair: ColorRect
 var joy_bg: Control
@@ -150,6 +151,14 @@ func _ready() -> void:
 func _hide_loading() -> void:
 	await get_tree().create_timer(0.3).timeout
 	loading_screen.visible = false
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed:
+		if event.keycode == KEY_TAB:
+			GameState.guide_advance(2)
+			open_sheet("menu")
+			get_tree().root.set_input_as_handled()
 
 
 ## ---------------- HUD ----------------
@@ -258,6 +267,7 @@ func _render_hud() -> void:
 	rep_label.text = fmt(GameState.rep)
 	phase_label.text = GameState.phase_name()
 	set_fixed("guide", GameState.guide_text(), false, ACCENT2)
+	_render_tutorial_hint()
 	_render_jobs()
 	set_fixed("salvage", "" if GameState.salvage_waiting <= 0 or GameState.station_busy("desguace")
 		else "Desguace · %d lote%s esperando" % [GameState.salvage_waiting,
@@ -288,6 +298,14 @@ func _fmt_secs(secs: float) -> String:
 	return "%d:%02d" % [t / 60, t % 60]
 
 
+func _render_tutorial_hint() -> void:
+	var hint := GameState.guide_text()
+	tutorial_hint_label.visible = not hint.is_empty()
+	if hint.is_empty():
+		return
+	tutorial_hint_label.text = hint
+
+
 func _on_offline_progress(seconds: float) -> void:
 	toast("Mientras no estabas: producción acumulada (%d min)" % int(round(seconds / 60.0)), false, 6.0)
 
@@ -304,6 +322,18 @@ func _build_hint_and_look_layer() -> void:
 	hint_label.custom_minimum_size = Vector2(get_viewport().size.x, 0)
 	hint_label.add_theme_stylebox_override("normal", UITheme.plate())
 	root.add_child(hint_label)
+
+	tutorial_hint_label = Label.new()
+	tutorial_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tutorial_hint_label.add_theme_font_size_override("font_size", FS_BODY)
+	tutorial_hint_label.add_theme_color_override("font_color", Color.YELLOW)
+	tutorial_hint_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	tutorial_hint_label.position.y = 20
+	tutorial_hint_label.custom_minimum_size = Vector2(get_viewport().size.x, 0)
+	tutorial_hint_label.add_theme_stylebox_override("normal", UITheme.plate())
+	tutorial_hint_label.visible = false
+	tutorial_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(tutorial_hint_label)
 
 	crosshair = ColorRect.new()
 	crosshair.color = Color(1, 1, 1, 0.55)
