@@ -968,14 +968,31 @@ func _render_tools_sheet() -> void:
 
 	var station := _tools_station
 	var equipped: Array = GameState.tools_at(station)
-	var max_slots: int = 1 + (GameState.station_level(station) if station != "desguace" else 0)
+	var max_slots: int = 1 + GameState.station_level(station)
 
 	var header := Label.new()
-	header.text = "%s · ranuras: %d/%d" % [STATION_NAMES.get(station, station), equipped.size(), max_slots]
+	header.text = "%s · nivel %d · ranuras: %d/%d" % [STATION_NAMES.get(station, station), GameState.station_level(station) + 1, equipped.size(), max_slots]
 	header.add_theme_color_override("font_color", MUTED)
 	header.add_theme_font_size_override("font_size", FS_LABEL)
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(header)
+
+	var level_cost := GameState.station_level_cost(station)
+	if level_cost >= 0:
+		var level_btn := Button.new()
+		level_btn.text = "Subir de nivel (%s W · +1 ranura)" % fmt(float(level_cost))
+		level_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		level_btn.disabled = GameState.watts < float(level_cost)
+		level_btn.pressed.connect(func():
+			if GameState.level_up_station(station):
+				_juice(watts_label)
+				toast("Nivel subido: " + STATION_NAMES.get(station, station))
+			else:
+				toast("No llega: faltan %s W" % fmt(float(level_cost) - GameState.watts), true)
+			_render_tools_sheet()
+		)
+		_style_chip(level_btn)
+		box.add_child(level_btn)
 
 	for tool_id in GameState.TOOLS:
 		var def: Dictionary = GameState.TOOLS[tool_id]

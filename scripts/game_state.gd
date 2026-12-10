@@ -385,6 +385,7 @@ func _fresh_state() -> void:
 	for st in STATIONS:
 		tools_in_station[st] = []
 	tools_bought = {}
+	station_levels = {}
 	appliance_fill = {}
 	appliance_repaired = {}
 
@@ -908,7 +909,7 @@ func equip_tool(station: String, tool_id: String) -> bool:
 	var current: Array = tools_in_station[station]
 	if current.has(tool_id):
 		return false  # Ya está equipada
-	var max_slots: int = 1 + (station_level(station) if station != "desguace" else 0)
+	var max_slots: int = 1 + station_level(station)
 	if current.size() >= max_slots:
 		return false  # No hay ranura disponible
 	if not _ensure_tool_bought(tool_id):
@@ -930,10 +931,42 @@ func unequip_tool(station: String, tool_id: String) -> bool:
 	return true
 
 
-## Nivel del puesto (0 si no existe o no se ha montado)
+## Nivel extra del puesto por encima del que ya trae montado (0, 1 o 2 —
+## en la hoja se enseña como Nivel 1/2/3). Cada nivel da +1 ranura de
+## herramienta (DISENO_TALLER.md §5); la plaza de cola extra que el mismo
+## apartado da a desguace/proyectos no está — pide que un puesto lleve más
+## de un trabajo a la vez, lo mismo que cinta_transportadora/brazo_robotico.
+const STATION_LEVEL_UP_COST := {
+	"desguace":  [600.0, 3000.0],
+	"proyectos": [2000.0, 10000.0],
+	"mesa":      [3000.0, 15000.0],
+	"escucha":   [45000.0, 220000.0],
+}
+var station_levels: Dictionary = {}
+
+
 func station_level(station: String) -> int:
-	# Por ahora, retorna 0. Se implementará cuando haya niveles de puesto.
-	return 0
+	return station_levels.get(station, 0)
+
+
+## Coste para subir un nivel, o -1 si el puesto no sube de nivel (sin tabla
+## de coste) o ya está al máximo.
+func station_level_cost(station: String) -> int:
+	var costs: Array = STATION_LEVEL_UP_COST.get(station, [])
+	var lvl: int = station_level(station)
+	if lvl >= costs.size():
+		return -1
+	return int(ceil(float(costs[lvl])))
+
+
+func level_up_station(station: String) -> bool:
+	var cost := station_level_cost(station)
+	if cost < 0 or watts < float(cost):
+		return false
+	watts -= float(cost)
+	station_levels[station] = station_level(station) + 1
+	state_changed.emit()
+	return true
 
 
 ## Herramientas equipadas en un puesto
@@ -1088,6 +1121,7 @@ func serialize() -> Dictionary:
 		"salvageT": _salvage_t,
 		"toolsInStation": tools_in_station,
 		"toolsBought": tools_bought,
+		"stationLevels": station_levels,
 		"applianceFill": appliance_fill,
 		"applianceRepaired": appliance_repaired,
 		"lastSave": Time.get_unix_time_from_system(),
@@ -1137,6 +1171,7 @@ func deserialize(data: Dictionary) -> int:
 			for tool_id in data["toolsInStation"][station]:
 				tools_in_station[station].append(String(tool_id))
 	tools_bought = data.get("toolsBought", {})
+	station_levels = data.get("stationLevels", {})
 	# partidas anteriores a este coste: lo que ya estaba equipado se da por
 	# comprado, para no desequipar nada de golpe en un guardado antiguo
 	for station in tools_in_station:

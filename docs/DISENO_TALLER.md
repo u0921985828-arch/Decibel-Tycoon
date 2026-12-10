@@ -112,10 +112,16 @@ tres de hoy fijos y seis libres:
 
 ## 5. Niveles de puesto
 
-Cada puesto sube tres niveles. El nivel no multiplica números: **añade una
-ranura de herramienta** y, en el caso de desguace y proyectos, una plaza de
-cola. Un puesto de nivel 3 sin herramientas no sirve de nada, y ese es el punto:
-el progreso está en lo que encuentras, no en el botón que pulsas.
+**Hecho en parte**: `GameState.station_levels` / `station_level_cost()` /
+`level_up_station()`, botón "Subir de nivel" en la hoja de Herramientas.
+Cada nivel da **+1 ranura de herramienta** para desguace, proyectos, mesa
+(coste propio, no está en la tabla de abajo) y cabina — y de paso estrecha
+el margen de medida de la cabina, que ya leía `station_level("escucha")`.
+Sin tabla de coste todavía: línea (sin herramientas que poner en la ranura
+de más, no tendría efecto). Lo que falta de este apartado: la plaza de cola
+extra en desguace/proyectos — pide que un puesto lleve más de un trabajo a
+la vez, el mismo cambio de arquitectura que piden `cinta_transportadora`/
+`brazo_robotico` más abajo, y no se toca sin acotar eso primero.
 
 Coste de montar y subir, en W, con la escala por fase de `craft_cost_for()`:
 
