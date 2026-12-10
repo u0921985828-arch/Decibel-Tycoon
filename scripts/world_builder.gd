@@ -1602,8 +1602,45 @@ func _build_listening_booth() -> void:
 	var pos := Vector3(2.4, 0.0, -4.4)
 	var booth := _box(0.9, 1.6, 0.8, _mat(Color8(0x2c, 0x30, 0x3a), 0.9))
 	booth.position = pos + Vector3(0, 0.8, 0)
-	var foam := _box(0.5, 0.5, 0.05, _mat(Color8(0x1c, 0x1e, 0x24), 0.95))
-	foam.position = pos + Vector3(0, 1.0, 0.41)
+
+	# detalle real de cabina — era una caja lisa con un único panel y una
+	# luz: ni puerta, ni rejilla de espuma de verdad (un solo cuadrado),
+	# ni ventanilla, ni mandos; así de fuera no se leía como cabina
+	# insonorizada, solo como un armario
+	var trim_mat := _mat(Color8(0x16, 0x18, 0x1e), 0.4)
+	var foam_mat := _mat(Color8(0x1c, 0x1e, 0x24), 0.95)
+	var window_mat := _mat(Color8(0x12, 0x20, 0x2a), 0.1)
+
+	# cuña de espuma acústica — varias piezas piramidales en vez de un
+	# panel plano, como la espuma real de una cabina de grabación;
+	# a la izquierda, dejando sitio libre a la ventanilla y a la puerta
+	for wx in range(2):
+		for wy in range(2):
+			var wedge := _cone(0.1, 0.07, foam_mat, 4)
+			wedge.position = pos + Vector3(-0.38 + wx * 0.2, 1.32 - wy * 0.22, 0.41)
+
+	# ventanilla de observación, a la altura de los ojos, en el hueco
+	# entre la espuma y la puerta
+	var window := _box(0.2, 0.24, 0.03, window_mat)
+	window.position = pos + Vector3(0.22, 1.15, 0.39)
+	var window_frame := _box(0.24, 0.28, 0.02, trim_mat)
+	window_frame.position = pos + Vector3(0.22, 1.15, 0.405)
+
+	# puerta — junta + tirador cerca del borde derecho, sin esto el
+	# lateral era pared lisa
+	var door_seam := _box(0.02, 1.5, 0.02, trim_mat)
+	door_seam.position = pos + Vector3(0.42, 0.8, 0.41)
+	var door_handle := _box(0.03, 0.14, 0.04, MAT_METAL_DARK)
+	door_handle.position = pos + Vector3(0.34, 0.95, 0.41)
+
+	# panel de mandos, bajo el piloto verde — perillas + indicador
+	var panel := _box(0.26, 0.18, 0.03, trim_mat)
+	panel.position = pos + Vector3(0, 1.28, 0.41)
+	for ki in range(2):
+		var knob := _cyl(0.025, 0.025, 0.025, MAT_METAL, 10)
+		knob.rotation.x = PI / 2.0
+		knob.position = pos + Vector3(-0.07 + ki * 0.14, 1.3, 0.425)
+
 	var light := _box(0.3, 0.05, 0.05, _glow_mat(Color8(0x6a, 0xe0, 0x6a), 0.6))
 	light.position = pos + Vector3(0, 1.5, 0.41)
 	_build_toolbox(pos + Vector3(-0.9, 0.0, 0.0), "escucha", "Caja de herramientas (escucha)")
