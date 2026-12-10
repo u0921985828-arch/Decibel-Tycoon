@@ -24,6 +24,16 @@ const EYE_Y := 1.55
 ## Contenedor de desguace, en el patio junto a la furgoneta.
 const SALVAGE_POS := Vector3(1.6, 0.0, YARD_Z0 + 2.2)
 
+## Posición en el mundo de los puestos cuyos avisos de "trabajo terminado"
+## llegan sin ningún Interactable a mano (el jugador puede estar en
+## cualquier parte cuando el trabajo acaba): sonido con sitio (PENDIENTE.md
+## A.4) para la línea y la cabina de escucha. Coinciden con las posiciones
+## que usa world_builder.gd al construirlas.
+const STATION_WORLD_POS := {
+	"linea": Vector3(0.7, 0.3, -4.55),
+	"escucha": Vector3(2.4, 0.8, -4.4),
+}
+
 static func waypoints() -> Dictionary:
 	return {
 		"overview": {"pos": Vector3(0.0, EYE_Y, 3.5), "yaw": 0.0, "pitch": -0.05},

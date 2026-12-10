@@ -6,11 +6,14 @@ extends Node
 
 const RATE := 22050
 const POOL := 4
+const POOL_3D := 3
 
 var enabled: bool = true
 var _players: Array[AudioStreamPlayer] = []
+var _players_3d: Array[AudioStreamPlayer3D] = []
 var _streams: Dictionary = {}
 var _next: int = 0
+var _next_3d: int = 0
 
 
 func _ready() -> void:
@@ -18,6 +21,10 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_players.append(p)
+	for i in POOL_3D:
+		var p3 := AudioStreamPlayer3D.new()
+		add_child(p3)
+		_players_3d.append(p3)
 	_streams = {
 		"click": _tone(0.09, [[880.0, 440.0]], 0.5, 0.35, 0.0),
 		"crank": _tone(0.05, [[1400.0, 900.0]], 0.7, 0.25, 0.6),
@@ -37,6 +44,21 @@ func play(sound_name: String) -> void:
 	p.stream = _streams[sound_name]
 	var vol: float = GameState.settings["volume"]
 	p.volume_db = linear_to_db(maxf(vol, 0.0001)) - 6.0
+	p.play()
+
+
+## Igual que play(), pero desde un punto del mundo (la dinamo, el desguace,
+## la línea...): PENDIENTE.md A.4 pedía que estos puestos sonaran desde
+## donde están en vez de siempre pegados a la cámara.
+func play_at(sound_name: String, pos: Vector3) -> void:
+	if not enabled or not _streams.has(sound_name):
+		return
+	var p := _players_3d[_next_3d]
+	_next_3d = (_next_3d + 1) % POOL_3D
+	p.stream = _streams[sound_name]
+	var vol: float = GameState.settings["volume"]
+	p.volume_db = linear_to_db(maxf(vol, 0.0001)) - 6.0
+	p.global_position = pos
 	p.play()
 
 

@@ -1,6 +1,7 @@
 extends Node3D
 const Interactable = preload("res://scripts/interactable.gd")
 const Sfx = preload("res://scripts/sfx.gd")
+const WorldData = preload("res://scripts/world_data.gd")
 ## Main — puerto del cierre del IIFE principal del prototipo web: conecta
 ## Player (mira/toques/movimiento), WorldBuilder (geometría + estaciones)
 ## y UI (HUD + sheets), y traduce "userData.type" en acciones de juego,
@@ -32,11 +33,11 @@ func _ready() -> void:
 ## estado no sabe de avisos.
 func _on_job_finished(_station: String, job: Dictionary) -> void:
 	if String(job.get("kind", "")) == "measure":
-		sfx.play("craft")
+		sfx.play_at("craft", WorldData.STATION_WORLD_POS["escucha"])
 		ui.toast("Medición completa")
 		return
 	if String(job.get("kind", "")) == "series":
-		sfx.play("build")
+		sfx.play_at("build", WorldData.STATION_WORLD_POS["linea"])
 		ui.toast("Línea de montaje: unidad lista")
 		return
 	if String(job.get("kind", "")) != "salvage":
@@ -49,7 +50,7 @@ func _on_job_finished(_station: String, job: Dictionary) -> void:
 	for k in GameState.PIECE_ORDER:
 		if got.has(k):
 			parts.append("%d %s" % [int(got[k]), String(GameState.PIECE_TYPES[k]["name"]).to_lower()])
-	sfx.play("craft")
+	sfx.play_at("craft", WorldData.SALVAGE_POS)
 	ui.toast("Del desguace: " + ", ".join(parts))
 
 
@@ -69,7 +70,7 @@ func _on_interacted(node: Node3D) -> void:
 			player.teleport_to(it.waypoint_key)
 			ui.hide_walk_hint()
 		"click_station":
-			sfx.play("crank")
+			sfx.play_at("crank", it.global_position)
 			# el primer clic cumple a la vez "acércate" (paso 0) y "pulsa E"
 			# (paso 1): sin este guide_advance(0) el tutorial se quedaba
 			# parado en el paso 0 para siempre, porque nada mas hacia esa
@@ -106,7 +107,7 @@ func _on_interacted(node: Node3D) -> void:
 			ui.open_sheet("editor")
 		"salvage":
 			if GameState.start_salvage():
-				sfx.play("craft")
+				sfx.play_at("craft", it.global_position)
 				ui.toast("Desmontando: " + str(GameState.current_lot()["name"]))
 				it.pulse()
 			elif GameState.station_busy("desguace"):
