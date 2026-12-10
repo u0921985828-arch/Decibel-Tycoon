@@ -58,6 +58,7 @@ var loading_screen: Control
 
 var sheet_upgrades: Control
 var sheet_editor: Control
+var sheet_projects: Control
 var sheet_menu: Control
 var _reset_armed: bool = false
 var _reset_btn: Button
@@ -109,6 +110,7 @@ func _ready() -> void:
 	_build_loading_screen()
 	_build_sheet_upgrades()
 	_build_sheet_editor()
+	_build_sheet_projects()
 	_build_sheet_menu()
 
 	GameState.state_changed.connect(_render_hud)
@@ -771,6 +773,9 @@ func open_sheet(name: String) -> void:
 		_render_driver_size_chips()
 		_recompute_stats()
 		_render_models_list()
+	elif name == "proyectos":
+		sheet_projects.visible = true
+		_render_projects_sheet()
 	elif name == "menu":
 		sheet_menu.visible = true
 		_reset_armed = false
@@ -785,7 +790,7 @@ func open_sheet(name: String) -> void:
 
 
 func _visible_sheet() -> Control:
-	for p in [sheet_upgrades, sheet_editor, sheet_menu]:
+	for p in [sheet_upgrades, sheet_editor, sheet_projects, sheet_menu]:
 		if p != null and p.visible:
 			return p
 	return null
@@ -794,19 +799,47 @@ func _visible_sheet() -> Control:
 func close_sheets() -> void:
 	sheet_upgrades.visible = false
 	sheet_editor.visible = false
+	sheet_projects.visible = false
 	sheet_menu.visible = false
 	if overlay_bg:
 		overlay_bg.visible = false
 
 
 func any_sheet_open() -> bool:
-	return sheet_upgrades.visible or sheet_editor.visible or sheet_menu.visible
+	return sheet_upgrades.visible or sheet_editor.visible or sheet_projects.visible or sheet_menu.visible
 
 
 ## ---------------- sheet: menú (ajustes, logros, reinicio) ----------------
 
 var _menu_tab_btns: Array[Button] = []
 var _menu_pages: Array[Control] = []
+
+
+func _build_sheet_projects() -> void:
+	sheet_projects = _sheet_panel("Banco de proyectos", 300.0)
+	var vb: VBoxContainer = sheet_projects.get_meta("content")
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", GAP_SM)
+	vb.add_child(box)
+
+	for kind in GameState.PIECE_ORDER:
+		var btn := Button.new()
+		btn.text = "Mejorar: %s · %s W" % [GameState.PIECE_TYPES[kind]["name"], int(GameState.PIECE_PROJECTS[kind]["cost"])]
+		btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		btn.pressed.connect(func():
+			if GameState.start_project(kind):
+				toast("Mejorando: " + GameState.PIECE_TYPES[kind]["name"])
+				close_sheets()
+			else:
+				toast("No hay suficientes W", true)
+		)
+		_style_chip(btn)
+		box.add_child(btn)
+
+
+func _render_projects_sheet() -> void:
+	pass
 
 
 func _build_sheet_menu() -> void:

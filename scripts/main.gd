@@ -69,6 +69,8 @@ func _on_interacted(node: Node3D) -> void:
 			world_builder.spin_crank()
 		"upgrade":
 			ui.open_sheet("upgrades")
+		"projects":
+			ui.open_sheet("proyectos")
 		"editor_station":
 			GameState.guide_advance(4)
 			ui.open_sheet("editor")

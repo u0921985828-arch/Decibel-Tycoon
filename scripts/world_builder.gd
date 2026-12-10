@@ -48,6 +48,7 @@ func _ready() -> void:
 	_build_bench_station()
 	_build_shelf_station()
 	_build_table_station()
+	_build_projects_bench()
 	_build_wear()
 	_build_entrance_decor()
 	_build_waypoints()
@@ -1051,6 +1052,23 @@ func _refresh_shelf() -> void:
 			area.visible = true
 			area.upgrade_idx = idx
 			area.label = ("Comprar: " if locked else "Mejorar: ") + str(u["name"]) + " — " + str(u["desc"])
+
+
+## ---------------- estación D: banco de proyectos ----------------
+
+func _build_projects_bench() -> void:
+	var bench_pos := Vector3(-1.5, 0.0, -4.5)
+	var bench_box := _box(0.6, 0.8, 0.5, _mat(Color8(0x50, 0x38, 0x28), 0.8))
+	bench_box.position = bench_pos + Vector3(0, 0.4, 0)
+
+	# Interactable para abrir la hoja de proyectos
+	var area := Interactable.new()
+	area.shape = BoxShape3D.new()
+	area.shape.size = Vector3(0.7, 1.0, 0.65)
+	area.position = bench_pos + Vector3(0, 0.5, 0)
+	area.interact_type = "projects"
+	area.label = "Banco de proyectos — mejora componentes"
+	add_child(area)
 
 
 ## ---------------- estación C: mesa de diseño ----------------

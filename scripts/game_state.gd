@@ -181,6 +181,14 @@ const SALVAGE_LOTS := [
 const SALVAGE_EVERY_SEC := 90.0
 const SALVAGE_MAX_WAITING := 3
 
+## Proyectos de pieza: coste (W) y tiempo (unidades taller) para mejorar componentes
+const PIECE_PROJECTS := {
+	"conos":   {"cost": 12.0, "time": 2.0},
+	"imanes":  {"cost": 15.0, "time": 2.0},
+	"bobinas": {"cost": 12.0, "time": 2.0},
+	"paneles": {"cost": 9.0, "time": 2.0},
+}
+
 var salvage_waiting: int = 0
 var _salvage_t: float = 0.0
 
@@ -590,6 +598,22 @@ func _grant_salvage(lot_id: String) -> Dictionary:
 	return got
 
 
+## Encargar un proyecto de mejora de pieza (Común → Buena, etc.)
+func start_project(piece_kind: String) -> bool:
+	if not PIECE_PROJECTS.has(piece_kind):
+		return false
+	if station_busy("proyectos"):
+		return false
+	var cost: float = float(PIECE_PROJECTS[piece_kind]["cost"])
+	var time: float = float(PIECE_PROJECTS[piece_kind]["time"])
+	if watts < cost:
+		return false
+	gain_watts(-cost)
+	if not start_job("proyectos", "project", time, {"kind": piece_kind}):
+		return true  # Se gastó W pero no se pudo encargar (no debería pasar)
+	return true
+
+
 ## ---------------- Trabajos de los puestos ----------------
 
 func station_busy(station: String) -> bool:
@@ -668,6 +692,11 @@ func _finish_job(station: String, job: Dictionary) -> void:
 			var data: Dictionary = job.get("data", {})
 			data["got"] = _grant_salvage(String(data.get("lot", "radio")))
 			job["data"] = data
+		"project":
+			var data: Dictionary = job.get("data", {})
+			var kind: String = String(data.get("kind", "conos"))
+			if PIECE_TYPES.has(kind):
+				pieces[kind] += 1.0
 	job_finished.emit(station, job)
 
 
