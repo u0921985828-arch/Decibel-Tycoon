@@ -678,6 +678,35 @@ func build_model(cfg: Dictionary) -> Dictionary:
 	return _finalize_build(cfg, false)
 
 
+## Deshace un modelo fabricado (DISENO_COMPONENTES.md §4.4): devuelve el 60%
+## de sus piezas, menos los paneles (la madera va cortada, no se recupera).
+## El W/s que daba se pierde al salir de "models"; la reputación ya ganada
+## no se toca, ni se devuelve ni se resta. Válvula de escape de un diseño
+## fallido, no un reembolso completo.
+func dismantle_model(idx: int) -> Dictionary:
+	if idx < 0 or idx >= models.size():
+		return {}
+	# un "measure" en curso guarda el índice del modelo que mide: si otro se
+	# desmonta mientras tanto, los índices se corren y al terminar marcaría
+	# "medido" el modelo equivocado
+	if station_busy("escucha"):
+		return {}
+	var cfg: Dictionary = models[idx]["cfg"]
+	var cost := build_cost_for(cfg)
+	var refund := {}
+	for k in cost["pieces"]:
+		if k == "paneles":
+			continue
+		var n: int = int(floor(float(cost["pieces"][k]) * 0.6))
+		if n > 0:
+			pieces[k] = minf(float(PIECE_TYPES[k]["cap"]), pieces[k] + n)
+			refund[k] = n
+	models.remove_at(idx)
+	recompute_passive()
+	state_changed.emit()
+	return refund
+
+
 ## Núcleo común a fabricar en la mesa y a una unidad de la línea de montaje:
 ## calcula estadísticas, W/s y reputación, y añade el modelo a la lista. El
 ## cobro de W y piezas lo hace quien llama, antes.

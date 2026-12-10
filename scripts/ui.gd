@@ -1900,6 +1900,24 @@ func _render_models_list() -> void:
 				_style_chip(series_btn)
 				card_col.add_child(series_btn)
 
+				var dismantle_btn := Button.new()
+				dismantle_btn.text = "Desmontar (60% de las piezas, sin paneles)"
+				dismantle_btn.disabled = GameState.station_busy("escucha")
+				dismantle_btn.pressed.connect(func():
+					var refund: Dictionary = GameState.dismantle_model(idx)
+					if refund.is_empty() and GameState.station_busy("escucha"):
+						toast("La cabina está midiendo: espera a que termine", true)
+						return
+					var parts: Array = []
+					var names := {"conos": "conos", "imanes": "imanes", "bobinas": "bobinas"}
+					for k in refund:
+						parts.append("%d %s" % [refund[k], names.get(k, k)])
+					toast("Desmontado: " + (", ".join(parts) if not parts.is_empty() else "nada recuperado"))
+					_render_models_list()
+				)
+				_style_chip(dismantle_btn)
+				card_col.add_child(dismantle_btn)
+
 				box.add_child(card_col)
 			var fill := Control.new()
 			fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
