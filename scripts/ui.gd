@@ -49,6 +49,9 @@ var _fixed_items: Dictionary = {}
 var piece_row_labels: Dictionary = {}
 var hint_label: Label
 var tutorial_hint_label: Label
+var save_indicator: Label
+var pause_overlay: Label
+var _paused: bool = false
 var prompt_label: Label
 var crosshair: ColorRect
 var joy_bg: Control
@@ -110,6 +113,8 @@ func fmt(n: float) -> String:
 func _ready() -> void:
 	root.theme = UITheme.build()
 	_build_hud()
+	_build_save_indicator()
+	_build_pause_overlay()
 	_build_hint_and_look_layer()
 	_build_joystick()
 	_build_loading_screen()
@@ -140,7 +145,8 @@ func _ready() -> void:
 	t.autostart = true
 	add_child(t)
 	t.timeout.connect(func():
-		GameState.tick_passive(0.1)
+		if not _paused:
+			GameState.tick_passive(0.1)
 		_render_hud()
 		if sheet_upgrades.visible:
 			_render_pieces()
@@ -150,7 +156,10 @@ func _ready() -> void:
 	save_t.wait_time = 5.0
 	save_t.autostart = true
 	add_child(save_t)
-	save_t.timeout.connect(func(): GameState.save_game())
+	save_t.timeout.connect(func():
+		GameState.save_game()
+		_flash_save_indicator()
+	)
 
 	get_tree().create_timer(5.0).timeout.connect(func(): hint_label.visible = false)
 	get_tree().create_timer(7.0).timeout.connect(func():
@@ -172,9 +181,60 @@ func _input(event: InputEvent) -> void:
 			GameState.guide_advance(2)
 			open_sheet("menu")
 			get_tree().root.set_input_as_handled()
+		elif event.keycode == KEY_P:
+			_toggle_pause()
+			get_tree().root.set_input_as_handled()
+
+
+## Pausa de verdad (PENDIENTE.md A.3): antes, abrir el menú no detenía nada.
+## La decisión es que las hojas sigan en vivo (es un tycoon: mirar las
+## mejoras no debería parar la producción) y que la pausa sea un gesto
+## aparte y explícito, con su propio aviso en pantalla.
+func _toggle_pause() -> void:
+	_paused = not _paused
+	if pause_overlay:
+		pause_overlay.visible = _paused
+	if _paused:
+		toast("⏸ Pausado")
+	else:
+		toast("▶ Reanudado")
+
+
+func _build_pause_overlay() -> void:
+	pause_overlay = Label.new()
+	pause_overlay.text = "⏸ PAUSADO\nel taller no avanza — pulsa P para reanudar"
+	pause_overlay.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_overlay.add_theme_font_size_override("font_size", FS_BODY)
+	pause_overlay.add_theme_stylebox_override("normal", UITheme.plate())
+	pause_overlay.set_anchors_preset(Control.PRESET_CENTER)
+	pause_overlay.visible = false
+	root.add_child(pause_overlay)
 
 
 ## ---------------- HUD ----------------
+
+## Indicador discreto de autoguardado (PENDIENTE.md A.5: hoy se guarda cada
+## 5s en silencio). No usa toast() porque saldría cada 5s y llenaría la cola;
+## es una sola etiqueta en la esquina que aparece y se apaga sola.
+func _build_save_indicator() -> void:
+	save_indicator = Label.new()
+	save_indicator.text = "✓ Guardado"
+	save_indicator.add_theme_color_override("font_color", GOOD)
+	save_indicator.add_theme_font_size_override("font_size", FS_SMALL)
+	save_indicator.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	save_indicator.position = Vector2(-90, -24)
+	save_indicator.modulate.a = 0.0
+	root.add_child(save_indicator)
+
+
+func _flash_save_indicator() -> void:
+	if save_indicator == null:
+		return
+	save_indicator.modulate.a = 1.0
+	var tw := create_tween()
+	tw.tween_interval(1.0)
+	tw.tween_property(save_indicator, "modulate:a", 0.0, 0.6)
+
 
 func _build_hud() -> void:
 	var hud := VBoxContainer.new()
@@ -1045,6 +1105,7 @@ func _build_sheet_menu() -> void:
 	_add_key_row(keys, ["Mayús"], "Correr")
 	_add_key_row(keys, ["Deslizar"], "Mirar alrededor")
 	_add_key_row(keys, ["F3"], "Ver cajas de colisión")
+	_add_key_row(keys, ["P"], "Pausar / reanudar")
 
 	var logros := GridContainer.new()
 	logros.columns = 2
@@ -1098,6 +1159,15 @@ func _build_sheet_menu() -> void:
 		c.add_theme_font_size_override("font_size", FS_SMALL)
 		tv.add_child(c)
 		_part_vals.append(v)
+	var save_now_btn := Button.new()
+	save_now_btn.text = "Guardar ahora"
+	save_now_btn.pressed.connect(func():
+		GameState.save_game()
+		_flash_save_indicator()
+		toast("Partida guardada")
+	)
+	partida.add_child(save_now_btn)
+
 	partida.add_child(_rule())
 	var warn := Label.new()
 	warn.text = "Borra el progreso y vuelve al taller vacío."
