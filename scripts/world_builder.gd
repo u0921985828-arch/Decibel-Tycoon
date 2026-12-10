@@ -398,6 +398,9 @@ func _build_salvage_bin() -> void:
 	GameState.state_changed.connect(_refresh_salvage_label)
 
 	_build_toolbox(Vector3(x - 0.9, 0.0, z), "desguace", "Caja de herramientas (desguace)")
+	_build_tool_prop("destornillador", Vector3(x - 1.25, 0.0, z - 0.18), 0.6)
+	_build_tool_prop("pistola_calor", Vector3(x - 1.2, 0.0, z + 0.2), -0.4)
+	_build_tool_prop("iman", Vector3(x - 0.9, 0.0, z - 0.32), 0.1)
 
 
 ## Caja de herramientas pequeña junto a un puesto: abre la hoja de
@@ -1100,6 +1103,9 @@ func _build_projects_bench() -> void:
 	area.add_child(shape)
 
 	_build_toolbox(bench_pos + Vector3(0.9, 0.0, 0.0), "proyectos", "Caja de herramientas (proyectos)")
+	_build_tool_prop("calibre", bench_pos + Vector3(1.3, 0.0, -0.18), 0.3)
+	_build_tool_prop("bobinadora", bench_pos + Vector3(1.35, 0.0, 0.2), -0.2)
+	_build_tool_prop("prensa", bench_pos + Vector3(0.95, 0.0, 0.32), 0.0)
 
 
 ## ---------------- línea de montaje (mitad trasera de la sala) ----------------
@@ -1125,6 +1131,141 @@ func _build_assembly_line() -> void:
 	box_shape.size = Vector3(1.2, 0.7, 0.6)
 	shape.shape = box_shape
 	area.add_child(shape)
+
+
+## ---------------- herramientas del taller (GameState.TOOLS) ----------------
+## Las 6 herramientas que se equipan en desguace/proyectos no tenían ningún
+## cuerpo en el mundo — solo existían como fila de botón en la hoja
+## "Herramientas". Esto les da forma, a tamaño real (metros) y con las
+## proporciones de la herramienta de verdad que imitan, no un bloque
+## genérico. Medidas de referencia (buscadas, no inventadas):
+##   - Destornillador de carraca: cuerpo 1/4" hex (DIN 3126 / ISO 1173 Forma
+##     D 6.3), modelos compactos 90–150 mm; aquí 90 mm total.
+##   - Pistola de calor: pistolas típicas ~250 mm de largo, boquilla
+##     ~30–33 mm Ø (p. ej. Steinel HG 2320 E: 253 mm, boquilla 33 mm).
+##   - Imán de clasificar: boli telescópico de recogida magnética, cuerpo
+##     recogido ~140 mm, cabeza imantada 10–14 mm Ø.
+##   - Calibre: pie de rey de 150 mm (ISO 13385 / DIN 862), ~190–229 mm
+##     total con mordazas de ~40 mm y vástago de profundidad fino.
+##   - Bobinadora de mano: devanadora manual con relación 1:8, mandril
+##     ajustable y contador mecánico (tipo NZ-1).
+##   - Prensa de conos: prensa de husillo/arbor de sobremesa compacta, marco
+##     en C, palanca lateral y pisón vertical (tipo McMaster "compact arbor
+##     press").
+func _build_tool_prop(kind: String, pos: Vector3, rot_y: float) -> void:
+	var g := Node3D.new()
+	add_child(g)
+	g.rotation.y = rot_y
+
+	match kind:
+		"destornillador":
+			# ratchet de 90 mm: mango ergonómico corto, anillo selector de
+			# carraca, vástago 1/4" hex — no el destornillador plano de pala
+			g.position = pos + Vector3(0, 0.019, 0)
+			var grip := _cyl(0.017, 0.019, 0.085, _mat(Color8(0xd0, 0x39, 0x3a)), 12, g)
+			grip.rotation.z = PI / 2.0
+			grip.position.x = -0.044
+			for ridge_i in range(3):
+				var ridge := _cyl(0.0185, 0.0185, 0.008, _mat(Color8(0x8c, 0x1f, 0x22)), 12, g)
+				ridge.rotation.z = PI / 2.0
+				ridge.position.x = -0.07 + ridge_i * 0.022
+			var ratchet_ring := _cyl(0.0195, 0.0195, 0.014, MAT_METAL, 14, g)
+			ratchet_ring.rotation.z = PI / 2.0
+			ratchet_ring.position.x = 0.005
+			var shaft := _cyl(0.0045, 0.0045, 0.065, MAT_METAL, 8, g)
+			shaft.rotation.z = PI / 2.0
+			shaft.position.x = 0.045
+			var tip := _cyl(0.004, 0.004, 0.012, MAT_METAL, 6, g)
+			tip.rotation.z = PI / 2.0
+			tip.position.x = 0.083
+		"pistola_calor":
+			# cuerpo + boquilla horizontales, empuñadura de pistola hacia
+			# abajo en ángulo — apoyada sobre la culata como en la mesa de
+			# cualquier taller real, no de pie sobre la boquilla
+			g.position = pos + Vector3(0, 0.1, 0)
+			var body := _cyl(0.0175, 0.0175, 0.165, _mat(Color8(0x3a, 0x3d, 0x44), 0.4), 14, g)
+			body.rotation.z = PI / 2.0
+			var nozzle := _cyl(0.0165, 0.013, 0.038, MAT_METAL_DARK, 14, g)
+			nozzle.rotation.z = PI / 2.0
+			nozzle.position.x = -0.1
+			var vents := _cyl(0.0176, 0.0176, 0.01, MAT_METAL_DARK, 14, g)
+			vents.rotation.z = PI / 2.0
+			vents.position.x = 0.07
+			var grip := _rbox(0.03, 0.09, 0.028, _mat(Color8(0x24, 0x26, 0x2b), 0.5), g)
+			grip.rotation.z = -0.35
+			grip.position = Vector3(0.05, -0.065, 0.0)
+			var trigger := _box(0.012, 0.025, 0.01, MAT_PLASTIC, g)
+			trigger.position = Vector3(0.025, -0.025, 0.016)
+		"iman":
+			# boli telescópico de recogida magnética, recogido: tapa de
+			# color, cuerpo metálico fino, cabeza imantada oscura
+			g.position = pos + Vector3(0, 0.0085, 0)
+			var shaft := _cyl(0.006, 0.006, 0.1, MAT_METAL, 10, g)
+			shaft.rotation.z = PI / 2.0
+			var cap := _cyl(0.0085, 0.0085, 0.028, _mat(Color8(0x3e, 0xc1, 0xff)), 10, g)
+			cap.rotation.z = PI / 2.0
+			cap.position.x = -0.064
+			var clip := _box(0.004, 0.02, 0.006, MAT_METAL, g)
+			clip.position = Vector3(-0.064, 0.012, 0.0)
+			var tip_magnet := _cyl(0.007, 0.007, 0.01, MAT_METAL_DARK, 10, g)
+			tip_magnet.rotation.z = PI / 2.0
+			tip_magnet.position.x = 0.055
+		"calibre":
+			# pie de rey plano: mordazas fija y móvil, ruedecilla de ajuste
+			# fino y vástago de profundidad asomando por detrás
+			g.position = pos + Vector3(0, 0.006, 0)
+			_box(0.17, 0.012, 0.006, MAT_METAL, g)
+			var fixed_jaw := _box(0.014, 0.04, 0.009, MAT_METAL, g)
+			fixed_jaw.position = Vector3(-0.078, -0.02, 0.0)
+			var moving_jaw := _box(0.012, 0.036, 0.009, MAT_METAL, g)
+			moving_jaw.position = Vector3(-0.045, -0.018, 0.0)
+			var slider := _box(0.03, 0.02, 0.012, MAT_METAL_DARK, g)
+			slider.position = Vector3(-0.04, 0.012, 0.0)
+			var thumbwheel := _cyl(0.011, 0.011, 0.008, MAT_PLASTIC, 10, g)
+			thumbwheel.rotation.z = PI / 2.0
+			thumbwheel.position = Vector3(-0.015, 0.014, 0.0)
+			var depth_rod := _cyl(0.0022, 0.0022, 0.05, MAT_METAL, 6, g)
+			depth_rod.rotation.z = PI / 2.0
+			depth_rod.position.x = 0.11
+		"bobinadora":
+			# devanadora de sobremesa: base, cuerpo con reductora, manivela
+			# con pomo, mandril al frente y contador mecánico arriba
+			g.position = pos
+			var base := _box(0.16, 0.02, 0.1, MAT_WOOD, g)
+			base.position.y = 0.01
+			var body := _box(0.07, 0.09, 0.08, MAT_METAL_DARK, g)
+			body.position = Vector3(-0.03, 0.065, 0.0)
+			var mandrel := _cyl(0.009, 0.009, 0.08, MAT_METAL, 10, g)
+			mandrel.rotation.x = PI / 2.0
+			mandrel.position = Vector3(-0.03, 0.08, -0.06)
+			var crank_arm := _box(0.045, 0.009, 0.009, MAT_METAL, g)
+			crank_arm.position = Vector3(0.025, 0.07, 0.065)
+			var crank_wheel := _cyl(0.032, 0.032, 0.01, MAT_METAL, 16, g)
+			crank_wheel.rotation.x = PI / 2.0
+			crank_wheel.position = Vector3(0.048, 0.07, 0.065)
+			var knob := _cyl(0.008, 0.008, 0.022, MAT_PLASTIC, 10, g)
+			knob.rotation.x = PI / 2.0
+			knob.position = Vector3(0.048, 0.07, 0.095)
+			var counter := _box(0.028, 0.022, 0.016, MAT_PLASTIC, g)
+			counter.position = Vector3(-0.03, 0.115, 0.02)
+		"prensa":
+			# prensa de husillo compacta: base, columna en C, palanca
+			# lateral y pisón que baja hasta la base — no un bloque de metal
+			g.position = pos
+			var base := _box(0.13, 0.02, 0.1, MAT_METAL_DARK, g)
+			base.position.y = 0.01
+			var column := _box(0.032, 0.17, 0.032, MAT_METAL_DARK, g)
+			column.position = Vector3(-0.045, 0.1, 0.0)
+			var arm_pivot := _cyl(0.013, 0.013, 0.034, MAT_METAL, 10, g)
+			arm_pivot.rotation.x = PI / 2.0
+			arm_pivot.position = Vector3(-0.045, 0.18, 0.0)
+			var lever := _box(0.14, 0.016, 0.016, MAT_METAL, g)
+			lever.rotation.z = 0.12
+			lever.position = Vector3(0.04, 0.185, 0.0)
+			var ram := _cyl(0.009, 0.009, 0.11, MAT_METAL,10, g)
+			ram.position = Vector3(-0.045, 0.115, 0.0)
+			var ram_tip := _cyl(0.014, 0.014, 0.012, MAT_METAL_DARK, 10, g)
+			ram_tip.position = Vector3(-0.045, 0.058, 0.0)
 
 
 ## ---------------- aparatos hallados (DISENO_COMPONENTES.md, 4 ter) ----------------
