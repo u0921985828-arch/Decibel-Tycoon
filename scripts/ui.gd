@@ -61,6 +61,8 @@ var sheet_editor: Control
 var sheet_projects: Control
 var sheet_tools: Control
 var _tools_station: String = ""
+var sheet_aparato: Control
+var _aparato_id: String = ""
 var sheet_menu: Control
 var _reset_armed: bool = false
 var _reset_btn: Button
@@ -115,6 +117,7 @@ func _ready() -> void:
 	_build_sheet_editor()
 	_build_sheet_projects()
 	_build_sheet_tools()
+	_build_sheet_aparato()
 	_build_sheet_menu()
 
 	GameState.state_changed.connect(_render_hud)
@@ -788,6 +791,10 @@ func open_sheet(name: String, param: String = "") -> void:
 		sheet_tools.visible = true
 		_tools_station = param
 		_render_tools_sheet()
+	elif name == "aparato":
+		sheet_aparato.visible = true
+		_aparato_id = param
+		_render_aparato_sheet()
 	elif name == "menu":
 		sheet_menu.visible = true
 		_reset_armed = false
@@ -802,7 +809,7 @@ func open_sheet(name: String, param: String = "") -> void:
 
 
 func _visible_sheet() -> Control:
-	for p in [sheet_upgrades, sheet_editor, sheet_projects, sheet_tools, sheet_menu]:
+	for p in [sheet_upgrades, sheet_editor, sheet_projects, sheet_tools, sheet_aparato, sheet_menu]:
 		if p != null and p.visible:
 			return p
 	return null
@@ -813,6 +820,7 @@ func close_sheets() -> void:
 	sheet_editor.visible = false
 	sheet_projects.visible = false
 	sheet_tools.visible = false
+	sheet_aparato.visible = false
 	sheet_menu.visible = false
 	if overlay_bg:
 		overlay_bg.visible = false
@@ -820,7 +828,7 @@ func close_sheets() -> void:
 
 func any_sheet_open() -> bool:
 	return sheet_upgrades.visible or sheet_editor.visible or sheet_projects.visible \
-		or sheet_tools.visible or sheet_menu.visible
+		or sheet_tools.visible or sheet_aparato.visible or sheet_menu.visible
 
 
 ## ---------------- sheet: menú (ajustes, logros, reinicio) ----------------
@@ -912,6 +920,77 @@ func _render_tools_sheet() -> void:
 		desc.add_theme_font_size_override("font_size", FS_LABEL)
 		desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(desc)
+
+
+## ---------------- sheet: aparato hallado (reparar con piezas) ----------------
+
+func _build_sheet_aparato() -> void:
+	sheet_aparato = _sheet_panel("Aparato hallado", 320.0)
+	var vb: VBoxContainer = sheet_aparato.get_meta("content")
+	var box := VBoxContainer.new()
+	box.name = "aparato_box"
+	box.add_theme_constant_override("separation", GAP_SM)
+	vb.add_child(box)
+
+
+func _render_aparato_sheet() -> void:
+	var vb: VBoxContainer = sheet_aparato.get_meta("content")
+	var box: VBoxContainer = vb.get_node("aparato_box")
+	for c in box.get_children():
+		c.queue_free()
+
+	var id := _aparato_id
+	var def: Dictionary = GameState.appliance_def(id)
+	if def.is_empty():
+		return
+	var rarity: Dictionary = GameState.rarity_def(String(def["rarity"]))
+	var piece_names := {"conos": "Conos", "imanes": "Imanes", "bobinas": "Bobinas", "paneles": "Paneles"}
+
+	var header := Label.new()
+	header.text = "%s · %s" % [String(def["name"]), String(rarity["name"])]
+	header.add_theme_color_override("font_color", rarity["color"])
+	header.add_theme_font_size_override("font_size", FS_LABEL)
+	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(header)
+
+	if bool(GameState.appliance_repaired.get(id, false)):
+		var done := Label.new()
+		done.text = "✓ Reparado"
+		done.add_theme_color_override("font_color", GOOD)
+		done.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(done)
+		return
+
+	var slots: Dictionary = GameState.appliance_slots(id)
+	var filled: Dictionary = GameState.appliance_filled(id)
+	for piece_kind in slots:
+		var need := int(slots[piece_kind])
+		var have := int(filled.get(piece_kind, 0))
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", GAP_SM)
+		box.add_child(row)
+
+		var lbl := Label.new()
+		lbl.text = "%s %d/%d" % [piece_names.get(piece_kind, piece_kind), have, need]
+		lbl.add_theme_color_override("font_color", GOOD if have >= need else TEXT)
+		row.add_child(lbl)
+
+		if have < need:
+			var btn := Button.new()
+			var stock := int(GameState.pieces.get(piece_kind, 0.0))
+			btn.text = "Meter 1 (tienes %d)" % stock
+			btn.disabled = stock <= 0
+			btn.pressed.connect(func():
+				if GameState.fill_appliance_slot(id, piece_kind):
+					_render_aparato_sheet()
+					if bool(GameState.appliance_repaired.get(id, false)):
+						toast(String(def["name"]) + " reparado — gracias por la pieza")
+				else:
+					toast("No tienes esa pieza", true)
+			)
+			_style_chip(btn)
+			row.add_child(btn)
 
 
 func _build_sheet_menu() -> void:

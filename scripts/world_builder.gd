@@ -19,6 +19,8 @@ var _slot_locked: Dictionary = {}
 var _salvage_area: Interactable
 var models_group: Node3D
 var crank_pivot: Node3D
+## {appliance_id: Node3D raíz} — para poder quitarlo del mapa al repararse
+var _appliance_nodes: Dictionary = {}
 var crank_target: float = 0.0
 
 ## ---------------- modo desarrollador: cajas de colisión ----------------
@@ -1290,11 +1292,20 @@ func _build_found_appliances() -> void:
 		"cabina1": {"pos": Vector3(-1.3, 0.02, y0 + 2.05), "rot": 0.0},
 	}
 	for def in GameState.FOUND_APPLIANCES:
+		# si viene de una partida guardada ya reparado, no se construye
+		if bool(GameState.appliance_repaired.get(def["id"], false)):
+			continue
 		var L: Dictionary = layout[def["id"]]
-		_build_found_appliance(def, L["pos"], L["rot"])
+		var node := _build_found_appliance(def, L["pos"], L["rot"])
+		_appliance_nodes[String(def["id"])] = node
+	GameState.appliance_fixed.connect(func(id: String):
+		if _appliance_nodes.has(id) and is_instance_valid(_appliance_nodes[id]):
+			_appliance_nodes[id].queue_free()
+		_appliance_nodes.erase(id)
+	)
 
 
-func _build_found_appliance(def: Dictionary, pos: Vector3, rot_y: float) -> void:
+func _build_found_appliance(def: Dictionary, pos: Vector3, rot_y: float) -> Node3D:
 	var rarity: Dictionary = GameState.rarity_def(String(def["rarity"]))
 	var rim_color: Color = rarity["color"]
 	var is_relic: bool = String(def["rarity"]) == "reliquia"
@@ -1406,6 +1417,7 @@ func _build_found_appliance(def: Dictionary, pos: Vector3, rot_y: float) -> void
 	shape.shape = box_shape
 	area.position = Vector3(0, 0.4, 0)
 	area.add_child(shape)
+	return root
 
 
 ## ---------------- cabina de escucha (esquina del fondo) ----------------

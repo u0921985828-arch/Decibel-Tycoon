@@ -17,6 +17,7 @@ signal offline_progress(seconds: float)
 signal salvage_arrived(waiting: int)
 signal job_started(station: String, job: Dictionary)
 signal job_finished(station: String, job: Dictionary)
+signal appliance_fixed(appliance_id: String)
 
 const PIECE_TYPES := {
 	"conos":   {"name": "Conos",   "icon": "cone", "cap": 16, "regen": 0.03},
@@ -188,8 +189,8 @@ func rarity_def(id: String) -> Dictionary:
 
 ## ---------------- Aparatos hallados (DISENO_COMPONENTES.md, 4 ter) ----------------
 ## Fijos en el escenario, uno por partida, con su rareza pintada en el borde.
-## Hoy son solo el objeto del mundo: las ranuras y la reparación son el
-## siguiente paso (ver docs/PENDIENTE.md).
+## Se rellenan ranura a ranura con piezas del taller; al completarse sueltan
+## reputación y piezas extra, y desaparecen del escenario.
 const FOUND_APPLIANCES := [
 	{"id": "radio1",  "kind": "radio",   "rarity": "comun",    "name": "Radio de cocina"},
 	{"id": "cascos1", "kind": "cascos",  "rarity": "comun",    "name": "Cascos rotos"},
@@ -200,6 +201,91 @@ const FOUND_APPLIANCES := [
 	{"id": "bafle1",  "kind": "bafle",   "rarity": "prime",    "name": "Bafle de PA reventado"},
 	{"id": "cabina1", "kind": "cabina",  "rarity": "reliquia", "name": "Equipo de cabina de directo"},
 ]
+
+## Ranuras de cada aparato hallado: qué pieza y cuántas le faltan para
+## repararse. Versión simplificada de docs/DISENO_COMPONENTES.md §4ter (que
+## pide 8 familias con inventario por rareza, aún no construido): usa las 4
+## piezas de hoy y escala cantidad/recompensa con la rareza del aparato, no
+## con la rareza de la pieza metida.
+const APPLIANCE_SLOTS := {
+	"radio1":  {"conos": 1, "imanes": 1},
+	"cascos1": {"bobinas": 1, "imanes": 1},
+	"tele1":   {"imanes": 2, "paneles": 1},
+	"puerta1": {"conos": 2, "bobinas": 1},
+	"mueble1": {"paneles": 3},
+	"ampli1":  {"paneles": 1, "bobinas": 1, "conos": 1},
+	"bafle1":  {"conos": 2, "imanes": 2, "bobinas": 1},
+	"cabina1": {"conos": 2, "imanes": 2, "bobinas": 2, "paneles": 2},
+}
+const APPLIANCE_REP_REWARD := {"comun": 2.0, "buena": 5.0, "fina": 12.0, "prime": 30.0, "reliquia": 80.0}
+const APPLIANCE_PIECE_REWARD := {"comun": 1, "buena": 2, "fina": 3, "prime": 4, "reliquia": 6}
+
+## {appliance_id: {piece_kind: unidades ya metidas}}
+var appliance_fill: Dictionary = {}
+## {appliance_id: true} una vez reparado
+var appliance_repaired: Dictionary = {}
+
+
+func appliance_def(id: String) -> Dictionary:
+	for a in FOUND_APPLIANCES:
+		if a["id"] == id:
+			return a
+	return {}
+
+
+func appliance_slots(id: String) -> Dictionary:
+	return APPLIANCE_SLOTS.get(id, {})
+
+
+func appliance_filled(id: String) -> Dictionary:
+	return appliance_fill.get(id, {})
+
+
+## Mete una unidad de "piece_kind" en una ranura libre del aparato. Cobra la
+## pieza al meterla, no al completar: así una reparación a medias no se
+## puede deshacer para recuperarla.
+func fill_appliance_slot(id: String, piece_kind: String) -> bool:
+	if bool(appliance_repaired.get(id, false)):
+		return false
+	var slots: Dictionary = appliance_slots(id)
+	if not slots.has(piece_kind):
+		return false
+	var filled: Dictionary = appliance_fill.get(id, {}).duplicate()
+	var have: int = int(filled.get(piece_kind, 0))
+	if have >= int(slots[piece_kind]):
+		return false
+	if pieces[piece_kind] < 1.0:
+		return false
+	pieces[piece_kind] -= 1.0
+	filled[piece_kind] = have + 1
+	appliance_fill[id] = filled
+
+	var done := true
+	for k in slots:
+		if int(filled.get(k, 0)) < int(slots[k]):
+			done = false
+			break
+	if done:
+		appliance_repaired[id] = true
+		var rarity: String = String(appliance_def(id).get("rarity", "comun"))
+		rep += float(APPLIANCE_REP_REWARD.get(rarity, 2.0))
+		# la recompensa en piezas va a lo que más falta, igual que un lote
+		# de desguace: nunca se desperdicia en algo ya al tope
+		var bonus: int = int(APPLIANCE_PIECE_REWARD.get(rarity, 1))
+		for i in bonus:
+			var best := ""
+			var best_room := 0.0
+			for k in PIECE_ORDER:
+				var room: float = float(PIECE_TYPES[k]["cap"]) - pieces[k]
+				if room > best_room:
+					best = k
+					best_room = room
+			if best == "":
+				break
+			pieces[best] += 1.0
+		appliance_fixed.emit(id)
+	state_changed.emit()
+	return true
 
 ## Tiempo (unidades de taller) que tarda medir un modelo en la cabina de escucha.
 const MEASURE_TIME := 3.0
@@ -286,6 +372,8 @@ func _fresh_state() -> void:
 	tools_in_station = {}
 	for st in STATIONS:
 		tools_in_station[st] = []
+	appliance_fill = {}
+	appliance_repaired = {}
 
 
 func _achievement_met(id: String) -> bool:
@@ -942,6 +1030,8 @@ func serialize() -> Dictionary:
 		"salvageWaiting": salvage_waiting,
 		"salvageT": _salvage_t,
 		"toolsInStation": tools_in_station,
+		"applianceFill": appliance_fill,
+		"applianceRepaired": appliance_repaired,
 		"lastSave": Time.get_unix_time_from_system(),
 	}
 
@@ -988,6 +1078,8 @@ func deserialize(data: Dictionary) -> int:
 		if tools_in_station.has(station):
 			for tool_id in data["toolsInStation"][station]:
 				tools_in_station[station].append(String(tool_id))
+	appliance_fill = data.get("applianceFill", {})
+	appliance_repaired = data.get("applianceRepaired", {})
 	# partidas anteriores a la guía: si ya hay progreso, la guía ya no hace falta
 	if data.has("guide"):
 		guide_step = int(data["guide"])

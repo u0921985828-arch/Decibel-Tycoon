@@ -94,7 +94,7 @@ func _on_interacted(node: Node3D) -> void:
 				GameState.guide_advance(7)
 				ui.open_sheet("editor", "models")
 		"aparato_hallado":
-			ui.toast(it.label + " — para restaurar hace falta llenar sus ranuras (pronto)")
+			ui.open_sheet("aparato", it.appliance_id)
 		"linea_station":
 			if GameState.models.is_empty():
 				ui.toast("Diseña un modelo en la mesa primero", true)
