@@ -65,21 +65,30 @@ Verificar, objeto por objeto: alturas (nada flotando ni hundido), direcciones
 huellas sólidas (que ninguna se cruce con otra ni con el paso), y que las
 herramientas y sus piezas estén construidas donde dicen estar.
 
-Hecho hasta ahora: iconos de interfaz (18 medidos, desfase 0). Lo demás está sin
-medir. Lo primero sería un script que recorra el mundo y liste todo lo que
-quede por debajo del suelo, por encima de su apoyo, o con la huella cruzada.
+Hecho hasta ahora: iconos de interfaz (18 medidos, desfase 0).
 
-**Intento 1 (este script ya corrió)**: recorrer todos los `CollisionShape3D`
-del árbol y listar los que asoman por debajo de y=0. Resultado: 18 aciertos,
-todos de -0.05 a -0.10, y todos son formas de `Area3D` de interacción (zonas de
-clic), no cuerpos físicos — el mundo no tiene `StaticBody3D` de suelo ni
-paredes; la colisión real del jugador es el sistema de huellas 2D a mano en
-`world_data.gd`. Ese margen hacia abajo es a propósito (zona de clic más
-generosa cerca del suelo), no un fallo. Conclusión: auditar colisión no sirve
-aquí; hace falta comparar la malla visual de cada objeto contra su apoyo
-esperado, y eso pide saber, objeto por objeto, qué cuenta como su apoyo
-(suelo, mesa, pared, otro objeto) — dato que hoy no existe en ningún sitio y
-que habría que decidir primero.
+**Intento 1 (collider)**: recorrer `CollisionShape3D` del árbol. Resultado: 18
+aciertos, todos de -0.05 a -0.10, y todos son formas de `Area3D` de
+interacción (zonas de clic), no cuerpos físicos — el mundo no tiene
+`StaticBody3D` de suelo ni paredes; la colisión real del jugador es el sistema
+de huellas 2D a mano en `world_data.gd`. Ese margen hacia abajo es a propósito
+(zona de clic más generosa cerca del suelo), no un fallo. Conclusión: auditar
+colisión no sirve aquí.
+
+**Intento 2 (malla visual, el bueno)**: recorrer todos los `MeshInstance3D` del
+árbol, AABB real transformado a mundo (las 8 esquinas, por si hay rotación), y
+listar los que bajan de y=-0.05. Resultado sobre el mundo 3D entero: un solo
+aciento, a -0.075 — la carcasa del motor de la sierra de banco
+(`world_builder.gd`, caso `"sierra_banco"`), que a propósito cuelga algo por
+debajo de la bancada (como en una sierra de mesa real). El resto del mundo
+(todo lo que no sean los `SubViewport` de los iconos de interfaz, que el
+mismo script lista aparte y no cuentan aquí) está limpio. **Huellas
+cruzadas**: las 11 huellas sólidas (`BENCH/SHELF/TABLE/STOOL/BIN/YARD_*/
+SALVAGE_FOOT`) comprobadas por pares — ninguna se cruza con otra, furgoneta
+ya alargada incluida. Pendiente real de este apartado: direcciones giradas
+90° y rutas de cable, que no se han mirado todavía; y el hallazgo de sesiones
+anteriores de que el patio sale sobreexpuesto mirando hacia fuera (sigue sin
+tocar).
 
 **Hallazgo ya**: el patio sale sobreexpuesto, blanco puro, mirando hacia fuera
 desde la puerta. Es anterior a cualquier cambio de esta sesión.
