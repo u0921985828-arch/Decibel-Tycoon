@@ -189,6 +189,19 @@ const PIECE_PROJECTS := {
 	"paneles": {"cost": 9.0, "time": 2.0},
 }
 
+## Herramientas por puesto: nombre, dónde se encuentran, efecto
+const TOOLS := {
+	"destornillador": {"name": "Destornillador de carraca", "station": "desguace", "effect": "extra_piece"},
+	"pistola_calor":  {"name": "Pistola de calor", "station": "desguace", "effect": "save_borde"},
+	"iman":           {"name": "Imán de clasificar", "station": "desguace", "effect": "see_rarity"},
+	"calibre":        {"name": "Calibre", "station": "proyectos", "effect": "cost_down"},
+	"bobinadora":     {"name": "Bobinadora de mano", "station": "proyectos", "effect": "bobina_fast"},
+	"prensa":         {"name": "Prensa de conos", "station": "proyectos", "effect": "cono_fast"},
+}
+
+## Almacena herramientas por puesto: {station: [tool_id, tool_id, ...]}
+var tools_in_station: Dictionary = {}
+
 var salvage_waiting: int = 0
 var _salvage_t: float = 0.0
 
@@ -222,6 +235,9 @@ func _fresh_state() -> void:
 	jobs = {}
 	salvage_waiting = 0
 	_salvage_t = 0.0
+	tools_in_station = {}
+	for st in STATIONS:
+		tools_in_station[st] = []
 
 
 func _achievement_met(id: String) -> bool:
@@ -614,6 +630,69 @@ func start_project(piece_kind: String) -> bool:
 	return true
 
 
+## Equipa una herramienta a un puesto (máximo 3 por nivel)
+func equip_tool(station: String, tool_id: String) -> bool:
+	if not tools_in_station.has(station) or not TOOLS.has(tool_id):
+		return false
+	if TOOLS[tool_id]["station"] != station:
+		return false
+	var current: Array = tools_in_station[station]
+	if current.has(tool_id):
+		return false  # Ya está equipada
+	var max_slots: int = 1 + (station_level(station) if station != "desguace" else 0)
+	if current.size() >= max_slots:
+		return false  # No hay ranura disponible
+	current.append(tool_id)
+	state_changed.emit()
+	return true
+
+
+## Desquipa una herramienta
+func unequip_tool(station: String, tool_id: String) -> bool:
+	if not tools_in_station.has(station):
+		return false
+	var current: Array = tools_in_station[station]
+	if not current.has(tool_id):
+		return false
+	current.erase(tool_id)
+	state_changed.emit()
+	return true
+
+
+## Nivel del puesto (0 si no existe o no se ha montado)
+func station_level(station: String) -> int:
+	# Por ahora, retorna 0. Se implementará cuando haya niveles de puesto.
+	return 0
+
+
+## Herramientas equipadas en un puesto
+func tools_at(station: String) -> Array:
+	return tools_in_station.get(station, [])
+
+
+## Aplica efectos de herramientas al tiempo de un trabajo
+func apply_tool_effects(station: String, job: Dictionary) -> void:
+	var tools: Array = tools_at(station)
+	var kind: String = String(job.get("kind", ""))
+	var multiplier: float = 1.0
+
+	for tool_id in tools:
+		if not TOOLS.has(tool_id):
+			continue
+		var effect: String = String(TOOLS[tool_id]["effect"])
+		match effect:
+			"bobina_fast":
+				if kind == "project" and job["data"].get("kind") == "bobinas":
+					multiplier *= 0.5
+			"cono_fast":
+				if kind == "project" and job["data"].get("kind") == "conos":
+					multiplier *= 0.5
+
+	if multiplier != 1.0:
+		job["left"] *= multiplier
+		job["total"] *= multiplier
+
+
 ## ---------------- Trabajos de los puestos ----------------
 
 func station_busy(station: String) -> bool:
@@ -647,6 +726,7 @@ func start_job(station: String, kind: String, units: float, data: Dictionary = {
 		return false
 	var secs: float = units * WORK_UNIT_SEC
 	var job := {"kind": kind, "data": data, "left": secs, "total": secs}
+	apply_tool_effects(station, job)
 	jobs[station] = job
 	job_started.emit(station, job)
 	state_changed.emit()
@@ -714,6 +794,7 @@ func serialize() -> Dictionary:
 		"jobs": jobs,
 		"salvageWaiting": salvage_waiting,
 		"salvageT": _salvage_t,
+		"toolsInStation": tools_in_station,
 		"lastSave": Time.get_unix_time_from_system(),
 	}
 
@@ -752,6 +833,14 @@ func deserialize(data: Dictionary) -> int:
 				"left": float(j["left"]),
 				"total": float(j["total"]),
 			}
+	# herramientas equipadas por puesto
+	tools_in_station = {}
+	for st in STATIONS:
+		tools_in_station[st] = []
+	for station in data.get("toolsInStation", {}):
+		if tools_in_station.has(station):
+			for tool_id in data["toolsInStation"][station]:
+				tools_in_station[station].append(String(tool_id))
 	# partidas anteriores a la guía: si ya hay progreso, la guía ya no hace falta
 	if data.has("guide"):
 		guide_step = int(data["guide"])
