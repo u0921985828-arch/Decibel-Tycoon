@@ -10,6 +10,7 @@ class_name Interactable
 @export var upgrade_idx: int = -1
 @export var waypoint_key: String = ""
 @export var reform_id: String = ""
+@export var station_id: String = ""
 
 ## Nodo visual cuya escala se anima (pulso al tocar / idle bob). Si se
 ## deja vacío, se anima este mismo nodo.

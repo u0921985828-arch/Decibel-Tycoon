@@ -394,6 +394,29 @@ func _build_salvage_bin() -> void:
 	GameState.salvage_arrived.connect(func(_n): _refresh_salvage_label())
 	GameState.state_changed.connect(_refresh_salvage_label)
 
+	_build_toolbox(Vector3(x - 0.9, 0.0, z), "desguace", "Caja de herramientas (desguace)")
+
+
+## Caja de herramientas pequeña junto a un puesto: abre la hoja de
+## herramientas de ESE puesto (equipar/desequipar).
+func _build_toolbox(pos: Vector3, station: String, label: String) -> void:
+	var box_mesh := _box(0.35, 0.22, 0.22, _mat(Color8(0xc0, 0x30, 0x30), 0.75))
+	box_mesh.position = pos + Vector3(0, 0.3, 0)
+	var lid := _box(0.37, 0.04, 0.24, MAT_METAL_DARK)
+	lid.position = pos + Vector3(0, 0.42, 0)
+
+	var area := Interactable.new()
+	area.interact_type = "tools"
+	area.station_id = station
+	area.label = label
+	add_child(area)
+	area.position = pos + Vector3(0, 0.35, 0)
+	var shape := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = Vector3(0.5, 0.5, 0.4)
+	shape.shape = box_shape
+	area.add_child(shape)
+
 
 ## El rótulo dice lo que se puede hacer ahora: cuántos lotes esperan, o que
 ## el puesto está ocupado desmontando.
@@ -1063,12 +1086,17 @@ func _build_projects_bench() -> void:
 
 	# Interactable para abrir la hoja de proyectos
 	var area := Interactable.new()
-	area.shape = BoxShape3D.new()
-	area.shape.size = Vector3(0.7, 1.0, 0.65)
-	area.position = bench_pos + Vector3(0, 0.5, 0)
 	area.interact_type = "projects"
 	area.label = "Banco de proyectos — mejora componentes"
 	add_child(area)
+	area.position = bench_pos + Vector3(0, 0.5, 0)
+	var shape := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = Vector3(0.7, 1.0, 0.65)
+	shape.shape = box_shape
+	area.add_child(shape)
+
+	_build_toolbox(bench_pos + Vector3(0.9, 0.0, 0.0), "proyectos", "Caja de herramientas (proyectos)")
 
 
 ## ---------------- estación C: mesa de diseño ----------------

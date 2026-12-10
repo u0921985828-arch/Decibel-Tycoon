@@ -59,6 +59,8 @@ var loading_screen: Control
 var sheet_upgrades: Control
 var sheet_editor: Control
 var sheet_projects: Control
+var sheet_tools: Control
+var _tools_station: String = ""
 var sheet_menu: Control
 var _reset_armed: bool = false
 var _reset_btn: Button
@@ -111,6 +113,7 @@ func _ready() -> void:
 	_build_sheet_upgrades()
 	_build_sheet_editor()
 	_build_sheet_projects()
+	_build_sheet_tools()
 	_build_sheet_menu()
 
 	GameState.state_changed.connect(_render_hud)
@@ -759,7 +762,7 @@ func _update_page_label(panel: Control) -> void:
 	(panel.get_meta("next_btn") as Button).disabled = idx >= pages.size() - 1
 
 
-func open_sheet(name: String) -> void:
+func open_sheet(name: String, param: String = "") -> void:
 	close_sheets()
 	overlay_bg.visible = true
 	_pending_autosize = true
@@ -776,6 +779,10 @@ func open_sheet(name: String) -> void:
 	elif name == "proyectos":
 		sheet_projects.visible = true
 		_render_projects_sheet()
+	elif name == "tools":
+		sheet_tools.visible = true
+		_tools_station = param
+		_render_tools_sheet()
 	elif name == "menu":
 		sheet_menu.visible = true
 		_reset_armed = false
@@ -790,7 +797,7 @@ func open_sheet(name: String) -> void:
 
 
 func _visible_sheet() -> Control:
-	for p in [sheet_upgrades, sheet_editor, sheet_projects, sheet_menu]:
+	for p in [sheet_upgrades, sheet_editor, sheet_projects, sheet_tools, sheet_menu]:
 		if p != null and p.visible:
 			return p
 	return null
@@ -800,13 +807,15 @@ func close_sheets() -> void:
 	sheet_upgrades.visible = false
 	sheet_editor.visible = false
 	sheet_projects.visible = false
+	sheet_tools.visible = false
 	sheet_menu.visible = false
 	if overlay_bg:
 		overlay_bg.visible = false
 
 
 func any_sheet_open() -> bool:
-	return sheet_upgrades.visible or sheet_editor.visible or sheet_projects.visible or sheet_menu.visible
+	return sheet_upgrades.visible or sheet_editor.visible or sheet_projects.visible \
+		or sheet_tools.visible or sheet_menu.visible
 
 
 ## ---------------- sheet: menú (ajustes, logros, reinicio) ----------------
@@ -840,6 +849,57 @@ func _build_sheet_projects() -> void:
 
 func _render_projects_sheet() -> void:
 	pass
+
+
+## ---------------- sheet: herramientas (equipar / desequipar) ----------------
+
+func _build_sheet_tools() -> void:
+	sheet_tools = _sheet_panel("Herramientas", 300.0)
+	var vb: VBoxContainer = sheet_tools.get_meta("content")
+	var box := VBoxContainer.new()
+	box.name = "tools_box"
+	box.add_theme_constant_override("separation", GAP_SM)
+	vb.add_child(box)
+
+
+func _render_tools_sheet() -> void:
+	var vb: VBoxContainer = sheet_tools.get_meta("content")
+	var box: VBoxContainer = vb.get_node("tools_box")
+	for c in box.get_children():
+		c.queue_free()
+
+	var station := _tools_station
+	var equipped: Array = GameState.tools_at(station)
+	var max_slots: int = 1 + (GameState.station_level(station) if station != "desguace" else 0)
+
+	var header := Label.new()
+	header.text = "%s · ranuras: %d/%d" % [STATION_NAMES.get(station, station), equipped.size(), max_slots]
+	header.add_theme_color_override("font_color", MUTED)
+	header.add_theme_font_size_override("font_size", FS_LABEL)
+	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(header)
+
+	for tool_id in GameState.TOOLS:
+		var def: Dictionary = GameState.TOOLS[tool_id]
+		if String(def["station"]) != station:
+			continue
+		var is_on: bool = equipped.has(tool_id)
+		var btn := Button.new()
+		btn.text = ("✓ " if is_on else "") + String(def["name"])
+		btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		btn.pressed.connect(func():
+			if is_on:
+				GameState.unequip_tool(station, tool_id)
+				toast("Desequipada: " + String(def["name"]))
+			else:
+				if GameState.equip_tool(station, tool_id):
+					toast("Equipada: " + String(def["name"]))
+				else:
+					toast("No hay ranuras libres", true)
+			_render_tools_sheet()
+		)
+		_style_chip(btn)
+		box.add_child(btn)
 
 
 func _build_sheet_menu() -> void:

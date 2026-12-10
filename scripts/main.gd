@@ -71,6 +71,8 @@ func _on_interacted(node: Node3D) -> void:
 			ui.open_sheet("upgrades")
 		"projects":
 			ui.open_sheet("proyectos")
+		"tools":
+			ui.open_sheet("tools", it.station_id)
 		"editor_station":
 			GameState.guide_advance(4)
 			ui.open_sheet("editor")
