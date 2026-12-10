@@ -85,13 +85,24 @@ debajo de la bancada (como en una sierra de mesa real). El resto del mundo
 mismo script lista aparte y no cuentan aquí) está limpio. **Huellas
 cruzadas**: las 11 huellas sólidas (`BENCH/SHELF/TABLE/STOOL/BIN/YARD_*/
 SALVAGE_FOOT`) comprobadas por pares — ninguna se cruza con otra, furgoneta
-ya alargada incluida. Pendiente real de este apartado: direcciones giradas
-90° y rutas de cable, que no se han mirado todavía; y el hallazgo de sesiones
-anteriores de que el patio sale sobreexpuesto mirando hacia fuera (sigue sin
-tocar).
+ya alargada incluida.
 
-**Hallazgo ya**: el patio sale sobreexpuesto, blanco puro, mirando hacia fuera
-desde la puerta. Es anterior a cualquier cambio de esta sesión.
+**Intento 3 (direcciones y cables)**: barrido visual por los 7 puntos de vista
+ya definidos en `WorldData.waypoints()` (overview, banco, estantería, mesa,
+desguace, línea, escucha) — nada se lee girado de lado por error; los `PI/2`
+en el código son la forma normal de tumbar cilindros/conos (mangos, cañones
+de herramienta), no fallos. Las 11 llamadas a `_rod_between`/
+`_build_power_run` revisadas una a una: cada cable va de un aparato a otro o
+a un enchufe de pared, salvo los 3 cordones sueltos del suelo junto al banco,
+que son a propósito (extremos al azar, decorativos, comentados como tal en
+el código). Apartado C cerrado: no quedan pendientes.
+
+**Arreglado**: el patio salía sobreexpuesto, blanco puro, mirando hacia fuera
+desde la puerta. Aislado por comparación A/B (glow sí / fog sí, por
+separado) a `glow_intensity`/`glow_strength` del `WorldEnvironment`
+(0.5/0.9 saturaban un área grande de cielo de fondo; el umbral HDR, probado
+hasta 2.5, no cambiaba nada). Bajados a 0.15/0.5 — los glows pequeños
+intencionados (bombillas, pantallas, LEDs) se siguen viendo bien.
 
 ## D. Diseñado y sin implementar
 
