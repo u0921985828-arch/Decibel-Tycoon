@@ -629,15 +629,17 @@ func _build_yard() -> void:
 
 	# furgoneta de reparto — tamaño real de furgoneta de carga compacta
 	# (p. ej. Citroën Nemo / Fiat Fiorino: ~3.9 m de largo, ~1.75 m de
-	# ancho, techo a ~1.7 m); antes era 2.25 m de largo y 0.85 m de alto
-	# en el cuerpo (más baja que la cintura del jugador, EYE_Y=1.55)
+	# ancho, techo a ~1.7 m). El primer ajuste de esta sesión (ver
+	# YARD_VAN_FOOT) acertó la altura pero no el largo (3.2 m de punta a
+	# punta en vez de 3.9): con esa proporción tan corta para lo alta que
+	# es, de perfil lee como un cubo de juguete en vez de una furgoneta.
 	var van := Node3D.new()
 	add_child(van)
-	var van_body := _box(2.3, 1.5, 1.75, _mat(Color8(0x3e, 0xc1, 0xff), 0.5), van)
-	van_body.position = Vector3(0.0, 1.41, 0.0)
-	var van_cab := _box(0.9, 1.25, 1.7, _mat(Color8(0xdf, 0xef, 0xfa), 0.5), van)
-	van_cab.position = Vector3(1.6, 1.28, 0.0)
-	for wp in [[-0.75, 0.8], [-0.75, -0.8], [1.15, 0.8], [1.15, -0.8]]:
+	var van_body := _box(2.9, 1.4, 1.75, _mat(Color8(0x3e, 0xc1, 0xff), 0.5), van)
+	van_body.position = Vector3(0.0, 1.36, 0.0)
+	var van_cab := _box(1.1, 1.2, 1.7, _mat(Color8(0xdf, 0xef, 0xfa), 0.5), van)
+	van_cab.position = Vector3(1.9, 1.26, 0.0)
+	for wp in [[-0.85, 0.8], [-0.85, -0.8], [1.6, 0.8], [1.6, -0.8]]:
 		var wheel := _cyl(0.33, 0.33, 0.22, _mat(Color8(0x1b, 0x1c, 0x1f), 0.9), 16, van)
 		# la furgoneta avanza en X (van_cab está en +X); una rueda
 		# necesita su eje (el Y del cilindro por defecto) alineado con Z
