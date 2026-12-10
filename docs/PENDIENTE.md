@@ -25,8 +25,12 @@ Orden propuesto arriba del todo; lo de abajo no está descartado, está en cola.
    (`_tool_prop_nodes` en `world_builder.gd`) hasta que se compra. Lo que
    queda de este punto: el resto del taller (estación de escucha, línea de
    montaje, aparatos hallados) sigue montado entero desde el principio.
-7. **Opciones que faltan**: invertir eje, campo de visión, volumen de música
-   aparte, tamaño de interfaz.
+7. **Opciones que faltan**: ~~invertir eje, campo de visión~~ hechas,
+   ~~tamaño de interfaz~~ hecho (solo para encoger, 80–100%: agrandar desde
+   el centro sacaba del encuadre los paneles anclados a una esquina con
+   margen fijo — ver `_apply_ui_scale` en `ui.gd`). Queda volumen de
+   música aparte: no hay sistema de música, solo `sfx.gd` (efectos), así
+   que ese ajuste no controlaría nada todavía.
 
 ## B. La furgoneta
 

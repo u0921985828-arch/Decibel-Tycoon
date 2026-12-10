@@ -139,6 +139,17 @@ func _ready() -> void:
 	_render_driver_size_chips()
 	_clamp_driver_count()
 	_recompute_stats()
+	_apply_ui_scale()
+	get_viewport().size_changed.connect(_apply_ui_scale)
+
+
+## Zoom uniforme de toda la interfaz (accesibilidad): se aplica sobre el
+## Control raíz, con el centro de la pantalla como pivote para que no se
+## desplace hacia una esquina al escalar.
+func _apply_ui_scale() -> void:
+	var s: float = clampf(float(GameState.settings.get("uiScale", 1.0)), 0.8, 1.0)
+	root.pivot_offset = root.size / 2.0
+	root.scale = Vector2.ONE * s
 
 	var t := Timer.new()
 	t.wait_time = 0.1
@@ -1118,6 +1129,9 @@ func _build_sheet_menu() -> void:
 	_add_slider_row(form, "Sensibilidad de mirada", 0.4, 2.0, 0.05, GameState.settings["sens"], "sens")
 	_add_slider_row(form, "Volumen de efectos", 0.0, 1.0, 0.05, GameState.settings["volume"], "volume")
 	_add_slider_row(form, "Campo de visión", 60.0, 100.0, 1.0, GameState.settings["fov"], "fov")
+	# solo encoger: agrandar desde el centro saca del encuadre los paneles
+	# pegados a una esquina (anclados con margen fijo, no por porcentaje)
+	_add_slider_row(form, "Tamaño de interfaz", 0.8, 1.0, 0.05, GameState.settings["uiScale"], "uiScale")
 
 	var invert_row := HBoxContainer.new()
 	invert_row.add_theme_constant_override("separation", GAP_SM)
@@ -1255,7 +1269,9 @@ func _add_slider_row(grid: GridContainer, text: String, lo: float, hi: float, st
 	sl.value_changed.connect(func(v):
 		GameState.settings[key] = v
 		val.text = _fmt_slider(key, v)
-		GameState.save_settings())
+		GameState.save_settings()
+		if key == "uiScale":
+			_apply_ui_scale())
 
 
 func _fmt_slider(key: String, v: float) -> String:
