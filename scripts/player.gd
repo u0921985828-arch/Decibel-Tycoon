@@ -114,6 +114,7 @@ func _build_viewmodel() -> void:
 		_vbox(Vector3(0.095, 0.095, 0.04), cuff, Vector3(0, 0, -0.04), arm)
 		_vbox(Vector3(0.07, 0.05, 0.03), skin, Vector3(0, 0, -0.075), arm)  # muñeca
 		var hand := Node3D.new()
+		hand.name = "Hand"
 		hand.position = Vector3(0, 0, -0.095)
 		arm.add_child(hand)
 		_vbox(Vector3(0.082, 0.034, 0.085), skin, Vector3(0, 0, -0.045), hand)  # palma
@@ -137,10 +138,37 @@ func _set_grip(hi: int, amount: float) -> void:
 			(js[i] as Node3D).rotation.x = -amount * float(f["w"]) * ang[i]
 
 
+## La mano derecha sostiene unos segundos la herramienta que acabas de
+## equipar (el mismo modelo que en la pared y en el banco, por el mismo plano).
+const HELD_SCALE := {"destornillador": 1.9, "pistola_calor": 1.6, "iman": 2.0, "calibre": 1.8, "microfono": 0.8, "bobinadora": 0.9, "prensa": 0.9, "sierra_banco": 0.8, "fresadora": 1.0, "camara_anecoica": 0.5}
+var _held: Node3D
+var _held_t := 0.0
+
+
+func hold_tool(kind: String, wb: Node3D) -> void:
+	var hand := camera.get_node_or_null("ArmR/Hand") as Node3D
+	if hand == null:
+		return
+	if _held != null and is_instance_valid(_held):
+		_held.queue_free()
+	_held = Node3D.new()
+	hand.add_child(_held)
+	_held.position = Vector3(0, 0.012, -0.07)
+	_held.rotation.y = PI / 2.0
+	_held.scale = Vector3.ONE * float(HELD_SCALE.get(kind, 1.6))
+	wb._fill_tool_model(kind, _held)
+	_held_t = 6.0
+
+
 func _process(delta: float) -> void:
 	_grab_t = maxf(0.0, _grab_t - delta)
-	# mano derecha: cierra el puño al tocar; izquierda relajada con leve latido
-	var target_r := 0.95 if _grab_t > 0.0 else 0.2
+	if _held_t > 0.0:
+		_held_t -= delta
+		if _held_t <= 0.0 and _held != null and is_instance_valid(_held):
+			_held.queue_free()
+			_held = null
+	# mano derecha: cierra el puño al tocar; con herramienta, medio puño; izquierda relajada
+	var target_r := 0.95 if _grab_t > 0.0 else (0.62 if _held_t > 0.0 else 0.2)
 	_grip[1] = lerpf(_grip[1], target_r, minf(1.0, delta * 18.0))
 	_grip[0] = lerpf(_grip[0], 0.22, minf(1.0, delta * 8.0))
 	_set_grip(0, _grip[0])

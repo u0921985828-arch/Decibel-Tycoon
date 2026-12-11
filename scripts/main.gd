@@ -30,6 +30,7 @@ func _ready() -> void:
 	_highlight_label.visible = false
 	add_child(_highlight_label)
 	GameState.upgrade_bought.connect(func(_i): sfx.play("buy"))
+	GameState.tool_equipped.connect(func(id): player.hold_tool(id, world_builder))
 	GameState.series_auto_stopped.connect(func(_i): ui.toast("La línea paró: faltan piezas o W para seguir la serie", true))
 	GameState.reform_bought.connect(func(_id): sfx.play("reform"))
 	GameState.model_built.connect(func(_m): sfx.play("build"))

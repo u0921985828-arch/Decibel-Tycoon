@@ -9,6 +9,13 @@ Reglas aprendidas:
 - `tools/run_checks.sh` debe dar 4 OK antes de subir cambios de economía, guardado o mundo.
 - Los scripts de `--script` no pueden nombrar clases que usen autoloads (`GameState`) en tiempo de compilación: usar `Engine.set_meta` o cargar la escena.
 
+Decisiones tomadas (antes pendientes):
+- Furgoneta: se queda como está (lotes por temporizador + llegada visual); sin mecánica de ruta.
+- Cinta/brazo y plaza de cola extra: resueltos con **serie automática** en la línea (reinicia el mismo trabajo hasta que falten piezas o W), sin cola múltiple.
+- Estaciones y Sala/Patio: el código sigue siendo la fuente; `docs/planos/` se regenera con `tools/bake_blueprints.gd`. Convertirlas a planos-primero se descartó (riesgo alto, sin cambio visible). Mesa de diseño, aparatos y herramientas sí nacen de planos.
+- Mano: sostiene 6 s la herramienta recién equipada (mismo modelo que la pared).
+- Sigue sin hacer (diseño grande): componentes/rarezas/chatarra de `docs/DISENO_COMPONENTES.md`.
+
 Pendiente: probar rendimiento real en navegador/móvil · Android sin SDK (táctil probado con eventos sintéticos) · estaciones y Sala/Patio aún por código (planos solo documentan) · decisiones de diseño de abajo.
 
 ## Cierre de esta sesión (más reciente)

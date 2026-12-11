@@ -19,6 +19,7 @@ signal job_started(station: String, job: Dictionary)
 signal job_finished(station: String, job: Dictionary)
 signal appliance_fixed(appliance_id: String)
 signal tool_bought(tool_id: String)
+signal tool_equipped(tool_id: String)
 
 const PIECE_TYPES := {
 	"conos":   {"name": "Conos",   "icon": "cone", "cap": 16, "regen": 0.03},
@@ -987,6 +988,7 @@ func equip_tool(station: String, tool_id: String) -> bool:
 	if not _ensure_tool_bought(tool_id):
 		return false  # Sin fondos para comprarla
 	current.append(tool_id)
+	tool_equipped.emit(tool_id)
 	state_changed.emit()
 	return true
 

@@ -136,9 +136,9 @@ func _bp_into(bp: Dictionary, parent: Node3D, rim_mat: Material = null) -> void:
 		match String(part["shape"]):
 			"cyl":
 				if sz.size() == 2:
-					node = _cyl(float(sz[0]) / 1000.0, float(sz[0]) / 1000.0, float(sz[1]) / 1000.0, m, 12, parent)
+					node = _cyl(float(sz[0]) / 1000.0, float(sz[0]) / 1000.0, float(sz[1]) / 1000.0, m, 20, parent)
 				else:
-					node = _cyl(float(sz[0]) / 1000.0, float(sz[1]) / 1000.0, float(sz[2]) / 1000.0, m, 12, parent)
+					node = _cyl(float(sz[0]) / 1000.0, float(sz[1]) / 1000.0, float(sz[2]) / 1000.0, m, 20, parent)
 			"sphere":
 				node = _sphere(float(sz[0]) / 1000.0, m, parent)
 			"capsule":
