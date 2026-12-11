@@ -64,7 +64,6 @@ const TABLE_FOOT := {"x0": TABLE_X - 0.775, "x1": TABLE_X + 0.175, "z0": -0.95, 
 const PROJECTS_FOOT := {"x0": -1.8, "x1": -1.2, "z0": -4.8, "z1": -4.25}
 const LINEA_FOOT := {"x0": 0.14, "x1": 1.26, "z0": -4.8, "z1": -4.3}
 const BOOTH_FOOT := {"x0": 1.95, "x1": 2.85, "z0": -4.8, "z1": -4.0}
-const DECOR_E_FOOT := {"x0": 3.15, "x1": 4.2, "z0": -3.7, "z1": -1.2}
 const STOOL_FOOT := {"x0": 0.38, "x1": 0.82, "z0": BENCH_Z + 0.78, "z1": BENCH_Z + 1.22}
 const BIN_FOOT := {"x0": 1.12, "x1": 1.48, "z0": BENCH_Z + 0.62, "z1": BENCH_Z + 0.98}
 const YARD_POST_FOOT := {"x0": 2.34, "x1": 2.46, "z0": YARD_Z0 + 1.54, "z1": YARD_Z0 + 1.66}
@@ -126,7 +125,6 @@ static func clamp_player(pos: Vector3) -> Vector3:
 		out = _push_out_rect(out, PROJECTS_FOOT, PLAYER_MARGIN)
 		out = _push_out_rect(out, LINEA_FOOT, PLAYER_MARGIN)
 		out = _push_out_rect(out, BOOTH_FOOT, PLAYER_MARGIN)
-		out = _push_out_rect(out, DECOR_E_FOOT, PLAYER_MARGIN)
 	elif out.z < ROOM.d / 2.0 + 0.5:
 		out.x = clampf(out.x, -DOOR_HALF + 0.1, DOOR_HALF - 0.1)
 	else:

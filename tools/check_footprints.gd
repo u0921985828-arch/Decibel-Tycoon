@@ -24,7 +24,7 @@ func _initialize() -> void:
 		await process_frame
 	_collect(main.get_node("WorldBuilder"))
 	var feet := {"BENCH": WD.BENCH_FOOT, "SHELF": WD.SHELF_FOOT, "TABLE": WD.TABLE_FOOT,
-		"STOOL": WD.STOOL_FOOT, "DECOR_E": WD.DECOR_E_FOOT, "BIN": WD.BIN_FOOT, "YARD_BIN": WD.YARD_BIN_FOOT, "YARD_VAN": WD.YARD_VAN_FOOT}
+		"STOOL": WD.STOOL_FOOT, "BIN": WD.BIN_FOOT, "YARD_BIN": WD.YARD_BIN_FOOT, "YARD_VAN": WD.YARD_VAN_FOOT}
 	var bad := 0
 	for k in feet:
 		var f: Dictionary = feet[k]
