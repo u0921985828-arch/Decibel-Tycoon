@@ -370,6 +370,34 @@ var tools_in_station: Dictionary = {}
 ## Herramientas ya compradas (una vez comprada, equipar/desequipar es libre)
 var tools_bought: Dictionary = {}
 
+## Puestos que cuestan abrir (antes estaban usables desde el minuto 1, lo que
+## saltaba la progresión). Mismo patrón que las herramientas: se compran al usarlos.
+const STATION_UNLOCKS := {
+	"aparatos": {"name": "Zona de hallazgos", "cost": 600.0},
+	"escucha": {"name": "Cabina de escucha", "cost": 1500.0},
+	"linea": {"name": "Línea de montaje", "cost": 12000.0},
+}
+var stations_bought: Dictionary = {}
+
+
+func station_unlocked(id: String) -> bool:
+	return bool(stations_bought.get(id, false))
+
+
+## Compra el puesto si aún no lo es. true si ya queda abierto.
+func unlock_station(id: String) -> bool:
+	if station_unlocked(id):
+		return true
+	if not STATION_UNLOCKS.has(id):
+		return true
+	var cost: float = float(STATION_UNLOCKS[id]["cost"])
+	if watts < cost:
+		return false
+	watts -= cost
+	stations_bought[id] = true
+	state_changed.emit()
+	return true
+
 var salvage_waiting: int = 0
 var _salvage_t: float = 0.0
 
@@ -407,6 +435,7 @@ func _fresh_state() -> void:
 	for st in STATIONS:
 		tools_in_station[st] = []
 	tools_bought = {}
+	stations_bought = {}
 	station_levels = {}
 	glovebox_read = 0
 	appliance_fill = {}
@@ -1144,6 +1173,7 @@ func serialize() -> Dictionary:
 		"salvageT": _salvage_t,
 		"toolsInStation": tools_in_station,
 		"toolsBought": tools_bought,
+		"stationsBought": stations_bought,
 		"stationLevels": station_levels,
 		"gloveboxRead": glovebox_read,
 		"applianceFill": appliance_fill,
@@ -1160,7 +1190,7 @@ const SAVE_TYPES := {
 	"salvageT": "num", "gloveboxRead": "num", "guide": "num", "lastSave": "num",
 	"upgrades": "arr", "models": "arr",
 	"pieces": "dict", "reforms": "dict", "achievements": "dict", "jobs": "dict", "toolsInStation": "dict",
-	"toolsBought": "dict", "stationLevels": "dict", "applianceFill": "dict", "applianceRepaired": "dict",
+	"toolsBought": "dict", "stationsBought": "dict", "stationLevels": "dict", "applianceFill": "dict", "applianceRepaired": "dict",
 }
 
 
@@ -1256,6 +1286,14 @@ func deserialize(raw: Dictionary) -> int:
 			for tool_id in data["toolsInStation"][station]:
 				tools_in_station[station].append(String(tool_id))
 	tools_bought = data.get("toolsBought", {})
+	# guardados anteriores a este coste: lo que ya se usaba queda abierto
+	if data.has("stationsBought"):
+		stations_bought = data["stationsBought"]
+	else:
+		stations_bought = {}
+		if float(data.get("totalEarned", 0.0)) > 0.0:
+			for sid in STATION_UNLOCKS:
+				stations_bought[sid] = true
 	station_levels = data.get("stationLevels", {})
 	glovebox_read = clampi(int(data.get("gloveboxRead", 0)), 0, GLOVEBOX_NOTES.size() - 1)
 	# partidas anteriores a este coste: lo que ya estaba equipado se da por

@@ -175,14 +175,20 @@ func _on_interacted(node: Node3D) -> void:
 			GameState.guide_advance(6)
 			ui.open_sheet("tools", it.station_id)
 		"escucha_station":
+			if not _unlock_or_toast("escucha"):
+				return
 			if GameState.models.is_empty():
 				ui.toast("Aún no has fabricado ningún modelo", true)
 			else:
 				GameState.guide_advance(7)
 				ui.open_sheet("editor", "models")
 		"aparato_hallado":
+			if not _unlock_or_toast("aparatos"):
+				return
 			ui.open_sheet("aparato", it.appliance_id)
 		"linea_station":
+			if not _unlock_or_toast("linea"):
+				return
 			if GameState.models.is_empty():
 				ui.toast("Diseña un modelo en la mesa primero", true)
 			else:
@@ -218,3 +224,17 @@ func _on_interacted(node: Node3D) -> void:
 			sfx.play_at("click", it.global_position)
 			ui.toast(GameState.next_glovebox_note(), false, 6.0)
 			it.pulse()
+
+
+## Abre un puesto de pago al usarlo por primera vez. false si faltan W.
+func _unlock_or_toast(id: String) -> bool:
+	if GameState.station_unlocked(id):
+		return true
+	var def: Dictionary = GameState.STATION_UNLOCKS[id]
+	if GameState.unlock_station(id):
+		sfx.play("buy")
+		ui.toast("Abierto: %s (−%s W)" % [def["name"], ui.fmt(def["cost"])])
+		return true
+	sfx.play("error")
+	ui.toast("%s: faltan W (cuesta %s)" % [def["name"], ui.fmt(def["cost"])], true)
+	return false
