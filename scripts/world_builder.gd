@@ -1571,6 +1571,22 @@ func _build_found_appliance(def: Dictionary, pos: Vector3, rot_y: float) -> Node
 			dial.position = Vector3(0.1, 0.17, 0.12)
 			var rim := _box(0.44, 0.03, 0.24, rim_mat, root)
 			rim.position = Vector3(0, 0.29, 0)
+			# rejilla del altavoz, asa, antena y patas
+			for gy in [0.1, 0.15, 0.2]:
+				var slot := _box(0.16, 0.012, 0.01, grime_mat, root)
+				slot.position = Vector3(-0.1, gy, 0.116)
+			var radio_handle := _box(0.3, 0.02, 0.03, MAT_METAL_DARK, root)
+			radio_handle.position = Vector3(0, 0.33, 0)
+			for hx in [-0.14, 0.14]:
+				var post := _box(0.02, 0.05, 0.03, MAT_METAL_DARK, root)
+				post.position = Vector3(hx, 0.31, 0)
+			var antenna := _rod_between(Vector3(0.18, 0.28, -0.05), Vector3(0.3, 0.62, -0.1), 0.006, MAT_METAL, root)
+			var knob2 := _cyl(0.03, 0.03, 0.025, grime_mat, 10, root)
+			knob2.rotation.x = PI / 2.0
+			knob2.position = Vector3(0.1, 0.1, 0.12)
+			for fx in [-0.18, 0.18]:
+				var foot := _box(0.05, 0.02, 0.05, MAT_RUBBER, root)
+				foot.position = Vector3(fx, 0.01, 0)
 		"cascos":
 			var band := _cyl(0.14, 0.14, 0.03, grime_mat, 16, root)
 			band.rotation.z = PI / 2.0
@@ -1584,6 +1600,15 @@ func _build_found_appliance(def: Dictionary, pos: Vector3, rot_y: float) -> Node
 				ring.position = Vector3(sx, 0.17, 0.035)
 			var hook := _box(0.04, 0.06, 0.04, MAT_METAL_DARK, root)
 			hook.position = Vector3(0, 0.4, 0)
+			# diadema curva, almohadillas y cable colgando
+			var arc := _torus(0.14, 0.012, MAT_METAL_DARK, 16, root)
+			arc.position = Vector3(0, 0.17, 0)
+			arc.scale = Vector3(1.0, 1.0, 0.6)
+			for sx2 in [-0.14, 0.14]:
+				var pad := _cyl(0.06, 0.06, 0.02, MAT_RUBBER, 12, root)
+				pad.rotation.z = PI / 2.0
+				pad.position = Vector3(sx2 * 0.86, 0.17, 0.0)
+			_rod_between(Vector3(0.14, 0.12, 0.0), Vector3(0.25, 0.01, 0.1), 0.006, grime_mat, root)
 		"tele":
 			var body := _box(0.6, 0.55, 0.55, body_mat, root)
 			body.position = Vector3(0, 0.3, 0)
@@ -1594,6 +1619,21 @@ func _build_found_appliance(def: Dictionary, pos: Vector3, rot_y: float) -> Node
 			crack.position = Vector3(0.02, 0.33, 0.29)
 			var rim := _box(0.64, 0.03, 0.59, rim_mat, root)
 			rim.position = Vector3(0, 0.03, 0)
+			# caja trasera estrecha (tubo), marco de pantalla, mandos, antena y patas
+			var tube := _box(0.4, 0.38, 0.35, grime_mat, root)
+			tube.position = Vector3(0, 0.3, -0.42)
+			var bezel := _box(0.5, 0.42, 0.02, MAT_PLASTIC, root)
+			bezel.position = Vector3(0, 0.33, 0.265)
+			for ky in [0.42, 0.3, 0.18]:
+				var tele_knob := _cyl(0.025, 0.025, 0.02, MAT_METAL_DARK, 10, root)
+				tele_knob.rotation.x = PI / 2.0
+				tele_knob.position = Vector3(0.27, ky, 0.28)
+			_rod_between(Vector3(-0.05, 0.58, -0.1), Vector3(-0.3, 0.9, -0.1), 0.006, MAT_METAL, root)
+			_rod_between(Vector3(0.05, 0.58, -0.1), Vector3(0.3, 0.9, -0.1), 0.006, MAT_METAL, root)
+			for fz in [-0.2, 0.2]:
+				for fx2 in [-0.25, 0.25]:
+					var tfoot := _box(0.06, 0.04, 0.06, MAT_RUBBER, root)
+					tfoot.position = Vector3(fx2, 0.0, fz)
 		"puerta":
 			var panel := _box(0.1, 0.75, 1.0, body_mat, root)
 			panel.position = Vector3(0, 0.4, 0)
@@ -1603,6 +1643,16 @@ func _build_found_appliance(def: Dictionary, pos: Vector3, rot_y: float) -> Node
 			var rim := _cyl(0.19, 0.19, 0.01, rim_mat, 18, root)
 			rim.rotation.z = PI / 2.0
 			rim.position = Vector3(0.11, 0.5, 0)
+			# tirador, bisagras, marco de ventanilla y parche de óxido
+			var door_handle := _box(0.04, 0.03, 0.2, MAT_METAL, root)
+			door_handle.position = Vector3(0.07, 0.68, 0.3)
+			for hy in [0.2, 0.62]:
+				var hinge := _box(0.03, 0.08, 0.04, MAT_METAL_DARK, root)
+				hinge.position = Vector3(0.06, hy, -0.5)
+			var win_frame := _box(0.03, 0.12, 0.8, MAT_METAL_DARK, root)
+			win_frame.position = Vector3(0.0, 0.82, 0.0)
+			var rust := _box(0.012, 0.18, 0.22, _mat(Color8(0x7a, 0x3a, 0x1f), 0.95), root)
+			rust.position = Vector3(0.056, 0.3, -0.25)
 		"mueble":
 			var cab := _box(1.1, 0.75, 0.4, body_mat, root)
 			cab.position = Vector3(0, 0.4, 0)
@@ -1612,6 +1662,19 @@ func _build_found_appliance(def: Dictionary, pos: Vector3, rot_y: float) -> Node
 				spk.position = Vector3(sx, 0.45, 0.21)
 			var rim := _box(1.14, 0.04, 0.44, rim_mat, root)
 			rim.position = Vector3(0, 0.78, 0)
+			# patas, rejilla de tela, tirador, puertecitas y tiradores
+			for lx in [-0.5, 0.5]:
+				for lz in [-0.15, 0.15]:
+					var mleg := _box(0.05, 0.05, 0.05, MAT_METAL_DARK, root)
+					mleg.position = Vector3(lx, 0.015, lz)
+			var cloth := _box(0.9, 0.5, 0.01, _mat(Color8(0x6b, 0x58, 0x3c), 0.95), root)
+			cloth.position = Vector3(0, 0.45, 0.205)
+			for kx in [-0.05, 0.05]:
+				var kn := _cyl(0.015, 0.015, 0.02, MAT_METAL, 8, root)
+				kn.rotation.x = PI / 2.0
+				kn.position = Vector3(kx, 0.68, 0.21)
+			var seam_v := _box(0.012, 0.7, 0.012, grime_mat, root)
+			seam_v.position = Vector3(0, 0.4, 0.205)
 		"ampli":
 			var chassis := _box(0.55, 0.22, 0.4, MAT_METAL_DARK, root)
 			chassis.position = Vector3(0, 0.3, 0)
@@ -1619,6 +1682,20 @@ func _build_found_appliance(def: Dictionary, pos: Vector3, rot_y: float) -> Node
 			burn.position = Vector3(0.05, 0.41, 0)
 			var rim := _box(0.59, 0.03, 0.44, rim_mat, root)
 			rim.position = Vector3(0, 0.19, 0)
+			# panel frontal con mandos, aletas de disipador, asas y patas
+			for ax in [-0.18, -0.06, 0.06, 0.18]:
+				var amp_knob := _cyl(0.025, 0.025, 0.03, MAT_METAL, 10, root)
+				amp_knob.rotation.x = PI / 2.0
+				amp_knob.position = Vector3(ax, 0.3, 0.215)
+			for fi in range(5):
+				var fin2 := _box(0.5, 0.04, 0.012, MAT_METAL_DARK, root)
+				fin2.position = Vector3(0, 0.43, -0.12 + fi * 0.06)
+			for hx2 in [-0.28, 0.28]:
+				var amp_handle := _box(0.02, 0.05, 0.08, MAT_METAL, root)
+				amp_handle.position = Vector3(hx2, 0.3, 0.2)
+			for fx3 in [-0.22, 0.22]:
+				var amp_foot := _box(0.06, 0.04, 0.06, MAT_RUBBER, root)
+				amp_foot.position = Vector3(fx3, 0.18, 0.12)
 		"bafle":
 			var cab := _box(0.75, 1.15, 0.7, body_mat, root)
 			cab.position = Vector3(0, 0.58, 0)
@@ -1633,6 +1710,22 @@ func _build_found_appliance(def: Dictionary, pos: Vector3, rot_y: float) -> Node
 			var wheel := _cyl(0.07, 0.07, 0.04, MAT_METAL_DARK, 10, root)
 			wheel.rotation.z = PI / 2.0
 			wheel.position = Vector3(0.3, 0.05, 0.28)
+			# tweeter, puerto, esquineras metálicas y asa lateral
+			var tweeter := _cyl(0.06, 0.06, 0.05, grime_mat, 14, root)
+			tweeter.rotation.x = PI / 2.0
+			tweeter.position = Vector3(0, 1.0, 0.36)
+			var port := _cyl(0.05, 0.05, 0.06, MAT_METAL_DARK, 12, root)
+			port.rotation.x = PI / 2.0
+			port.position = Vector3(-0.22, 0.3, 0.36)
+			for cx in [-0.37, 0.37]:
+				for cy in [0.03, 1.12]:
+					var corner := _box(0.05, 0.05, 0.72, MAT_METAL_DARK, root)
+					corner.position = Vector3(cx, cy, 0)
+			var side_handle := _box(0.03, 0.04, 0.2, MAT_METAL, root)
+			side_handle.position = Vector3(0.39, 0.8, 0)
+			var wheel2 := _cyl(0.07, 0.07, 0.04, MAT_METAL_DARK, 10, root)
+			wheel2.rotation.z = PI / 2.0
+			wheel2.position = Vector3(-0.3, 0.05, 0.28)
 		"cabina":
 			# el hallazgo más raro: un rack entero bajo la furgoneta, apenas
 			# visible, con un resplandor magenta que delata lo que es
@@ -1643,6 +1736,18 @@ func _build_found_appliance(def: Dictionary, pos: Vector3, rot_y: float) -> Node
 				slot.position = Vector3(0, 0.1 + i * 0.045, -0.2 + i * 0.18)
 			var rim := _box(0.54, 0.02, 0.74, rim_mat, root)
 			rim.position = Vector3(0, 0.2, 0)
+			# orejas de rack con tornillos, asas y fila de pilotos
+			for ex in [-0.27, 0.27]:
+				var ear2 := _box(0.03, 0.18, 0.1, MAT_METAL, root)
+				ear2.position = Vector3(ex, 0.1, 0.3)
+				var screw := _cyl(0.01, 0.01, 0.01, MAT_METAL_DARK, 8, root)
+				screw.rotation.x = PI / 2.0
+				screw.position = Vector3(ex, 0.14, 0.355)
+			for li in range(4):
+				var led := _box(0.025, 0.012, 0.01, _glow_mat(rim_color, 0.9), root)
+				led.position = Vector3(-0.1 + li * 0.07, 0.17, 0.355)
+			var rack_handle := _box(0.3, 0.02, 0.03, MAT_METAL, root)
+			rack_handle.position = Vector3(0, 0.05, 0.37)
 			var glow := OmniLight3D.new()
 			glow.light_color = rim_color
 			glow.light_energy = 0.4
