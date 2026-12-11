@@ -77,60 +77,164 @@ const SALVAGE_FOOT := {
 	"z0": SALVAGE_POS.z - 0.45, "z1": SALVAGE_POS.z + 0.45,
 }
 
+## Todas las huellas fijas con nombre (las usan el jugador y los sólidos de colisión).
+static func footprints() -> Dictionary:
+	return {"banco": BENCH_FOOT, "estanteria": SHELF_FOOT, "mesa": TABLE_FOOT, "proyectos": PROJECTS_FOOT, "linea": LINEA_FOOT,
+		"cabina": BOOTH_FOOT, "taburete": STOOL_FOOT, "papelera": BIN_FOOT, "poste": YARD_POST_FOOT, "cubo_patio": YARD_BIN_FOOT,
+		"bidon_a": YARD_DRUM_A_FOOT, "bidon_b": YARD_DRUM_B_FOOT, "furgoneta": YARD_VAN_FOOT, "desguace": SALVAGE_FOOT}
+
+
+## Aparatos hallados (rectángulos orientados): id -> {pos: Vector2, rot: float, c: Vector2, h: Vector2}.
+## Se registran al construirse y se borran al repararse.
+static var dyn_obbs: Dictionary = {}
+
+
+static func _push_out_obbs(pos: Vector3, margin: float) -> Vector3:
+	var out := pos
+	for id in dyn_obbs:
+		var o: Dictionary = dyn_obbs[id]
+		var rel := Vector2(out.x, out.z) - (o["pos"] as Vector2)
+		var ang: float = o["rot"]
+		# Node3D.rotation.y = ang: local = R(-ang) · rel
+		var loc := rel.rotated(ang)
+		var c: Vector2 = o["c"]; var hh: Vector2 = o["h"]
+		var foot := {"x0": c.x - hh.x, "x1": c.x + hh.x, "z0": c.y - hh.y, "z1": c.y + hh.y}
+		var p3 := _push_out_rect(Vector3(loc.x, 0.0, loc.y), foot, margin)
+		var back := Vector2(p3.x, p3.z).rotated(-ang) + (o["pos"] as Vector2)
+		out.x = back.x; out.z = back.y
+	return out
+
+
 ## empuja "pos" fuera del rectángulo [x0,x1]x[z0,z1] (inflado por
 ## "margin", el radio aproximado del jugador) hacia el borde más
 ## cercano — misma idea que el clamp de la sala, pero para un
 ## obstáculo interior en vez del perímetro
-static func _push_out_rect(pos: Vector3, foot: Dictionary, margin: float) -> Vector3:
+static func _push_out_rect(pos: Vector3, foot: Dictionary, margin: float, lim: Dictionary = {}) -> Vector3:
 	var ix0: float = foot["x0"] - margin
 	var ix1: float = foot["x1"] + margin
 	var iz0: float = foot["z0"] - margin
 	var iz1: float = foot["z1"] + margin
 	if pos.x <= ix0 or pos.x >= ix1 or pos.z <= iz0 or pos.z >= iz1:
 		return pos
-	var dx_left: float = pos.x - ix0
-	var dx_right: float = ix1 - pos.x
-	var dz_near: float = pos.z - iz0
-	var dz_far: float = iz1 - pos.z
-	var min_d: float = min(dx_left, min(dx_right, min(dz_near, dz_far)))
+	# bordes candidatos: [distancia, eje (0=x,1=z), valor]; no vale uno que deje al
+	# jugador fuera de la sala/patio (p. ej. al otro lado de la pared)
+	var cands := [[pos.x - ix0, 0, ix0], [ix1 - pos.x, 0, ix1], [pos.z - iz0, 1, iz0], [iz1 - pos.z, 1, iz1]]
+	var best := -1
+	for i in 4:
+		var c: Array = cands[i]
+		if not lim.is_empty():
+			if c[1] == 0 and (c[2] < lim["x0"] or c[2] > lim["x1"]):
+				continue
+			if c[1] == 1 and (c[2] < lim["z0"] or c[2] > lim["z1"]):
+				continue
+		if best < 0 or c[0] < cands[best][0]:
+			best = i
+	if best < 0:
+		best = 0
+		for i in 4:
+			if cands[i][0] < cands[best][0]:
+				best = i
 	var out := pos
-	if min_d == dx_left:
-		out.x = ix0
-	elif min_d == dx_right:
-		out.x = ix1
-	elif min_d == dz_near:
-		out.z = iz0
+	if cands[best][1] == 0:
+		out.x = cands[best][2]
 	else:
-		out.z = iz1
+		out.z = cands[best][2]
 	return out
 
 
+static func _inside_any(pos: Vector3, rects: Array, margin: float) -> bool:
+	for f in rects:
+		if pos.x > f["x0"] - margin + 0.001 and pos.x < f["x1"] + margin - 0.001 and pos.z > f["z0"] - margin + 0.001 and pos.z < f["z1"] + margin - 0.001:
+			return true
+	return false
+
+
+## Si salir de un mueble deja al jugador en el de al lado (huecos más estrechos
+## que él), busca el punto libre más cercano en anillos crecientes.
+static func _free_spot(pos: Vector3, rects: Array, margin: float, lim: Dictionary) -> Vector3:
+	if not _inside_any(pos, rects, margin):
+		return pos
+	for ring in range(1, 40):
+		var r := ring * 0.05
+		for k in 24:
+			var a := TAU * float(k) / 24.0
+			var c := Vector3(pos.x + cos(a) * r, pos.y, pos.z + sin(a) * r)
+			if c.x < lim["x0"] or c.x > lim["x1"] or c.z < lim["z0"] or c.z > lim["z1"]:
+				continue
+			if not _inside_any(c, rects, margin):
+				return c
+	return pos
+
+
+static func _in_obb(p: Vector3, margin: float) -> bool:
+	for id in dyn_obbs:
+		var o: Dictionary = dyn_obbs[id]
+		var loc := (Vector2(p.x, p.z) - (o["pos"] as Vector2)).rotated(o["rot"])
+		var c: Vector2 = o["c"]; var hh: Vector2 = o["h"]
+		if absf(loc.x - c.x) < hh.x + margin - 0.001 and absf(loc.y - c.y) < hh.y + margin - 0.001:
+			return true
+	return false
+
+
+## ¿Es una posición válida? Dentro de los límites de su zona y fuera de todo obstáculo.
+static func _is_free(p: Vector3) -> bool:
+	if _in_obb(p, PLAYER_MARGIN):
+		return false
+	if p.z <= ROOM.d / 2.0 - 0.1:
+		if p.x < -ROOM.w / 2.0 + PLAYER_MARGIN or p.x > ROOM.w / 2.0 - PLAYER_MARGIN or p.z < -ROOM.d / 2.0 + PLAYER_MARGIN:
+			return false
+		return not _inside_any(p, [BENCH_FOOT, SHELF_FOOT, TABLE_FOOT, STOOL_FOOT, BIN_FOOT, PROJECTS_FOOT, LINEA_FOOT, BOOTH_FOOT], PLAYER_MARGIN)
+	if p.z < ROOM.d / 2.0 + 0.5:
+		return absf(p.x) <= DOOR_HALF - 0.1
+	if p.x < -3.0 or p.x > 3.0 or p.z > ROOM.d / 2.0 + 6.2:
+		return false
+	return not _inside_any(p, [YARD_POST_FOOT, YARD_BIN_FOOT, YARD_DRUM_A_FOOT, YARD_DRUM_B_FOOT, YARD_VAN_FOOT, SALVAGE_FOOT], PLAYER_MARGIN)
+
+
 static func clamp_player(pos: Vector3) -> Vector3:
+	var out := _clamp_basic(pos)
+	if _is_free(out):
+		return out
+	# atrapado entre obstáculos y pared: el punto libre más cercano
+	for ring in range(1, 60):
+		var r := ring * 0.05
+		for k in 24:
+			var a := TAU * float(k) / 24.0
+			var c := Vector3(out.x + cos(a) * r, out.y, out.z + sin(a) * r)
+			if _is_free(c):
+				return c
+	return out
+
+
+static func _clamp_basic(pos: Vector3) -> Vector3:
 	var inner_x0 := -ROOM.w / 2.0 + PLAYER_MARGIN
 	var inner_x1 := ROOM.w / 2.0 - PLAYER_MARGIN
 	var inner_z0 := -ROOM.d / 2.0 + PLAYER_MARGIN
 	var inner_z1 := ROOM.d / 2.0 - 0.1
-	var yard_x0 := -2.5
-	var yard_x1 := 2.5
+	var yard_x0 := -3.0
+	var yard_x1 := 3.0
 	var yard_z1 := ROOM.d / 2.0 + 6.2
-	var out := pos
+	var out := _push_out_obbs(pos, PLAYER_MARGIN)
 	if out.z <= inner_z1:
 		out.x = clampf(out.x, inner_x0, inner_x1)
 		out.z = clampf(out.z, inner_z0, inner_z1)
-		out = _push_out_rect(out, BENCH_FOOT, PLAYER_MARGIN)
-		out = _push_out_rect(out, SHELF_FOOT, PLAYER_MARGIN)
-		out = _push_out_rect(out, TABLE_FOOT, PLAYER_MARGIN)
-		out = _push_out_rect(out, STOOL_FOOT, PLAYER_MARGIN)
-		out = _push_out_rect(out, BIN_FOOT, PLAYER_MARGIN)
-		out = _push_out_rect(out, PROJECTS_FOOT, PLAYER_MARGIN)
-		out = _push_out_rect(out, LINEA_FOOT, PLAYER_MARGIN)
-		out = _push_out_rect(out, BOOTH_FOOT, PLAYER_MARGIN)
+		var lim := {"x0": inner_x0, "x1": inner_x1, "z0": inner_z0, "z1": inner_z1}
+		# varias pasadas: salir de un mueble no puede meter al jugador en el de al lado
+		var room_feet := [BENCH_FOOT, SHELF_FOOT, TABLE_FOOT, STOOL_FOOT, BIN_FOOT, PROJECTS_FOOT, LINEA_FOOT, BOOTH_FOOT]
+		for _pass in 3:
+			for foot in room_feet:
+				out = _push_out_rect(out, foot, PLAYER_MARGIN, lim)
+		out = _free_spot(out, room_feet, PLAYER_MARGIN, lim)
 	elif out.z < ROOM.d / 2.0 + 0.5:
 		out.x = clampf(out.x, -DOOR_HALF + 0.1, DOOR_HALF - 0.1)
 	else:
 		out.x = clampf(out.x, yard_x0, yard_x1)
 		out.z = min(out.z, yard_z1)
-		for foot in [YARD_POST_FOOT, YARD_BIN_FOOT, YARD_DRUM_A_FOOT, YARD_DRUM_B_FOOT, YARD_VAN_FOOT, SALVAGE_FOOT]:
-			out = _push_out_rect(out, foot, PLAYER_MARGIN)
+		var ylim := {"x0": yard_x0, "x1": yard_x1, "z0": ROOM.d / 2.0 + 0.5, "z1": yard_z1}
+		var yard_feet := [YARD_POST_FOOT, YARD_BIN_FOOT, YARD_DRUM_A_FOOT, YARD_DRUM_B_FOOT, YARD_VAN_FOOT, SALVAGE_FOOT]
+		for _pass in 3:
+			for foot in yard_feet:
+				out = _push_out_rect(out, foot, PLAYER_MARGIN, ylim)
+		out = _free_spot(out, yard_feet, PLAYER_MARGIN, ylim)
 		out.x = clampf(out.x, yard_x0, yard_x1)
 	return out

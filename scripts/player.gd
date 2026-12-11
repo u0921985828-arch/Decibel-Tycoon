@@ -73,6 +73,15 @@ func _vbox(size: Vector3, mat: Material, pos: Vector3, parent: Node3D) -> MeshIn
 ## juego): manga azul de mono de trabajo, puño, palma con nudillos, cuatro
 ## dedos de tres falanges y pulgar de dos. Cada dedo es una cadena de
 ## articulaciones que se curva con `_set_grip()` para agarrar herramientas.
+var _arm_base: Array = []  # [[posición, rotación]] de ArmL y ArmR en reposo
+var _retract := 0.0
+var _crouch := 0.0
+var _crouch_target := 0.0
+var _reach_t := 0.0
+var _reach_p := Vector3.ZERO
+var _pose_cap: Array = [1.0, 1.0, 1.0, 1.0, 1.0]
+var _cap_timer := 0.0
+var _sph := SphereShape3D.new()
 var _fingers: Array = []  # [{"hand": 0|1, "joints": [Node3D...], "weights": [..]}]
 var _grab_t := 0.0
 var _grip := [0.18, 0.18]
@@ -94,7 +103,7 @@ func _build_finger(parent: Node3D, pos: Vector3, lens: Array, width: float, mat:
 		joints.append(j)
 		cur = j
 		cur_pos = Vector3(0, 0, -lens[i])
-	_fingers.append({"hand": hand, "joints": joints, "w": curl_w, "id": fid, "yaw0": yaw})
+	_fingers.append({"hand": hand, "joints": joints, "w": curl_w, "id": fid, "yaw0": yaw, "lens": lens})
 
 
 func _build_viewmodel() -> void:
@@ -110,6 +119,7 @@ func _build_viewmodel() -> void:
 		arm.scale = Vector3.ONE * 0.78
 		arm.rotation = Vector3(0.22, -side * 0.28, side * 0.1)
 		camera.add_child(arm)
+		_arm_base.append([arm.position, arm.rotation])
 		_vbox(Vector3(0.085, 0.085, 0.3), sleeve, Vector3(0, 0, 0.12), arm)
 		_vbox(Vector3(0.095, 0.095, 0.04), cuff, Vector3(0, 0, -0.04), arm)
 		_vbox(Vector3(0.07, 0.05, 0.03), skin, Vector3(0, 0, -0.075), arm)  # muñeca
@@ -157,13 +167,14 @@ func _set_grip(hi: int, amount: float) -> void:
 ## dónde apunta la herramienta. Las de banco (bobinadora, prensa, sierra,
 ## fresadora, cámara) y el micrófono de pie no se sostienen: no son de mano.
 const HELD := {
-	"destornillador": {"grip": Vector3(-44, 0, 0), "axis": Vector3(1, 0, 0), "tip": Vector3(1, 0, 0), "scale": 1.7},
-	"pistola_calor": {"grip": Vector3(50, -62, 0), "axis": Vector3(0.34, 0.94, 0), "tip": Vector3(-1, 0, 0), "scale": 1.35},
-	"iman": {"grip": Vector3(-60, 0, 0), "axis": Vector3(1, 0, 0), "tip": Vector3(1, 0, 0), "scale": 2.0},
-	"calibre": {"grip": Vector3(-20, -6, 0), "axis": Vector3(1, 0, 0), "tip": Vector3(-1, 0, 0), "scale": 1.6},
+	"destornillador": {"grip": Vector3(-44, 0, 0), "axis": Vector3(1, 0, 0), "tip": Vector3(1, 0, 0), "scale": 1.7, "r": 18.0, "hl": 42.0},
+	"pistola_calor": {"grip": Vector3(50, -62, 0), "axis": Vector3(0.34, 0.94, 0), "tip": Vector3(-1, 0, 0), "scale": 1.35, "r": 15.0, "hl": 45.0},
+	"iman": {"grip": Vector3(-60, 0, 0), "axis": Vector3(1, 0, 0), "tip": Vector3(1, 0, 0), "scale": 2.0, "r": 8.5, "hl": 14.0},
+	"calibre": {"grip": Vector3(-20, -6, 0), "axis": Vector3(1, 0, 0), "tip": Vector3(-1, 0, 0), "scale": 1.6, "r": 8.0, "hl": 60.0},
 }
 var _held: Node3D
 var _held_t := 0.0
+var _held_kind := ""
 
 
 ## Orienta la herramienta para que el mango cruce el puño (los dedos se curvan
@@ -198,6 +209,7 @@ func hold_tool(kind: String, wb: Node3D) -> void:
 	var grip_tool: Vector3 = (g["grip"] as Vector3) / 1000.0
 	_held.position = Vector3(0.0, -0.028, -0.055) - rot * (grip_tool * s)
 	wb._fill_tool_model(kind, _held)
+	_held_kind = kind
 	_held_t = 6.0
 
 
@@ -209,17 +221,146 @@ func _process(delta: float) -> void:
 			_held.queue_free()
 			_held = null
 	# mano derecha: puño al tocar; con herramienta, cada dedo con su propia curva
-	# (índice menos, meñique más) y la mano rodada para que se vean los dedos
+	# (índice menos, meñique más) y la mano rodada para que se vean los dedos.
+	# Ningún dedo puede entrar en un sólido (mueble, pared, aparato) ni en el mango.
 	var holding := _held_t > 0.0 and _grab_t <= 0.0
-	var target: Array = [0.95, 0.95, 0.95, 0.95, 0.95] if _grab_t > 0.0 else (HOLD_POSE if holding else IDLE_POSE)
+	var reaching := _reach_t > 0.0
+	var target: Array = [0.95, 0.95, 0.95, 0.95, 0.95] if (_grab_t > 0.0 or reaching) else (HOLD_POSE if holding else IDLE_POSE)
+	_cap_timer -= delta
+	if _cap_timer <= 0.0:
+		_cap_timer = 0.1
+		_pose_cap = _limit_pose(1, target)
 	for i in 5:
-		_pose_r[i] = lerpf(_pose_r[i], float(target[i]), minf(1.0, delta * (16.0 if holding or _grab_t > 0.0 else 8.0)))
+		var tgt: float = minf(float(target[i]), float(_pose_cap[i]))
+		_pose_r[i] = lerpf(_pose_r[i], tgt, minf(1.0, delta * (16.0 if holding or _grab_t > 0.0 or reaching else 8.0)))
 	_set_pose(1, _pose_r)
 	var hand_r := camera.get_node_or_null("ArmR/Hand") as Node3D
 	if hand_r != null:
 		hand_r.rotation.z = lerpf(hand_r.rotation.z, HOLD_ROLL if holding else 0.0, minf(1.0, delta * 8.0))
 	_grip[0] = lerpf(_grip[0], 0.22, minf(1.0, delta * 8.0))
 	_set_grip(0, _grip[0])
+	_update_arms(delta)
+
+
+## Los brazos se echan atrás y bajan cuando hay un sólido delante (pared, mueble,
+## el suelo al mirar abajo), y se estiran hacia el aparato al agarrarlo.
+func _update_arms(delta: float) -> void:
+	if _arm_base.size() < 2:
+		return
+	var space := get_world_3d().direct_space_state
+	var o := camera.global_position
+	var fwd := -camera.global_transform.basis.z
+	var rgt := camera.global_transform.basis.x
+	var dn := -camera.global_transform.basis.y
+	var nearest := 0.9
+	for off in [Vector3.ZERO, rgt * 0.2 + dn * 0.2, -rgt * 0.2 + dn * 0.2, dn * 0.3]:
+		var q := PhysicsRayQueryParameters3D.create(o + off * 0.5, o + off + fwd * 0.9)
+		q.collision_mask = 4
+		q.collide_with_areas = false
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty():
+			nearest = minf(nearest, (hit["position"] as Vector3).distance_to(o + off * 0.5))
+	# metros que hay que echar el brazo atrás para que la mano no pase del sólido
+	var want := clampf(0.62 - nearest, 0.0, 0.5)
+	_retract = lerpf(_retract, want, minf(1.0, delta * 14.0))
+	_reach_t = maxf(0.0, _reach_t - delta)
+	if _reach_t <= 0.0:
+		_crouch_target = 0.0
+	_crouch = lerpf(_crouch, _crouch_target, minf(1.0, delta * 6.0))
+	var pbody := get_node_or_null("PlayerBody") as Node3D
+	if pbody != null:
+		pbody.visible = _crouch < 0.05  # agachado el cuerpo taparía la vista
+	for hi in 2:
+		var arm := camera.get_node_or_null("ArmL" if hi == 0 else "ArmR") as Node3D
+		if arm == null:
+			continue
+		var base_pos: Vector3 = _arm_base[hi][0]
+		var base_rot: Vector3 = _arm_base[hi][1]
+		var k := _retract / 0.4
+		var pos := base_pos + Vector3(0.0, -0.05 * k, _retract)
+		var rot := base_rot + Vector3(0.55 * k, 0.0, 0.0)
+		if hi == 1 and _reach_t > 0.0:
+			var target_cam := camera.to_local(_reach_p)
+			if target_cam.length() > 0.78:
+				target_cam = target_cam.normalized() * 0.78
+			var a := Basis.from_euler(Vector3(0.45, base_rot.y, base_rot.z))
+			pos = target_cam - a * Vector3(0, 0, -0.14) * 0.78
+			rot = Vector3(0.45, base_rot.y, base_rot.z)
+		arm.position = arm.position.lerp(pos, minf(1.0, delta * 14.0))
+		arm.rotation = arm.rotation.lerp(rot, minf(1.0, delta * 14.0))
+
+
+## Estira la mano derecha hacia un punto del mundo (el aparato que se agarra):
+## se posa en la primera superficie sólida que encuentra en esa dirección.
+func reach_toward(target: Vector3) -> void:
+	var space := get_world_3d().direct_space_state
+	var o := camera.global_position
+	var q := PhysicsRayQueryParameters3D.create(o, target + (target - o).normalized() * 0.3)
+	q.collision_mask = 4
+	q.collide_with_areas = false
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return
+	_reach_p = (hit["position"] as Vector3) + (hit["normal"] as Vector3) * 0.03
+	_reach_t = 1.8
+	# el brazo llega a ~0,7 m: para un objeto bajo el jugador se agacha lo que haga falta
+	var horiz := Vector2(_reach_p.x - o.x, _reach_p.z - o.z).length()
+	if horiz < 1.6:
+		_crouch_target = clampf((o.y + _crouch) - _reach_p.y - 0.55, 0.0, 0.75)
+
+
+func _blocked(p: Vector3, r: float) -> bool:
+	_sph.radius = r
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _sph
+	q.transform = Transform3D(Basis(), p)
+	q.collision_mask = 4
+	q.collide_with_areas = false
+	if not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+		return true
+	# el mango de la herramienta que se sostiene también es un sólido
+	if _held != null and is_instance_valid(_held) and HELD.has(_held_kind):
+		var g: Dictionary = HELD[_held_kind]
+		var sc := _held.scale.x
+		var loc := _held.to_local(p)
+		var gp: Vector3 = (g["grip"] as Vector3) / 1000.0
+		var ax: Vector3 = (g["axis"] as Vector3).normalized()
+		var t := clampf((loc - gp).dot(ax), -float(g["hl"]) / 1000.0, float(g["hl"]) / 1000.0)
+		var closest := gp + ax * t
+		if loc.distance_to(closest) * sc < float(g["r"]) / 1000.0 * sc + r:
+			return true
+	return false
+
+
+## Para cada dedo, la curva máxima (≤ objetivo) a la que ningún punto de sus
+## falanges toca un sólido. Mide en pasos de 1/8 y se queda con el último libre.
+func _limit_pose(hi: int, target: Array) -> Array:
+	var cap: Array = [1.0, 1.0, 1.0, 1.0, 1.0]
+	var ang := [1.15, 1.35, 0.95]
+	for f in _fingers:
+		if f["hand"] != hi:
+			continue
+		var fid: int = int(f["id"])
+		var js: Array = f["joints"]
+		var lens: Array = f["lens"]
+		var tg: float = float(target[fid])
+		var best := 0.0
+		for k in range(8, -1, -1):
+			var am := tg * float(k) / 8.0
+			for i in js.size():
+				(js[i] as Node3D).rotation.x = -am * float(f["w"]) * ang[i]
+			var free := true
+			for i in js.size():
+				var tip := (js[i] as Node3D).to_global(Vector3(0, 0, -lens[i]))
+				var mid := (js[i] as Node3D).to_global(Vector3(0, 0, -lens[i] * 0.5))
+				if _blocked(tip, 0.007) or _blocked(mid, 0.007):
+					free = false
+					break
+			if free:
+				best = am
+				break
+		cap[fid] = best
+	return cap
 
 
 const HOLD_POSE := [0.66, 0.84, 0.92, 0.98, 0.55]
@@ -364,7 +505,7 @@ func _apply_yaw_pitch() -> void:
 	rotation.y = yaw
 	head.rotation.x = pitch
 	if _travel.is_empty():
-		global_position.y = WorldData.EYE_Y + sin(bob_phase) * 0.028 * bob_amt
+		global_position.y = WorldData.EYE_Y - _crouch + sin(bob_phase) * 0.028 * bob_amt
 		head.rotation.z = -tilt_amt - sin(bob_phase * 2.0) * 0.006 * bob_amt
 	else:
 		global_position.y = WorldData.EYE_Y

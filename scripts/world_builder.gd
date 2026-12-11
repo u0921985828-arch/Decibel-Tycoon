@@ -62,6 +62,7 @@ func _ready() -> void:
 	_build_found_appliances()
 	_build_wear()
 	_build_entrance_decor()
+	_build_colliders()
 	_build_waypoints()
 	_build_player_body()
 	GameState.upgrade_bought.connect(func(_idx): _refresh_shelf())
@@ -1725,6 +1726,7 @@ func _build_found_appliances() -> void:
 		var node := _build_found_appliance(def, L["pos"], L["rot"])
 		_appliance_nodes[String(def["id"])] = node
 	GameState.appliance_fixed.connect(func(id: String):
+		WorldData.dyn_obbs.erase(id)
 		if _appliance_nodes.has(id) and is_instance_valid(_appliance_nodes[id]):
 			_appliance_nodes[id].queue_free()
 		_appliance_nodes.erase(id)
@@ -1756,6 +1758,15 @@ func _build_found_appliance(def: Dictionary, pos: Vector3, rot_y: float) -> Node
 		glow.omni_range = 1.2
 		glow.position = Vector3(0, 0.25, 0)
 		root.add_child(glow)
+
+	# sólido: caja de las mallas del aparato (capa 4) y huella orientada para el jugador
+	var acc: Array = [null]
+	_mesh_bounds(root, Transform3D.IDENTITY, acc)
+	if acc[0] != null:
+		var ab: AABB = acc[0]
+		var solid := _solid_box(root, ab.get_center() / root.scale.x, ab.size / root.scale.x, "Solido")
+		solid.scale = Vector3.ONE
+		WorldData.dyn_obbs[String(def["id"])] = {"pos": Vector2(pos.x, pos.z), "rot": rot_y, "c": Vector2(ab.get_center().x, ab.get_center().z), "h": Vector2(ab.size.x, ab.size.z) / 2.0}
 
 	var area := Interactable.new()
 	area.interact_type = "aparato_hallado"
@@ -2056,6 +2067,106 @@ func _wireframe_box_mesh(aabb: AABB, mat: Material) -> MeshInstance3D:
 ## gorro/rastas, que quedan por detrás del eje de la cámara (Z local
 ## positivo = "detrás" para yaw=0) para que nunca entren en el
 ## frustum de la propia cámara.
+## ---------------- colisiones sólidas (capa 4) ----------------
+## Lo que las manos, los dedos y el jugador no pueden atravesar. Las alturas
+## se miden de las mallas reales de cada mueble (no se suponen).
+
+const SOLID_LAYER := 4
+
+
+func _solid_box(parent: Node3D, center: Vector3, size: Vector3, nm: String) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = nm
+	body.collision_layer = SOLID_LAYER
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = size
+	cs.shape = bs
+	body.add_child(cs)
+	parent.add_child(body)
+	body.position = center
+	return body
+
+
+## Altura máxima de las mallas pequeñas (no paredes ni suelo) cuyo centro cae dentro de la huella.
+func _height_over(rect: Dictionary, pad := 0.06) -> float:
+	var top := 0.0
+	for mi in find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null or not m.is_visible_in_tree():
+			continue
+		var bb: AABB = m.global_transform * m.get_aabb()
+		if bb.size.x > 3.0 or bb.size.z > 3.0:
+			continue
+		var c := bb.get_center()
+		if c.x >= float(rect["x0"]) - pad and c.x <= float(rect["x1"]) + pad and c.z >= float(rect["z0"]) - pad and c.z <= float(rect["z1"]) + pad:
+			top = maxf(top, bb.end.y)
+	return top
+
+
+func _build_colliders() -> void:
+	var solids := Node3D.new()
+	solids.name = "Solidos"
+	add_child(solids)
+	var R: Dictionary = WorldData.ROOM
+	var w: float = R["w"]; var d: float = R["d"]; var h: float = R["h"]; var t := 0.2
+	# suelo (también el patio) y techo
+	_solid_box(solids, Vector3(0, -t / 2.0, 4.0), Vector3(40.0, t, 40.0), "Suelo")
+	_solid_box(solids, Vector3(0, h + t / 2.0, 0), Vector3(w + 2 * t, t, d + 2 * t), "Techo")
+	# paredes de la sala; la sur tiene el hueco de la puerta
+	_solid_box(solids, Vector3(-w / 2.0 - t / 2.0, h / 2.0, 0), Vector3(t, h, d + 2 * t), "Pared_oeste")
+	_solid_box(solids, Vector3(w / 2.0 + t / 2.0, h / 2.0, 0), Vector3(t, h, d + 2 * t), "Pared_este")
+	_solid_box(solids, Vector3(0, h / 2.0, -d / 2.0 - t / 2.0), Vector3(w + 2 * t, h, t), "Pared_norte")
+	var half_side: float = (w - WorldData.DOOR_W) / 2.0
+	_solid_box(solids, Vector3(-(WorldData.DOOR_W / 2.0 + half_side / 2.0), h / 2.0, d / 2.0 + t / 2.0), Vector3(half_side, h, t), "Pared_sur_oeste")
+	_solid_box(solids, Vector3(WorldData.DOOR_W / 2.0 + half_side / 2.0, h / 2.0, d / 2.0 + t / 2.0), Vector3(half_side, h, t), "Pared_sur_este")
+	var lintel: float = h - WorldData.DOOR_H
+	_solid_box(solids, Vector3(0, WorldData.DOOR_H + lintel / 2.0, d / 2.0 + t / 2.0), Vector3(WorldData.DOOR_W, lintel, t), "Dintel")
+	# muebles y objetos fijos: una caja orientada por cada malla sólida (≥ 10 cm,
+	# no cables ni varillas) cuyo centro cae dentro de una huella de WorldData.
+	# Así la mesa es su tablero y sus patas (no un bloque hasta el techo) y las manos
+	# pueden pasar por encima y por debajo.
+	var feet := WorldData.footprints()
+	var n := 0
+	for mi in find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null or not m.is_visible_in_tree() or m.get_parent() == null or solids.is_ancestor_of(m):
+			continue
+		var gt: Transform3D = m.global_transform
+		var bb: AABB = gt * m.get_aabb()
+		if bb.size.x > 3.0 or bb.size.z > 3.0 or bb.size.y > 3.2:
+			continue
+		var c := bb.get_center()
+		var inside := false
+		for nm in feet:
+			var f: Dictionary = feet[nm]
+			if c.x >= float(f["x0"]) - 0.06 and c.x <= float(f["x1"]) + 0.06 and c.z >= float(f["z0"]) - 0.06 and c.z <= float(f["z1"]) + 0.06:
+				inside = true
+				break
+		if not inside:
+			continue
+		var sc := gt.basis.get_scale()
+		var local := m.get_aabb()
+		var size := Vector3(local.size.x * sc.x, local.size.y * sc.y, local.size.z * sc.z)
+		var dims := [size.x, size.y, size.z]
+		dims.sort()
+		if dims[2] < 0.10 or dims[0] < 0.02:
+			continue
+		var body := StaticBody3D.new()
+		body.collision_layer = SOLID_LAYER
+		body.collision_mask = 0
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = size
+		cs.shape = bs
+		body.add_child(cs)
+		solids.add_child(body)
+		body.global_transform = Transform3D(gt.basis.orthonormalized(), gt * local.get_center())
+		n += 1
+	solids.set_meta("piezas", n)
+
+
 func _build_player_body() -> void:
 	if player == null:
 		return

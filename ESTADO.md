@@ -16,6 +16,8 @@ Decisiones tomadas (antes pendientes):
 - Mano: sostiene 6 s la herramienta recién equipada (mismo modelo que la pared).
 - Sigue sin hacer (diseño grande): componentes/rarezas/chatarra de `docs/DISENO_COMPONENTES.md`.
 
+Colisiones (capa 4, `WorldBuilder._build_colliders`): suelo, techo, paredes con hueco de puerta, una caja orientada por cada malla sólida de cada mueble (la mesa es su tablero y patas, no un bloque) y una caja por aparato hallado. El jugador (`WorldData.clamp_player`) respeta huellas + aparatos (rectángulos orientados), nunca queda fuera de la sala/patio al salir de un mueble y, si queda atrapado entre obstáculos, va al punto libre más cercano. Brazos: se echan atrás los metros justos ante un sólido; los dedos se detienen al tocar sólidos o el mango; al agarrar un aparato la mano se posa sobre su superficie y el jugador se agacha si está bajo. `tools/check_collisions.gd` lo comprueba (también en run_checks).
+
 Pendiente: probar rendimiento real en navegador/móvil · Android sin SDK (táctil probado con eventos sintéticos) · estaciones y Sala/Patio aún por código (planos solo documentan) · decisiones de diseño de abajo.
 
 ## Cierre de esta sesión (más reciente)
