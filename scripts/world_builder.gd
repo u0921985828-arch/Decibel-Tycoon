@@ -983,8 +983,12 @@ func _build_bench_station() -> void:
 	# medio para que no quede como una vara rígida flotando sobre la
 	# mesa (dos tramos en vez de una línea recta)
 	var cable_mat := _mat(Color8(0x1c, 0x1d, 0x20), 0.8)
-	_rod_between(Vector3(-0.45, 1.0, bench_z + 0.1), Vector3(-0.05, 0.94, bench_z + 0.02), 0.009, cable_mat)
-	_rod_between(Vector3(-0.05, 0.94, bench_z + 0.02), Vector3(0.3, 0.935, bench_z), 0.009, cable_mat)
+	# caja de bornes en el frente de la dinamo; de ahí baja el cable a la mesa
+	# y corre pegado a ella hasta el borne rojo del multímetro
+	var term_box := _rbox(0.06, 0.045, 0.04, MAT_METAL_DARK)
+	term_box.position = Vector3(-0.42, 1.0, bench_z + 0.14)
+	var dyn_pts := [Vector3(-0.42, 1.0, bench_z + 0.165), Vector3(-0.4, 0.915, bench_z + 0.19), Vector3(-0.1, 0.912, bench_z + 0.15), Vector3(0.1, 0.912, bench_z + 0.09), Vector3(0.205, 0.92, bench_z + 0.06)]
+	_run_cable(dyn_pts, cable_mat)
 
 	# la manivela se monta en el extremo del eje del dinamo (eje X), no
 	# desplazada en Z: así gira coaxial con la bobina en vez de flotar
@@ -1006,6 +1010,17 @@ func _build_bench_station() -> void:
 	# yaw=0 en el waypoint "workbench"); con -PI/2 miraba para el otro lado
 	multi_screen.rotation.x = PI / 2.0
 	multi_screen.position = Vector3(0.3, 0.945, bench_z - 0.03)
+	# borne rojo (izq.), borne negro (der.) y selector giratorio
+	var jack_red := _cyl(0.011, 0.011, 0.03, _mat(Color8(0xd0, 0x39, 0x3a), 0.5))
+	jack_red.rotation.z = PI / 2.0
+	jack_red.position = Vector3(0.225, 0.92, bench_z + 0.06)
+	var jack_blk := _cyl(0.011, 0.011, 0.03, _mat(Color8(0x14, 0x15, 0x18), 0.5))
+	jack_blk.rotation.z = PI / 2.0
+	jack_blk.position = Vector3(0.375, 0.92, bench_z - 0.06)
+	var dial := _cyl(0.026, 0.026, 0.012, MAT_RUBBER, 14)
+	dial.position = Vector3(0.3, 0.946, bench_z + 0.055)
+	var dial_mark := _box(0.004, 0.004, 0.026, MAT_PLASTIC)
+	dial_mark.position = Vector3(0.3, 0.954, bench_z + 0.055)
 
 	# monitor de pruebas — apoyado justo sobre la superficie del banco
 	# (y=0.9), nunca hundido dentro de ella
@@ -1022,8 +1037,7 @@ func _build_bench_station() -> void:
 	# como un aparato suelto en la mesa, sin ninguna conexión visible a
 	# nada (y narrativamente tiene sentido: el monitor lee lo que mide
 	# el multímetro, que a su vez lee la dinamo)
-	_rod_between(Vector3(0.85, bench_top + 0.02, bench_z - 0.15), Vector3(0.48, 0.925, bench_z - 0.02), 0.009, cable_mat)
-	_rod_between(Vector3(0.48, 0.925, bench_z - 0.02), Vector3(0.3, 0.92, bench_z), 0.009, cable_mat)
+	_run_cable([Vector3(0.85, bench_top + 0.02, bench_z - 0.15), Vector3(0.8, 0.912, bench_z - 0.1), Vector3(0.55, 0.912, bench_z - 0.04), Vector3(0.4, 0.92, bench_z - 0.06)], cable_mat)
 	_build_power_run(Vector3(0.85, bench_top + 0.02, bench_z - 0.15), [Vector3(0.95, 0.9, bench_z - 0.42), Vector3(0.95, 0.01, bench_z - 0.55), Vector3(-1.4, 0.01, bench_z - 0.75)], cable_mat)
 
 	var wall_socket := _box(0.12, 0.12, 0.02, _mat(Color8(0xf2, 0xf0, 0xe8)))
