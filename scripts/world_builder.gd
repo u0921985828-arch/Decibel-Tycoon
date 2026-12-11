@@ -1021,6 +1021,38 @@ func _build_bench_station() -> void:
 	dial.position = Vector3(0.3, 0.946, bench_z + 0.055)
 	var dial_mark := _box(0.004, 0.004, 0.026, MAT_PLASTIC)
 	dial_mark.position = Vector3(0.3, 0.954, bench_z + 0.055)
+	# --- detalle fino del multímetro ---
+	var boot_mat := _mat(Color8(0x2b, 0x2d, 0x33), 0.9)
+	for bx in [-1.0, 1.0]:
+		for bz in [-1.0, 1.0]:
+			# protectores de goma en las 4 esquinas
+			var bumper := _rbox(0.03, 0.046, 0.03, boot_mat)
+			bumper.position = Vector3(0.3 + bx * 0.055, 0.92, bench_z + bz * 0.085)
+	# marco oscuro de la pantalla + dígitos LCD
+	var lcd_frame := _box(0.1, 0.004, 0.062, boot_mat)
+	lcd_frame.position = Vector3(0.3, 0.941, bench_z - 0.03)
+	var lcd_txt := Label3D.new()
+	lcd_txt.text = "12.40 V"
+	lcd_txt.font_size = 30
+	lcd_txt.pixel_size = 0.0011
+	lcd_txt.modulate = Color8(0x12, 0x3a, 0x22)
+	lcd_txt.rotation_degrees = Vector3(-90, 0, 0)
+	lcd_txt.position = Vector3(0.3, 0.9468, bench_z - 0.03)
+	add_child(lcd_txt)
+	# graduaciones alrededor del selector (10 marcas) y puntero
+	for ti in 10:
+		var ang := -PI * 0.75 + ti * (PI * 1.5 / 9.0)
+		var tick := _box(0.003, 0.002, 0.008, MAT_PLASTIC)
+		tick.position = Vector3(0.3 + sin(ang) * 0.037, 0.9465, bench_z + 0.055 - cos(ang) * 0.037)
+		tick.rotation.y = ang
+	# tres pulsadores (azul HOLD + 2 grises) y tope inclinable trasero
+	for bi in 3:
+		var btn := _rbox(0.022, 0.006, 0.012, _mat(Color8(0x3e, 0x7c, 0xd8)) if bi == 0 else MAT_PLASTIC)
+		btn.position = Vector3(0.3 + (bi - 1) * 0.034, 0.943, bench_z + 0.002)
+	var kick := _box(0.1, 0.012, 0.01, boot_mat)
+	kick.position = Vector3(0.3, 0.9, bench_z - 0.1)
+	var model_plate := _box(0.05, 0.001, 0.012, MAT_PLASTIC)
+	model_plate.position = Vector3(0.3, 0.9405, bench_z - 0.075)
 
 	# monitor de pruebas — apoyado justo sobre la superficie del banco
 	# (y=0.9), nunca hundido dentro de ella
@@ -1032,6 +1064,27 @@ func _build_bench_station() -> void:
 	var mon_screen := _plane(0.22, 0.15, _glow_mat(Color8(0x3e, 0xc1, 0xff), 0.5))
 	mon_screen.rotation.x = PI / 2.0
 	mon_screen.position = Vector3(0.85, mon_body.position.y, bench_z - 0.12)
+	# --- detalle fino del monitor ---
+	var mon_base := _rbox(0.16, 0.012, 0.11, MAT_METAL_DARK)
+	mon_base.position = Vector3(0.85, bench_top + 0.006, bench_z - 0.15)
+	var mon_hinge := _cyl(0.014, 0.014, 0.05, MAT_METAL, 10)
+	mon_hinge.rotation.z = PI / 2.0
+	mon_hinge.position = Vector3(0.85, bench_top + 0.15, bench_z - 0.16)
+	var mon_bezel_y: float = mon_body.position.y
+	for bi in 3:
+		var mb := _rbox(0.016, 0.008, 0.005, MAT_PLASTIC)
+		mb.position = Vector3(0.85 + 0.07 + bi * 0.0, mon_bezel_y - 0.088 + 0.0, bench_z - 0.123)
+		mb.position.x = 0.85 + 0.075 - bi * 0.022
+	var mon_led := _cyl(0.003, 0.003, 0.003, _glow_mat(Color8(0x3e, 0xff, 0x7a), 1.2), 8)
+	mon_led.rotation.x = PI / 2.0
+	mon_led.position = Vector3(0.85 - 0.1, mon_bezel_y - 0.088, bench_z - 0.123)
+	var mon_logo := _box(0.04, 0.006, 0.002, MAT_METAL)
+	mon_logo.position = Vector3(0.85, mon_bezel_y - 0.088, bench_z - 0.124)
+	for vi in 6:
+		var vent := _box(0.16, 0.004, 0.006, _mat(Color8(0x1a, 0x1b, 0x1f), 0.9))
+		vent.position = Vector3(0.85, mon_bezel_y + 0.06 - vi * 0.016, bench_z - 0.178)
+	var mon_inset := _box(0.234, 0.164, 0.004, _mat(Color8(0x1a, 0x1b, 0x1f), 0.7))
+	mon_inset.position = Vector3(0.85, mon_bezel_y, bench_z - 0.1235)
 
 	# cable del monitor al multímetro — sin esto el monitor quedaba
 	# como un aparato suelto en la mesa, sin ninguna conexión visible a
