@@ -17,7 +17,10 @@ const YARD_W := 7.0
 
 const SHELF_X := -ROOM.w / 2.0 + 0.4
 const TABLE_X := ROOM.w / 2.0 - 0.4
-const BENCH_Z := -3.0
+## Banco adelantado 0,6 m (antes -3.0): el pasillo entre su borde trasero y las
+## estaciones del fondo (proyectos, línea, cabina) era de 0,9 m y no se podía
+## trabajar en ellas con holgura; ahora son 1,5 m.
+const BENCH_Z := -2.4
 
 const EYE_Y := 1.55
 
@@ -37,7 +40,7 @@ const STATION_WORLD_POS := {
 static func waypoints() -> Dictionary:
 	return {
 		"overview": {"pos": Vector3(0.0, EYE_Y, 3.5), "yaw": 0.0, "pitch": -0.05},
-		"workbench": {"pos": Vector3(0.0, EYE_Y, -1.3), "yaw": 0.0, "pitch": -0.18},
+		"workbench": {"pos": Vector3(0.0, EYE_Y, -0.7), "yaw": 0.0, "pitch": -0.18},
 		"shelf": {"pos": Vector3(SHELF_X + 1.9, EYE_Y, 0.0), "yaw": PI / 2.0, "pitch": -0.08},
 		"table": {"pos": Vector3(TABLE_X - 1.9, EYE_Y, 0.0), "yaw": -PI / 2.0, "pitch": -0.08},
 		"salvage": {"pos": Vector3(SALVAGE_POS.x, EYE_Y, SALVAGE_POS.z - 1.6), "yaw": 0.0, "pitch": -0.12},
@@ -57,6 +60,10 @@ static func waypoints() -> Dictionary:
 const BENCH_FOOT := {"x0": -1.05, "x1": 1.05, "z0": BENCH_Z - 0.425, "z1": BENCH_Z + 0.425}
 const SHELF_FOOT := {"x0": SHELF_X - 0.31, "x1": SHELF_X + 0.31, "z0": -1.05, "z1": 1.05}
 const TABLE_FOOT := {"x0": TABLE_X - 0.775, "x1": TABLE_X + 0.175, "z0": -0.95, "z1": 0.95}
+## Estaciones del fondo: antes se atravesaban, no tenían cuerpo sólido.
+const PROJECTS_FOOT := {"x0": -1.8, "x1": -1.2, "z0": -4.8, "z1": -4.25}
+const LINEA_FOOT := {"x0": 0.14, "x1": 1.26, "z0": -4.8, "z1": -4.3}
+const BOOTH_FOOT := {"x0": 1.95, "x1": 2.85, "z0": -4.8, "z1": -4.0}
 const STOOL_FOOT := {"x0": 0.38, "x1": 0.82, "z0": BENCH_Z + 0.78, "z1": BENCH_Z + 1.22}
 const BIN_FOOT := {"x0": 1.12, "x1": 1.48, "z0": BENCH_Z + 0.62, "z1": BENCH_Z + 0.98}
 const YARD_POST_FOOT := {"x0": 2.34, "x1": 2.46, "z0": YARD_Z0 + 1.54, "z1": YARD_Z0 + 1.66}
@@ -115,6 +122,9 @@ static func clamp_player(pos: Vector3) -> Vector3:
 		out = _push_out_rect(out, TABLE_FOOT, PLAYER_MARGIN)
 		out = _push_out_rect(out, STOOL_FOOT, PLAYER_MARGIN)
 		out = _push_out_rect(out, BIN_FOOT, PLAYER_MARGIN)
+		out = _push_out_rect(out, PROJECTS_FOOT, PLAYER_MARGIN)
+		out = _push_out_rect(out, LINEA_FOOT, PLAYER_MARGIN)
+		out = _push_out_rect(out, BOOTH_FOOT, PLAYER_MARGIN)
 	elif out.z < ROOM.d / 2.0 + 0.5:
 		out.x = clampf(out.x, -DOOR_HALF + 0.1, DOOR_HALF - 0.1)
 	else:

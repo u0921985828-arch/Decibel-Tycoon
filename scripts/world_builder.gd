@@ -1153,7 +1153,7 @@ func _build_shelf_station() -> void:
 	# cajas de cartón apiladas
 	for cb in range(4):
 		var cbox := _box(0.32, 0.28, 0.32, MAT_CARDBOARD)
-		cbox.position = Vector3(shelf_x - 0.55, 0.14 + floor(cb / 2.0) * 0.3, -3.3 + fmod(cb, 2) * 0.38)
+		cbox.position = Vector3(shelf_x - 0.2, 0.14 + floor(cb / 2.0) * 0.3, -3.5 + fmod(cb, 2) * 0.38)
 		cbox.rotation.y = fmod(cb, 2) * 0.12
 
 
@@ -2180,7 +2180,7 @@ func _build_player_body() -> void:
 func _build_waypoints() -> void:
 	var shelf_x: float = WorldData.SHELF_X
 	var table_x: float = WorldData.TABLE_X
-	_add_marker("workbench", Vector3(0.0, 0.0, -2.0), "Dinamo")
+	_add_marker("workbench", Vector3(0.0, 0.0, -1.4), "Dinamo")
 	_add_marker("shelf", Vector3(shelf_x + 1.3, 0.0, 0.0), "Estantería")
 	_add_marker("table", Vector3(table_x - 1.3, 0.0, 0.0), "Mesa de diseño")
 	_add_marker("overview", Vector3(0.0, 0.0, 2.4), "Entrada")
