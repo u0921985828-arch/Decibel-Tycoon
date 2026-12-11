@@ -70,25 +70,81 @@ func _vbox(size: Vector3, mat: Material, pos: Vector3, parent: Node3D) -> MeshIn
 
 
 ## Manos y antebrazos en primera persona (estilo low-poly plano del resto del
-## juego): manga azul de mono de trabajo, puño, mano y pulgar.
+## juego): manga azul de mono de trabajo, puño, palma con nudillos, cuatro
+## dedos de tres falanges y pulgar de dos. Cada dedo es una cadena de
+## articulaciones que se curva con `_set_grip()` para agarrar herramientas.
+var _fingers: Array = []  # [{"hand": 0|1, "joints": [Node3D...], "weights": [..]}]
+var _grab_t := 0.0
+var _grip := [0.18, 0.18]
+
+
+func _build_finger(parent: Node3D, pos: Vector3, lens: Array, width: float, mat: Material, hand: int, yaw := 0.0, curl_w := 1.0) -> void:
+	var joints: Array = []
+	var cur := parent
+	var cur_pos := pos
+	for i in lens.size():
+		var j := Node3D.new()
+		j.position = cur_pos
+		if i == 0:
+			j.rotation.y = yaw
+		cur.add_child(j)
+		_vbox(Vector3(width, width * 0.9, lens[i]), mat, Vector3(0, 0, -lens[i] / 2.0), j)
+		if i == lens.size() - 1:
+			_vbox(Vector3(width * 0.8, width * 0.4, width * 0.8), _flat(Color8(0xf2, 0xd6, 0xc2), 0.6), Vector3(0, width * 0.46, -lens[i] + width * 0.4), j)  # uña
+		joints.append(j)
+		cur = j
+		cur_pos = Vector3(0, 0, -lens[i])
+	_fingers.append({"hand": hand, "joints": joints, "w": curl_w})
+
+
 func _build_viewmodel() -> void:
 	var sleeve := _flat(Color8(0x3b, 0x5b, 0x8c))
 	var cuff := _flat(Color8(0x2a, 0x42, 0x68))
 	var skin := _flat(Color8(0xe0, 0xac, 0x86), 0.7)
-	var glove_pad := _flat(Color8(0xc9, 0x93, 0x6d), 0.7)
-	for side in [-1.0, 1.0]:
+	var skin_dk := _flat(Color8(0xc9, 0x93, 0x6d), 0.7)
+	for hi in 2:
+		var side: float = -1.0 if hi == 0 else 1.0
 		var arm := Node3D.new()
-		arm.name = "ArmL" if side < 0.0 else "ArmR"
-		arm.position = Vector3(side * 0.19, -0.3, -0.3)
+		arm.name = "ArmL" if hi == 0 else "ArmR"
+		arm.position = Vector3(side * 0.18, -0.25, -0.32)
 		arm.scale = Vector3.ONE * 0.78
 		arm.rotation = Vector3(0.22, -side * 0.28, side * 0.1)
 		camera.add_child(arm)
 		_vbox(Vector3(0.085, 0.085, 0.3), sleeve, Vector3(0, 0, 0.12), arm)
 		_vbox(Vector3(0.095, 0.095, 0.04), cuff, Vector3(0, 0, -0.04), arm)
-		_vbox(Vector3(0.075, 0.04, 0.1), skin, Vector3(0, 0, -0.11), arm)
-		_vbox(Vector3(0.07, 0.03, 0.06), skin, Vector3(0, -0.004, -0.19), arm)
-		_vbox(Vector3(0.07, 0.008, 0.062), glove_pad, Vector3(0, -0.02, -0.19), arm)
-		_vbox(Vector3(0.026, 0.026, 0.07), skin, Vector3(-side * 0.052, 0.0, -0.1), arm).rotation.y = side * 0.5
+		_vbox(Vector3(0.07, 0.05, 0.03), skin, Vector3(0, 0, -0.075), arm)  # muñeca
+		var hand := Node3D.new()
+		hand.position = Vector3(0, 0, -0.095)
+		arm.add_child(hand)
+		_vbox(Vector3(0.082, 0.034, 0.085), skin, Vector3(0, 0, -0.045), hand)  # palma
+		_vbox(Vector3(0.084, 0.014, 0.02), skin_dk, Vector3(0, 0.02, -0.085), hand)  # nudillos
+		_vbox(Vector3(0.05, 0.006, 0.04), skin_dk, Vector3(0, -0.019, -0.04), hand)  # almohadilla
+		var lens := [[0.032, 0.022, 0.018], [0.036, 0.025, 0.02], [0.033, 0.023, 0.019], [0.027, 0.019, 0.016]]
+		for fi in 4:
+			_build_finger(hand, Vector3(-0.031 + fi * 0.0207, 0.0, -0.09), lens[fi], 0.0185, skin, hi)
+		# pulgar: sale del lado interior, más bajo, con dos falanges y su propio ángulo
+		_build_finger(hand, Vector3(-side * 0.04, -0.004, -0.03), [0.03, 0.024], 0.02, skin, hi, side * 0.75, 0.55)
+
+
+## Curva todos los dedos de una mano: 0 = abierta, 1 = puño.
+func _set_grip(hi: int, amount: float) -> void:
+	for f in _fingers:
+		if f["hand"] != hi:
+			continue
+		var js: Array = f["joints"]
+		var ang := [1.15, 1.35, 0.95]
+		for i in js.size():
+			(js[i] as Node3D).rotation.x = -amount * float(f["w"]) * ang[i]
+
+
+func _process(delta: float) -> void:
+	_grab_t = maxf(0.0, _grab_t - delta)
+	# mano derecha: cierra el puño al tocar; izquierda relajada con leve latido
+	var target_r := 0.95 if _grab_t > 0.0 else 0.2
+	_grip[1] = lerpf(_grip[1], target_r, minf(1.0, delta * 18.0))
+	_grip[0] = lerpf(_grip[0], 0.22, minf(1.0, delta * 8.0))
+	_set_grip(0, _grip[0])
+	_set_grip(1, _grip[1])
 
 
 ## Cuerpo invisible que solo proyecta sombra: al mirar al suelo o pasar junto
@@ -128,6 +184,7 @@ func _on_look_delta(delta: Vector2) -> void:
 
 
 func _on_tapped(screen_pos: Vector2) -> void:
+	_grab_t = 0.35
 	var from := camera.project_ray_origin(screen_pos)
 	var dir := camera.project_ray_normal(screen_pos)
 	var space := get_world_3d().direct_space_state
