@@ -72,6 +72,8 @@ func _ready() -> void:
 	GameState.tool_bought.connect(func(_id): _refresh_tool_props())
 	GameState.state_changed.connect(_refresh_tool_props)
 	_refresh_tool_props()
+	if not Engine.has_meta("sin_fusion"):
+		_merge_static_meshes()
 	_optimize_draws()
 
 
@@ -155,6 +157,86 @@ func _bp_into(bp: Dictionary, parent: Node3D, rim_mat: Material = null) -> void:
 		if part.has("rot"):
 			var r: Array = part["rot"]
 			node.rotation_degrees = Vector3(float(r[0]), float(r[1]), float(r[2]))
+
+
+## `Engine.set_meta("sin_fusion", true)` antes de cargar la escena conserva una
+## malla por pieza (para comparar capturas).
+## Piezas que el código muestra, oculta, anima o cambia después: no se fusionan.
+func _dynamic_roots() -> Array:
+	var r: Array = []
+	for n in [crank_pivot, models_group, _van_node]:
+		if n != null: r.append(n)
+	r.append_array(_tool_prop_nodes.values())
+	r.append_array(_appliance_nodes.values())
+	r.append_array(upgrade_meshes)
+	for k in _wear: r.append_array(_wear[k])
+	r.append_array(_debug_box_nodes)
+	return r
+
+
+func _mat_key(m: StandardMaterial3D) -> String:
+	if m.albedo_texture != null or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL \
+			or m.cull_mode != BaseMaterial3D.CULL_BACK or m.normal_enabled or m.emission_texture != null or m.uv1_scale != Vector3.ONE \
+			or m.vertex_color_use_as_albedo or m.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED or m.no_depth_test or m.metallic_texture != null:
+		return ""
+	return "%s|%.3f|%.3f|%s|%.3f" % [m.albedo_color.to_html(true), m.roughness, m.metallic, m.emission.to_html(false) if m.emission_enabled else "-", m.emission_energy_multiplier if m.emission_enabled else 0.0]
+
+
+## Rendimiento (web/móvil): fusiona las piezas estáticas de cada grupo que
+## comparten material y zona (3 m) en una sola malla — de ~700 mallas a unas
+## pocas decenas de llamadas de dibujo, conservando el recorte por cámara.
+func _merge_static_meshes() -> void:
+	var dyn := _dynamic_roots()
+	for grp in get_children():
+		if not (grp is Node3D) or not ["Sala", "Patio", "Panel_herramientas", "Estacion_dinamo", "Estacion_estanteria", "Estacion_mesa_diseno", "Estacion_proyectos", "Estacion_escucha", "Estacion_linea"].has(String(grp.name)):
+			continue
+		var buckets := {}
+		for mi in grp.find_children("*", "MeshInstance3D", true, false):
+			var m := mi as MeshInstance3D
+			if m.mesh == null or m.mesh.get_surface_count() != 1 or not m.is_visible_in_tree() or m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+				continue
+			if not (m.material_override is StandardMaterial3D) or m.mesh is ArrayMesh:
+				continue
+			var key := _mat_key(m.material_override as StandardMaterial3D)
+			if key == "":
+				continue
+			var skip := false
+			var a: Node = m
+			while a != null and a != grp:
+				if a in dyn or a is Interactable:
+					skip = true
+					break
+				a = a.get_parent()
+			if skip:
+				continue
+			var o: Vector3 = m.global_transform.origin
+			var cell := "%d_%d_%d" % [floori(o.x / 3.0), floori(o.y / 2.5), floori(o.z / 3.0)]
+			var tiny: bool = (m.get_aabb().size * m.global_transform.basis.get_scale()).length() < 0.10
+			var bk := key + ("|T" if tiny else "") + "#" + cell
+			if not buckets.has(bk):
+				buckets[bk] = []
+			buckets[bk].append(m)
+		var grp_inv: Transform3D = (grp as Node3D).global_transform.affine_inverse()
+		for bk in buckets:
+			var list: Array = buckets[bk]
+			if list.size() < 2:
+				continue
+			var st := SurfaceTool.new()
+			for m in list:
+				st.append_from((m as MeshInstance3D).mesh, 0, grp_inv * (m as MeshInstance3D).global_transform)
+			var merged := MeshInstance3D.new()
+			merged.mesh = st.commit()
+			merged.material_override = (list[0] as MeshInstance3D).material_override
+			merged.name = "Fusion_" + String(bk).get_slice("#", 1)
+			if String(bk).get_slice("#", 0).ends_with("|T"):
+				# detalle diminuto: sin sombra y solo de cerca
+				merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				merged.visibility_range_end = 10.0
+				merged.visibility_range_end_margin = 1.0
+			grp.add_child(merged)
+			for m in list:
+				(m as Node).get_parent().remove_child(m)
+				(m as Node).free()
 
 
 ## Rendimiento (web/móvil): lo diminuto no proyecta sombra y desaparece a
