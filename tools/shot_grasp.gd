@@ -19,11 +19,14 @@ func _initialize() -> void:
 		var node: Node3D = wb._appliance_nodes[id]
 		var c: Vector3 = node.get_node("Solido").global_position
 		var spot := Vector3.INF
-		for k in 24:
-			var a := float(k) / 24.0 * TAU
-			var cand := Vector3(c.x + sin(a) * 1.0, 1.55, c.z + cos(a) * 1.0)
-			if WorldData.clamp_player(cand).distance_to(cand) < 0.01:
-				spot = cand
+		for rad in [1.0, 1.3, 0.8, 1.6]:
+			for k in 24:
+				var a := float(k) / 24.0 * TAU
+				var cand := Vector3(c.x + sin(a) * rad, 1.55, c.z + cos(a) * rad)
+				if WorldData.clamp_player(cand).distance_to(cand) < 0.01:
+					spot = cand
+					break
+			if spot != Vector3.INF:
 				break
 		if spot == Vector3.INF:
 			print("SIN_SITIO ", id)

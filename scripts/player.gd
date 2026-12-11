@@ -486,7 +486,7 @@ func _update_character(delta: float) -> void:
 	character.global_rotation = Vector3(0.0, yaw, 0.0)
 	var sf := planar_vel.length() / WALK_SPEED
 	var rw := _reach_p if _reach_t > 0.0 else Vector3.INF
-	character.animate(delta, bob_phase, sf, _crouch, pitch, rw)
+	character.animate(delta, bob_phase, sf, _crouch, pitch, rw, _grasp_pose)
 	if third_person:
 		var o := global_position - Vector3(0, 0.25, 0)
 		var want := o + Basis(Vector3.UP, yaw + tp_orbit) * Vector3(0.45, 0.45, tp_dist)

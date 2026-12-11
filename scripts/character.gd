@@ -11,6 +11,7 @@ extends Node3D
 ## Cabeza, brazos y manos van en la capa 20 (solo en tercera persona).
 ## Origen = suelo, bajo el jugador; el frente es -Z.
 
+const CURL_SIGN := 1.0
 const TP_LAYER := 1 << 19
 const THIGH := 0.405
 const SHIN := 0.395
@@ -256,23 +257,40 @@ func _build_arm(side: float) -> void:
 	hand.position = Vector3(0, -FORE - 0.005, 0)
 	fore.add_child(hand)
 	_box(hand, Vector3(0.082, 0.085, 0.034), m_glove, Vector3(0, -0.044, 0), true)
+	var fingers: Array = []  # [id] = [joints]; id 0..3 índice→meñique, 4 pulgar
 	for fi in 4:
 		var fx := -0.0295 + fi * 0.0197
 		var fl: float = 0.07 - (0.008 if fi == 3 else 0.0) + (0.004 if fi == 1 or fi == 2 else 0.0)
+		var cur: Node3D = hand
+		var js: Array = []
 		for ph in 3:
 			var seg: float = fl * [0.46, 0.32, 0.22][ph]
-			var yoff: float = -0.088 - fl * [0.0, 0.46, 0.78][ph]
-			var fing := _box(hand, Vector3(0.017, seg, 0.017), m_glove if ph == 0 else m_skin, Vector3(fx, yoff - seg / 2.0, -0.002 - ph * 0.004), true)
-			fing.rotation.x = 0.12 + ph * 0.14
-	var th := _box(hand, Vector3(0.02, 0.05, 0.02), m_glove, Vector3(-side * 0.048, -0.045, -0.012), true)
-	th.rotation.z = side * 0.4
-	th.rotation.x = 0.2
+			var j := Node3D.new()
+			j.position = Vector3(fx, -0.088, -0.002) if ph == 0 else Vector3(0, -(fl * [0.46, 0.32, 0.22][ph - 1]), 0)
+			cur.add_child(j)
+			_box(j, Vector3(0.017, seg, 0.017), m_glove if ph == 0 else m_skin, Vector3(0, -seg / 2.0, 0), true)
+			js.append(j)
+			cur = j
+		fingers.append(js)
+	var tj: Array = []
+	var tcur: Node3D = hand
+	for ph in 2:
+		var tseg: float = 0.03
+		var j := Node3D.new()
+		j.position = Vector3(-side * 0.046, -0.03, -0.012) if ph == 0 else Vector3(0, -0.03, 0)
+		if ph == 0:
+			j.rotation = Vector3(0.2, 0.0, side * 0.45)
+		tcur.add_child(j)
+		_box(j, Vector3(0.02, tseg, 0.02), m_glove if ph == 0 else m_skin, Vector3(0, -tseg / 2.0, 0), true)
+		tj.append(j)
+		tcur = j
+	fingers.append(tj)
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.009
 	ring.outer_radius = 0.013
 	var rg := _mesh(hand, ring, m_gold, Vector3(0.0, -0.1, -0.002), true)
 	rg.scale = Vector3(1.1, 1.1, 1.1)
-	arms.append({"pivot": pivot, "upper": upper, "fore": fore, "side": side})
+	arms.append({"pivot": pivot, "upper": upper, "fore": fore, "side": side, "fingers": fingers, "cur": [0.2, 0.22, 0.25, 0.3, 0.2]})
 
 
 ## Base con el eje -Y a lo largo de `dir` (hueso que cuelga hacia abajo) y la cara
@@ -306,19 +324,19 @@ func _leg_ik(leg: Dictionary, hip_back: float, ankle_f: float, ankle_up: float, 
 ## `speed` = fracción de la velocidad de paseo (0..1.7); `crouch` = metros de agachado
 ## (0..0.8); `pitch` = hacia dónde mira la cabeza; `reach_world` = punto del mundo al
 ## que alarga la mano derecha (Vector3.INF = ninguno).
-func animate(delta: float, bob_phase: float, speed: float, crouch: float, pitch: float, reach_world: Vector3) -> void:
+func animate(delta: float, bob_phase: float, speed: float, crouch: float, pitch: float, reach_world: Vector3, grasp: Array = []) -> void:
 	if hips == null:
 		return
 	var sf := clampf(speed, 0.0, 1.7)
 	_walk = bob_phase
 	var c := clampf(crouch, 0.0, 0.8)
-	var lean := clampf(c / 0.75, 0.0, 1.0) * 0.95
+	var lean := clampf(c / 0.75, 0.0, 1.0) * 0.62
 	var eye_y := 1.55 - c
 	# posición del ojo respecto al pivote de la columna con el tronco inclinado `lean`
 	var ey := EYE_LOCAL.y * cos(lean) + EYE_LOCAL.z * sin(lean)
 	var ez := -EYE_LOCAL.y * sin(lean) + EYE_LOCAL.z * cos(lean)
 	var hip_y := eye_y - ey - SPINE_Y
-	var hip_back := -ez
+	var hip_back := -ez + 0.07 * clampf(c / 0.75, 0.0, 1.0)  # el tronco queda detrás de la cámara
 	hips.position = Vector3(0, hip_y, hip_back)
 	spine.rotation.x = -lean
 	head.rotation.x = clampf(pitch, -1.3, 1.1) + lean
@@ -361,3 +379,12 @@ func animate(delta: float, bob_phase: float, speed: float, crouch: float, pitch:
 		_aim(u, elbow, perp)
 		fo.position = sh_local + elbow
 		_aim(fo, hand - elbow, perp)
+		var goal: Array = grasp if (s > 0.0 and reach_world != Vector3.INF and grasp.size() == 5) else [0.2, 0.22, 0.25, 0.3, 0.2]
+		var cur: Array = a["cur"]
+		var ang := [1.15, 1.35, 0.95]
+		for fid in 5:
+			cur[fid] = lerpf(float(cur[fid]), float(goal[fid]), minf(1.0, delta * 10.0))
+			var js: Array = (a["fingers"] as Array)[fid]
+			for k in js.size():
+				var w := 1.0 if fid < 4 else 0.55
+				(js[k] as Node3D).rotation.x = CURL_SIGN * float(cur[fid]) * w * float(ang[k])
