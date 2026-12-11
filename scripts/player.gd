@@ -46,6 +46,62 @@ func _ready() -> void:
 
 	InputState.look_delta.connect(_on_look_delta)
 	InputState.tapped.connect(_on_tapped)
+	_build_viewmodel()
+	_build_shadow_body()
+
+
+func _flat(c: Color, rough := 0.85) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	return m
+
+
+func _vbox(size: Vector3, mat: Material, pos: Vector3, parent: Node3D) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+## Manos y antebrazos en primera persona (estilo low-poly plano del resto del
+## juego): manga azul de mono de trabajo, puño, mano y pulgar.
+func _build_viewmodel() -> void:
+	var sleeve := _flat(Color8(0x3b, 0x5b, 0x8c))
+	var cuff := _flat(Color8(0x2a, 0x42, 0x68))
+	var skin := _flat(Color8(0xe0, 0xac, 0x86), 0.7)
+	var glove_pad := _flat(Color8(0xc9, 0x93, 0x6d), 0.7)
+	for side in [-1.0, 1.0]:
+		var arm := Node3D.new()
+		arm.name = "ArmL" if side < 0.0 else "ArmR"
+		arm.position = Vector3(side * 0.19, -0.3, -0.3)
+		arm.scale = Vector3.ONE * 0.78
+		arm.rotation = Vector3(0.22, -side * 0.28, side * 0.1)
+		camera.add_child(arm)
+		_vbox(Vector3(0.085, 0.085, 0.3), sleeve, Vector3(0, 0, 0.12), arm)
+		_vbox(Vector3(0.095, 0.095, 0.04), cuff, Vector3(0, 0, -0.04), arm)
+		_vbox(Vector3(0.075, 0.04, 0.1), skin, Vector3(0, 0, -0.11), arm)
+		_vbox(Vector3(0.07, 0.03, 0.06), skin, Vector3(0, -0.004, -0.19), arm)
+		_vbox(Vector3(0.07, 0.008, 0.062), glove_pad, Vector3(0, -0.02, -0.19), arm)
+		_vbox(Vector3(0.026, 0.026, 0.07), skin, Vector3(-side * 0.052, 0.0, -0.1), arm).rotation.y = side * 0.5
+
+
+## Cuerpo invisible que solo proyecta sombra: al mirar al suelo o pasar junto
+## a una luz se ve la sombra del trabajador.
+func _build_shadow_body() -> void:
+	var mi := MeshInstance3D.new()
+	var cm := CapsuleMesh.new()
+	cm.radius = 0.22
+	cm.height = 1.65
+	mi.mesh = cm
+	mi.position = Vector3(0, 0.83, 0.05)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	add_child(mi)
 
 
 func teleport_to(key: String) -> void:
