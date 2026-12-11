@@ -82,6 +82,8 @@ func _on_tapped(screen_pos: Vector2) -> void:
 	var hit := space.intersect_ray(params)
 	if hit.is_empty():
 		return
+	if (hit["position"] as Vector3).distance_to(camera.global_position) >= LOOK_RANGE:
+		return
 	var node: Node3D = hit.collider
 	interacted.emit(node)
 
