@@ -64,8 +64,8 @@ const PHASES := [
 ## Costes ×30 y crecimiento +0.08 respecto a la versión inicial: medido con tools/soak.gd
 ## (bot a 2 giros/s) el final llega a las ~18 h en vez de a las 1,6 h.
 const UPGRADES_DEF := [
-	{"id": "solder", "name": "Dinamo reforzada",   "desc": "+1 W por giro de manivela", "baseCost": 360,   "costMult": 1.23, "type": "click",   "amount": 1.0,  "minPhase": 0},
-	{"id": "arm",    "name": "Brazo robótico",     "desc": "+0.5 W/s automático",       "baseCost": 1800,   "costMult": 1.24, "type": "passive", "amount": 0.5,  "minPhase": 0},
+	{"id": "solder", "name": "Dinamo reforzada",   "desc": "+1 W por giro de manivela", "baseCost": 90,   "costMult": 1.23, "type": "click",   "amount": 1.0,  "minPhase": 0},
+	{"id": "arm",    "name": "Brazo robótico",     "desc": "+0.5 W/s automático",       "baseCost": 540,   "costMult": 1.24, "type": "passive", "amount": 0.5,  "minPhase": 0},
 	{"id": "smd",    "name": "Estación SMD",       "desc": "+3 W/s automático",         "baseCost": 7800,  "costMult": 1.25, "type": "passive", "amount": 3.0,  "minPhase": 1},
 	{"id": "coils",  "name": "Bobinas de calidad", "desc": "+12 W/s automático",        "baseCost": 39000, "costMult": 1.26, "type": "passive", "amount": 12.0, "minPhase": 2},
 	{"id": "press",  "name": "Prensa de conos",    "desc": "+4 W por giro de manivela", "baseCost": 96000, "costMult": 1.24, "type": "click",   "amount": 4.0,  "minPhase": 2},
@@ -178,13 +178,13 @@ const GUIDE_TEXTS := [
 	"🎮 Usa WASD para moverte y el ratón para mirar. Acércate a la dinamo →",
 	"⚡ Acércate a la dinamo de la estantería y pulsa E para interactuar",
 	"✨ ¡Bien! Generaste W. Ahora abre el menú presionando TAB",
-	"🛒 Compra tu primera mejora en Mejorar (cuesta 12 W)",
+	"🛒 Sigue girando la manivela y compra tu primera mejora en Mejorar (la Dinamo reforzada cuesta 90 W)",
 	"✓ Excelente. Ahora ve a la mesa de diseño (el escritorio)",
 	"📐 Presiona E en la mesa para abrir el editor y diseña tu primer altavoz",
 	"🎵 Presiona 'Forjar' para fabricar. ¡Ahora eres un tycoon de audio!",
-	"🔧 Ve al desguace (patio) y abre su caja de herramientas: equipan el puesto y cada una ayuda distinto",
+	"🔧 Ve al desguace (patio) y abre su caja de herramientas: equipan el puesto y cada una ayuda distinto. La zona de hallazgos (600 W) y la cabina de escucha (1500 W) se abren al usarlas por primera vez",
 	"🎧 Cuando tengas un altavoz, llévalo a la cabina de escucha para medirlo y afinar sus estadísticas",
-	"🏭 Y en la línea de montaje puedes fabricar en serie un modelo ya diseñado, sin volver a la mesa",
+	"🏭 Y la línea de montaje (12000 W al usarla por primera vez) fabrica en serie un modelo ya diseñado, sin volver a la mesa",
 ]
 
 ## ---------------- Tiempo de taller ----------------
