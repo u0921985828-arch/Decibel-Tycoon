@@ -207,3 +207,7 @@ Commit c9388f6, pusheado a ccr-ebe58d9b-wr36m8.
   desde cero, que sería una función nueva, no una mejora
 
 - Colisiones v2: sólidos también para detalles de pared/patio (≥2 cm, no colgados de nodos dinámicos; 210 piezas); mano izquierda limita dedos como la derecha; dedos probados con 4 puntos por falange (radio 8,5 mm); palma se posa a 1,2 cm del aparato.
+
+- Personaje (scripts/character.gd): proporciones humanas (altura 1,67 m, cabeza 0,22, muslo 0,405, pierna 0,395, brazo 0,286, antebrazo 0,248), tronco/miembros por secciones elípticas (`_loft`), esqueleto caderas→columna→cuello→cabeza, IK de dos huesos en piernas (pie plano) y brazos; anima andar, sentadilla con tronco inclinado y alcanzar con la mano derecha. Cabeza/brazos/manos en capa 20 (solo tercera persona, tecla V); en primera persona se ve tronco y zapatillas al mirar abajo (PITCH_MIN −1.3).
+- Agarre de aparato (`Player.grasp_appliance`, tabla GRASP): borde superior lejano, el jugador da el paso que falta (`_approach`), se agacha y la mirada baja hacia el objeto (`_look_p`). Capturas: tools/shot_grasp.gd, tools/shot_character.gd.
+- Disco 0,2×0,07×0,2 del frente de la cabina = pirámide de espuma acústica (`_cone`), no es un fallo.

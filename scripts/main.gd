@@ -187,7 +187,7 @@ func _on_interacted(node: Node3D) -> void:
 		"aparato_hallado":
 			if not _unlock_or_toast("aparatos"):
 				return
-			player.reach_toward(it.global_position)
+			player.grasp_appliance(it.get_parent(), it.appliance_id)
 			ui.open_sheet("aparato", it.appliance_id)
 		"linea_station":
 			if not _unlock_or_toast("linea"):

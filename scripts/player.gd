@@ -13,7 +13,7 @@ const WALK_SPEED := 2.35
 const SPRINT_SPEED := 4.1
 const ACCEL := 16.0
 const FRICTION := 13.0
-const PITCH_MIN := -0.55
+const PITCH_MIN := -1.3
 const PITCH_MAX := 0.45
 const LOOK_RANGE := 3.4
 const TRAVEL_DUR := 0.65
@@ -47,7 +47,7 @@ func _ready() -> void:
 	InputState.look_delta.connect(_on_look_delta)
 	InputState.tapped.connect(_on_tapped)
 	_build_viewmodel()
-	_build_shadow_body()
+	_build_character()
 
 
 func _flat(c: Color, rough := 0.85) -> StandardMaterial3D:
@@ -227,7 +227,7 @@ func _process(delta: float) -> void:
 	# Ningún dedo puede entrar en un sólido (mueble, pared, aparato) ni en el mango.
 	var holding := _held_t > 0.0 and _grab_t <= 0.0
 	var reaching := _reach_t > 0.0
-	var target: Array = [0.95, 0.95, 0.95, 0.95, 0.95] if (_grab_t > 0.0 or reaching) else (HOLD_POSE if holding else IDLE_POSE)
+	var target: Array = _grasp_pose if (_grab_t > 0.0 or reaching) else (HOLD_POSE if holding else IDLE_POSE)
 	_cap_timer -= delta
 	if _cap_timer <= 0.0:
 		_cap_timer = 0.1
@@ -244,6 +244,7 @@ func _process(delta: float) -> void:
 		_pose_l[i] = lerpf(_pose_l[i], minf(float(IDLE_POSE[i]), float(_pose_cap_l[i])), minf(1.0, delta * 8.0))
 	_set_pose(0, _pose_l)
 	_update_arms(delta)
+	_update_character(delta)
 
 
 ## Los brazos se echan atrás y bajan cuando hay un sólido delante (pared, mueble,
@@ -252,7 +253,7 @@ func _update_arms(delta: float) -> void:
 	if _arm_base.size() < 2:
 		return
 	var space := get_world_3d().direct_space_state
-	var o := camera.global_position
+	var o := head.global_position
 	var fwd := -camera.global_transform.basis.z
 	var rgt := camera.global_transform.basis.x
 	var dn := -camera.global_transform.basis.y
@@ -268,12 +269,18 @@ func _update_arms(delta: float) -> void:
 	var want := clampf(0.62 - nearest, 0.0, 0.5)
 	_retract = lerpf(_retract, want, minf(1.0, delta * 14.0))
 	_reach_t = maxf(0.0, _reach_t - delta)
+	if _reach_t > 0.2 and _look_p != Vector3.INF:
+		# al agarrar, la mirada baja hacia el aparato para verlo mientras te agachas
+		var dv := _look_p - head.global_position
+		var goal := clampf(atan2(dv.y, Vector2(dv.x, dv.z).length()), PITCH_MIN, PITCH_MAX)
+		pitch = lerpf(pitch, goal, minf(1.0, delta * 5.0))
 	if _reach_t <= 0.0:
 		_crouch_target = 0.0
+		_approach = Vector3.INF
+	elif _approach != Vector3.INF:
+		var np := position.lerp(_approach, minf(1.0, delta * 4.0))
+		position = Vector3(np.x, position.y, np.z)
 	_crouch = lerpf(_crouch, _crouch_target, minf(1.0, delta * 6.0))
-	var pbody := get_node_or_null("PlayerBody") as Node3D
-	if pbody != null:
-		pbody.visible = _crouch < 0.05  # agachado el cuerpo taparía la vista
 	for hi in 2:
 		var arm := camera.get_node_or_null("ArmL" if hi == 0 else "ArmR") as Node3D
 		if arm == null:
@@ -298,7 +305,7 @@ func _update_arms(delta: float) -> void:
 ## se posa en la primera superficie sólida que encuentra en esa dirección.
 func reach_toward(target: Vector3) -> void:
 	var space := get_world_3d().direct_space_state
-	var o := camera.global_position
+	var o := head.global_position
 	var q := PhysicsRayQueryParameters3D.create(o, target + (target - o).normalized() * 0.3)
 	q.collision_mask = 4
 	q.collide_with_areas = false
@@ -311,6 +318,74 @@ func reach_toward(target: Vector3) -> void:
 	var horiz := Vector2(_reach_p.x - o.x, _reach_p.z - o.z).length()
 	if horiz < 1.6:
 		_crouch_target = clampf((o.y + _crouch) - _reach_p.y - 0.55, 0.0, 0.75)
+
+
+## Cómo se agarra cada aparato: `pose` = curva final de [índice, corazón, anular,
+## meñique, pulgar] y `inset` = cuánto antes del borde (m) queda el centro de la
+## palma, para que los dedos asomen y se curven sobre el borde. Los cascos son
+## pequeños (pinza), la puerta es una chapa fina (el pulgar se opone), y el resto
+## se agarra por el borde superior lejano con la mano abierta y los dedos por encima.
+const GRASP := {
+	"radio1": {"pose": [0.9, 0.95, 0.95, 0.95, 0.6], "inset": 0.05},
+	"cascos1": {"pose": [0.7, 0.8, 0.9, 0.95, 0.45], "inset": 0.03},
+	"tele1": {"pose": [0.9, 0.95, 0.95, 0.95, 0.6], "inset": 0.06},
+	"puerta1": {"pose": [0.95, 0.95, 0.95, 0.95, 0.35], "inset": 0.02},
+	"mueble1": {"pose": [0.9, 0.95, 0.95, 0.95, 0.6], "inset": 0.06},
+	"ampli1": {"pose": [0.9, 0.95, 0.95, 0.95, 0.55], "inset": 0.05},
+	"bafle1": {"pose": [0.9, 0.95, 0.95, 0.95, 0.6], "inset": 0.06},
+	"cabina1": {"pose": [0.9, 0.95, 0.95, 0.95, 0.55], "inset": 0.05},
+}
+var _approach := Vector3.INF
+var _grasp_pose: Array = [0.95, 0.95, 0.95, 0.95, 0.95]
+
+
+## Agarra un aparato por el borde superior más lejano a ti (el que mira en tu
+## misma dirección): la palma queda encima, antes del borde, y los dedos lo
+## rodean hasta tocar la cara. Sin caja sólida cae al agarre genérico.
+func grasp_appliance(node: Node3D, id: String) -> void:
+	var solid := node.get_node_or_null("Solido") as Node3D if node != null else null
+	var cs := solid.get_child(0) as CollisionShape3D if solid != null and solid.get_child_count() > 0 else null
+	if cs == null or not (cs.shape is BoxShape3D):
+		reach_toward(node.global_position if node != null else Vector3.ZERO)
+		return
+	var size: Vector3 = (cs.shape as BoxShape3D).size
+	var g := solid.global_transform
+	var fwd := -camera.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var eye := head.global_position
+	var best := -2.0
+	var pt := Vector3.ZERO
+	for ax in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+		var n_w: Vector3 = (g.basis * ax)
+		n_w.y = 0.0
+		n_w = n_w.normalized()
+		var d := n_w.dot(fwd)
+		if d <= best:
+			continue
+		best = d
+		# punto del borde más cercano a tu línea de visión, sin pasarse de las esquinas
+		var half: Vector3 = size / 2.0
+		var along: Vector3 = Vector3(ax.z, 0, ax.x)  # eje a lo largo del borde (local)
+		var edge_c: Vector3 = ax * (half.x if absf(ax.x) > 0.5 else half.z) + Vector3(0, half.y, 0)
+		var lim := (half.z if absf(ax.x) > 0.5 else half.x) - 0.04
+		var eye_l: Vector3 = g.affine_inverse() * eye
+		var tpar: float = clampf(eye_l.dot(along), -maxf(lim, 0.0), maxf(lim, 0.0))
+		pt = g * (edge_c + along * tpar)
+	var cfg: Dictionary = GRASP.get(id, {"pose": [0.9, 0.95, 0.95, 0.95, 0.6], "inset": 0.05})
+	_grasp_pose = cfg["pose"]
+	_reach_p = pt - fwd * float(cfg["inset"]) + Vector3(0, 0.026, 0)
+	_reach_t = 1.8
+	_look_p = solid.global_position + Vector3(0, 0.05, 0)
+	var horiz := Vector2(_reach_p.x - eye.x, _reach_p.z - eye.z).length()
+	if horiz > 0.55:
+		# el brazo llega a ~0,55 m: el jugador da el paso que falta (sin atravesar nada)
+		var dir := Vector3(_reach_p.x - eye.x, 0.0, _reach_p.z - eye.z).normalized()
+		_approach = WorldData.clamp_player(position + dir * (horiz - 0.5))
+	else:
+		_approach = Vector3.INF
+	if horiz < 2.2:
+		_crouch_target = clampf((eye.y + _crouch) - _reach_p.y - 0.55, 0.0, 0.75)
 
 
 func _blocked(p: Vector3, r: float) -> bool:
@@ -377,15 +452,60 @@ var _pose_r := [0.2, 0.22, 0.25, 0.3, 0.2]
 
 ## Cuerpo invisible que solo proyecta sombra: al mirar al suelo o pasar junto
 ## a una luz se ve la sombra del trabajador.
-func _build_shadow_body() -> void:
-	var mi := MeshInstance3D.new()
-	var cm := CapsuleMesh.new()
-	cm.radius = 0.22
-	cm.height = 1.65
-	mi.mesh = cm
-	mi.position = Vector3(0, 0.83, 0.05)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	add_child(mi)
+const CharacterScript = preload("res://scripts/character.gd")
+var character
+var third_person := false
+var tp_orbit := 0.0  # giro de la cámara en tercera persona alrededor del personaje (rad)
+var tp_dist := 2.3
+var _look_p := Vector3.INF
+
+
+func _build_character() -> void:
+	character = CharacterScript.new()
+	character.name = "Personaje"
+	add_child(character)
+	character.build()
+	character.top_level = true  # el origen es el suelo; se coloca cada frame
+
+
+## Alterna la vista en tercera persona (tecla V): cámara detrás del hombro, se ve
+## el personaje entero (cabeza, brazos, manos); sin viewmodel.
+func set_third_person(on: bool) -> void:
+	third_person = on
+	camera.cull_mask = 1048575 if on else 524287
+	for hn in ["ArmL", "ArmR"]:
+		var a := camera.get_node_or_null(hn) as Node3D
+		if a != null:
+			a.visible = not on
+
+
+func _update_character(delta: float) -> void:
+	if character == null:
+		return
+	character.global_position = Vector3(global_position.x, 0.0, global_position.z)
+	character.global_rotation = Vector3(0.0, yaw, 0.0)
+	var sf := planar_vel.length() / WALK_SPEED
+	var rw := _reach_p if _reach_t > 0.0 else Vector3.INF
+	character.animate(delta, bob_phase, sf, _crouch, pitch, rw)
+	if third_person:
+		var o := global_position - Vector3(0, 0.25, 0)
+		var want := o + Basis(Vector3.UP, yaw + tp_orbit) * Vector3(0.45, 0.45, tp_dist)
+		var q := PhysicsRayQueryParameters3D.create(o, want)
+		q.collision_mask = 4
+		q.collide_with_areas = false
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			want = (hit["position"] as Vector3).lerp(o, 0.08)
+		camera.global_position = want
+		camera.look_at(o, Vector3.UP)
+	else:
+		camera.position = Vector3.ZERO
+		camera.rotation = Vector3.ZERO
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_V:
+		set_third_person(not third_person)
 
 
 func teleport_to(key: String) -> void:
@@ -413,6 +533,7 @@ func _on_look_delta(delta: Vector2) -> void:
 
 func _on_tapped(screen_pos: Vector2) -> void:
 	_grab_t = 0.35
+	_grasp_pose = [0.95, 0.95, 0.95, 0.95, 0.95]
 	var from := camera.project_ray_origin(screen_pos)
 	var dir := camera.project_ray_normal(screen_pos)
 	var space := get_world_3d().direct_space_state
@@ -423,7 +544,7 @@ func _on_tapped(screen_pos: Vector2) -> void:
 	var hit := space.intersect_ray(params)
 	if hit.is_empty():
 		return
-	if (hit["position"] as Vector3).distance_to(camera.global_position) >= LOOK_RANGE:
+	if (hit["position"] as Vector3).distance_to(head.global_position) >= LOOK_RANGE:
 		return
 	var node: Node3D = hit.collider
 	interacted.emit(node)
@@ -523,7 +644,7 @@ func _update_look_prompt() -> void:
 	var target: Node3D = null
 	if ray.is_colliding():
 		var col := ray.get_collider()
-		if col is Node3D and ray.get_collision_point().distance_to(camera.global_position) < LOOK_RANGE:
+		if col is Node3D and ray.get_collision_point().distance_to(head.global_position) < LOOK_RANGE:
 			target = col
 	if target != current_look_target:
 		current_look_target = target
