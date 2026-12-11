@@ -2006,7 +2006,6 @@ func _render_models_list() -> void:
 				wps_l.add_theme_font_size_override("font_size", FS_LABEL)
 				wps_l.add_theme_color_override("font_color", ACCENT)
 				row.add_child(wps_l)
-				card.add_child(row)
 				card_col.add_child(card)
 
 				var stats_l := Label.new()
