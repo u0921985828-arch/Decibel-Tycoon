@@ -1,0 +1,252 @@
+{
+	"caja": {
+		"alto": 810,
+		"ancho": 1140,
+		"fondo": 450
+	},
+	"id": "aparato_mueble1",
+	"origen_caja_mm": [
+		-570,
+		-10,
+		-220
+	],
+	"piezas": [
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#4a4742",
+				"rugosidad": 0.85
+			},
+			"medidas_mm": [
+				1100,
+				750,
+				400
+			],
+			"nodo": "@MeshInstance3D@1301",
+			"pos_mm": [
+				0,
+				400,
+				0
+			]
+		},
+		{
+			"alto_mm": 40,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#33312e",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1302",
+			"pos_mm": [
+				-300,
+				450,
+				210
+			],
+			"radio_inf_mm": 140,
+			"radio_sup_mm": 140
+		},
+		{
+			"alto_mm": 40,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#33312e",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1303",
+			"pos_mm": [
+				300,
+				450,
+				210
+			],
+			"radio_inf_mm": 140,
+			"radio_sup_mm": 140
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#3ec1ff",
+				"emision": "#3ec1ff",
+				"rugosidad": 0.4
+			},
+			"medidas_mm": [
+				1140,
+				40,
+				440
+			],
+			"nodo": "@MeshInstance3D@1304",
+			"pos_mm": [
+				0,
+				780,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				50,
+				50,
+				50
+			],
+			"nodo": "@MeshInstance3D@1305",
+			"pos_mm": [
+				-500,
+				15,
+				-150
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				50,
+				50,
+				50
+			],
+			"nodo": "@MeshInstance3D@1306",
+			"pos_mm": [
+				-500,
+				15,
+				150
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				50,
+				50,
+				50
+			],
+			"nodo": "@MeshInstance3D@1307",
+			"pos_mm": [
+				500,
+				15,
+				-150
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				50,
+				50,
+				50
+			],
+			"nodo": "@MeshInstance3D@1308",
+			"pos_mm": [
+				500,
+				15,
+				150
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b583c",
+				"rugosidad": 0.95
+			},
+			"medidas_mm": [
+				900,
+				500,
+				10
+			],
+			"nodo": "@MeshInstance3D@1309",
+			"pos_mm": [
+				0,
+				450,
+				205
+			]
+		},
+		{
+			"alto_mm": 20,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1310",
+			"pos_mm": [
+				-50,
+				680,
+				210
+			],
+			"radio_inf_mm": 15,
+			"radio_sup_mm": 15
+		},
+		{
+			"alto_mm": 20,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1311",
+			"pos_mm": [
+				50,
+				680,
+				210
+			],
+			"radio_inf_mm": 15,
+			"radio_sup_mm": 15
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#33312e",
+				"rugosidad": 0.9
+			},
+			"medidas_mm": [
+				12,
+				700,
+				12
+			],
+			"nodo": "@MeshInstance3D@1312",
+			"pos_mm": [
+				0,
+				400,
+				205
+			]
+		}
+	],
+	"titulo": "Aparato Mueble de salón",
+	"unidad": "mm"
+}

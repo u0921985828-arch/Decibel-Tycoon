@@ -1,0 +1,180 @@
+{
+	"caja": {
+		"alto": 75,
+		"ancho": 160,
+		"fondo": 160
+	},
+	"id": "herramienta_camara_anecoica",
+	"origen_caja_mm": [
+		-80,
+		0,
+		-80
+	],
+	"piezas": [
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				160,
+				30,
+				160
+			],
+			"nodo": "@MeshInstance3D@1429",
+			"pos_mm": [
+				0,
+				15,
+				0
+			]
+		},
+		{
+			"alto_mm": 45,
+			"forma": "cono",
+			"material": {
+				"color": "#1b1c1f",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1430",
+			"pos_mm": [
+				-50,
+				52.5,
+				-50
+			],
+			"radio_inf_mm": 26,
+			"radio_sup_mm": 0
+		},
+		{
+			"alto_mm": 45,
+			"forma": "cono",
+			"material": {
+				"color": "#1b1c1f",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1431",
+			"pos_mm": [
+				-50,
+				52.5,
+				0
+			],
+			"radio_inf_mm": 26,
+			"radio_sup_mm": 0
+		},
+		{
+			"alto_mm": 45,
+			"forma": "cono",
+			"material": {
+				"color": "#1b1c1f",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1432",
+			"pos_mm": [
+				-50,
+				52.5,
+				50
+			],
+			"radio_inf_mm": 26,
+			"radio_sup_mm": 0
+		},
+		{
+			"alto_mm": 45,
+			"forma": "cono",
+			"material": {
+				"color": "#1b1c1f",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1433",
+			"pos_mm": [
+				0,
+				52.5,
+				-50
+			],
+			"radio_inf_mm": 26,
+			"radio_sup_mm": 0
+		},
+		{
+			"alto_mm": 45,
+			"forma": "cono",
+			"material": {
+				"color": "#1b1c1f",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1434",
+			"pos_mm": [
+				0,
+				52.5,
+				0
+			],
+			"radio_inf_mm": 26,
+			"radio_sup_mm": 0
+		},
+		{
+			"alto_mm": 45,
+			"forma": "cono",
+			"material": {
+				"color": "#1b1c1f",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1435",
+			"pos_mm": [
+				0,
+				52.5,
+				50
+			],
+			"radio_inf_mm": 26,
+			"radio_sup_mm": 0
+		},
+		{
+			"alto_mm": 45,
+			"forma": "cono",
+			"material": {
+				"color": "#1b1c1f",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1436",
+			"pos_mm": [
+				50,
+				52.5,
+				-50
+			],
+			"radio_inf_mm": 26,
+			"radio_sup_mm": 0
+		},
+		{
+			"alto_mm": 45,
+			"forma": "cono",
+			"material": {
+				"color": "#1b1c1f",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1437",
+			"pos_mm": [
+				50,
+				52.5,
+				0
+			],
+			"radio_inf_mm": 26,
+			"radio_sup_mm": 0
+		},
+		{
+			"alto_mm": 45,
+			"forma": "cono",
+			"material": {
+				"color": "#1b1c1f",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1438",
+			"pos_mm": [
+				50,
+				52.5,
+				50
+			],
+			"radio_inf_mm": 26,
+			"radio_sup_mm": 0
+		}
+	],
+	"titulo": "Herramienta camara_anecoica",
+	"unidad": "mm"
+}

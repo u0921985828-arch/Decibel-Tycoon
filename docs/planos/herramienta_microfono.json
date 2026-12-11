@@ -1,0 +1,106 @@
+{
+	"caja": {
+		"alto": 235,
+		"ancho": 90,
+		"fondo": 90
+	},
+	"id": "herramienta_microfono",
+	"origen_caja_mm": [
+		-45,
+		0,
+		-45
+	],
+	"piezas": [
+		{
+			"alto_mm": 10,
+			"forma": "cilindro",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@1423",
+			"pos_mm": [
+				0,
+				5,
+				0
+			],
+			"radio_inf_mm": 45,
+			"radio_sup_mm": 45
+		},
+		{
+			"alto_mm": 120,
+			"forma": "cilindro",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1424",
+			"pos_mm": [
+				0,
+				65,
+				0
+			],
+			"radio_inf_mm": 4,
+			"radio_sup_mm": 4
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#3b3f48",
+				"rugosidad": 0.55
+			},
+			"medidas_mm": [
+				18,
+				22,
+				18
+			],
+			"nodo": "@MeshInstance3D@1425",
+			"pos_mm": [
+				0,
+				130,
+				0
+			]
+		},
+		{
+			"alto_mm": 90,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				6.9
+			],
+			"material": {
+				"color": "#c7ccd4",
+				"metal": 0.6,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1426",
+			"pos_mm": [
+				15,
+				185,
+				0
+			],
+			"radio_inf_mm": 6,
+			"radio_sup_mm": 6
+		},
+		{
+			"forma": "esfera",
+			"material": {
+				"color": "#c7ccd4",
+				"metal": 0.6,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1427",
+			"pos_mm": [
+				24,
+				228,
+				0
+			],
+			"radio_mm": 6.5
+		}
+	],
+	"titulo": "Herramienta microfono",
+	"unidad": "mm"
+}

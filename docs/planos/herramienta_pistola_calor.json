@@ -1,0 +1,120 @@
+{
+	"caja": {
+		"alto": 130,
+		"ancho": 202,
+		"fondo": 39
+	},
+	"id": "herramienta_pistola_calor",
+	"origen_caja_mm": [
+		-119,
+		-112,
+		-18
+	],
+	"piezas": [
+		{
+			"alto_mm": 165,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#3a3d44",
+				"rugosidad": 0.4
+			},
+			"nodo": "@MeshInstance3D@1377",
+			"pos_mm": [
+				0,
+				0,
+				0
+			],
+			"radio_inf_mm": 17.5,
+			"radio_sup_mm": 17.5
+		},
+		{
+			"alto_mm": 38,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@1378",
+			"pos_mm": [
+				-100,
+				0,
+				0
+			],
+			"radio_inf_mm": 13,
+			"radio_sup_mm": 16.5
+		},
+		{
+			"alto_mm": 10,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@1379",
+			"pos_mm": [
+				70,
+				0,
+				0
+			],
+			"radio_inf_mm": 17.6,
+			"radio_sup_mm": 17.6
+		},
+		{
+			"alto_mm": 90,
+			"forma": "capsula",
+			"giro_grados": [
+				0,
+				0,
+				-20.1
+			],
+			"material": {
+				"color": "#24262b",
+				"rugosidad": 0.5
+			},
+			"nodo": "@MeshInstance3D@1380",
+			"pos_mm": [
+				50,
+				-65,
+				0
+			],
+			"radio_mm": 15
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#3b3f48",
+				"rugosidad": 0.55
+			},
+			"medidas_mm": [
+				12,
+				25,
+				10
+			],
+			"nodo": "@MeshInstance3D@1381",
+			"pos_mm": [
+				25,
+				-25,
+				16
+			]
+		}
+	],
+	"titulo": "Herramienta pistola_calor",
+	"unidad": "mm"
+}

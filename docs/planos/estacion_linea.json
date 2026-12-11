@@ -1,0 +1,160 @@
+{
+	"caja": {
+		"alto": 695,
+		"ancho": 1456,
+		"fondo": 833
+	},
+	"id": "estacion_linea",
+	"origen_caja_mm": [
+		150,
+		-10,
+		-4825
+	],
+	"piezas": [
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#2d3036",
+				"rugosidad": 0.8
+			},
+			"medidas_mm": [
+				1000,
+				300,
+				400
+			],
+			"nodo": "@MeshInstance3D@520",
+			"pos_mm": [
+				700,
+				150,
+				-4550
+			]
+		},
+		{
+			"caja_mm": [
+				1100,
+				220,
+				550
+			],
+			"forma": "ArrayMesh",
+			"material": {
+				"color": "#ffffff",
+				"rugosidad": 1
+			},
+			"nodo": "conveyor-long-stripe-sides",
+			"pos_mm": [
+				700,
+				300,
+				-4550
+			]
+		},
+		{
+			"caja_mm": [
+				178.5,
+				165,
+				150
+			],
+			"forma": "ArrayMesh",
+			"giro_grados": [
+				0,
+				17.2,
+				0
+			],
+			"material": {
+				"color": "#ffffff",
+				"rugosidad": 1
+			},
+			"nodo": "box-small",
+			"pos_mm": [
+				820,
+				520,
+				-4530
+			]
+		},
+		{
+			"caja_mm": [
+				178.5,
+				165,
+				150
+			],
+			"forma": "ArrayMesh",
+			"giro_grados": [
+				0,
+				-11.5,
+				0
+			],
+			"material": {
+				"color": "#ffffff",
+				"rugosidad": 1
+			},
+			"nodo": "box-small",
+			"pos_mm": [
+				1040,
+				520,
+				-4570
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#3b3f48",
+				"rugosidad": 0.55
+			},
+			"medidas_mm": [
+				160,
+				200,
+				100
+			],
+			"nodo": "@MeshInstance3D@524",
+			"pos_mm": [
+				1260,
+				100,
+				-4270
+			]
+		},
+		{
+			"alto_mm": 20,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#4ade80",
+				"emision": "#4ade80",
+				"rugosidad": 0.4
+			},
+			"nodo": "@MeshInstance3D@525",
+			"pos_mm": [
+				1260,
+				170,
+				-4315
+			],
+			"radio_inf_mm": 18,
+			"radio_sup_mm": 18
+		},
+		{
+			"alto_mm": 434.2,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				141.5,
+				90
+			],
+			"material": {
+				"color": "#1c1d20",
+				"rugosidad": 0.8
+			},
+			"nodo": "@MeshInstance3D@526",
+			"pos_mm": [
+				1430,
+				0,
+				-4135
+			],
+			"radio_inf_mm": 10,
+			"radio_sup_mm": 10
+		}
+	],
+	"titulo": "Estacion linea",
+	"unidad": "mm"
+}

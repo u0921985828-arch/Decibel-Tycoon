@@ -1,0 +1,222 @@
+{
+	"caja": {
+		"alto": 240,
+		"ancho": 237,
+		"fondo": 154
+	},
+	"id": "aparato_cascos1",
+	"origen_caja_mm": [
+		-96,
+		2,
+		-77
+	],
+	"piezas": [
+		{
+			"alto_mm": 16.5,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#33312e",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1259",
+			"pos_mm": [
+				0,
+				165,
+				0
+			],
+			"radio_inf_mm": 77,
+			"radio_sup_mm": 77
+		},
+		{
+			"alto_mm": 38.5,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#4a4742",
+				"rugosidad": 0.85
+			},
+			"nodo": "@MeshInstance3D@1260",
+			"pos_mm": [
+				-77,
+				93.5,
+				0
+			],
+			"radio_inf_mm": 38.5,
+			"radio_sup_mm": 38.5
+		},
+		{
+			"alto_mm": 5.5,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#b8bdcc",
+				"emision": "#b8bdcc",
+				"rugosidad": 0.4
+			},
+			"nodo": "@MeshInstance3D@1261",
+			"pos_mm": [
+				-77,
+				93.5,
+				19.2
+			],
+			"radio_inf_mm": 41.3,
+			"radio_sup_mm": 41.3
+		},
+		{
+			"alto_mm": 38.5,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#4a4742",
+				"rugosidad": 0.85
+			},
+			"nodo": "@MeshInstance3D@1262",
+			"pos_mm": [
+				77,
+				93.5,
+				0
+			],
+			"radio_inf_mm": 38.5,
+			"radio_sup_mm": 38.5
+		},
+		{
+			"alto_mm": 5.5,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#b8bdcc",
+				"emision": "#b8bdcc",
+				"rugosidad": 0.4
+			},
+			"nodo": "@MeshInstance3D@1263",
+			"pos_mm": [
+				77,
+				93.5,
+				19.2
+			],
+			"radio_inf_mm": 41.3,
+			"radio_sup_mm": 41.3
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				22,
+				33,
+				22
+			],
+			"nodo": "@MeshInstance3D@1264",
+			"pos_mm": [
+				0,
+				220,
+				0
+			]
+		},
+		{
+			"forma": "toro",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@1265",
+			"pos_mm": [
+				0,
+				93.5,
+				0
+			],
+			"radio_ext_mm": 83.6,
+			"radio_int_mm": 70.4
+		},
+		{
+			"alto_mm": 11,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#2a2b30",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1266",
+			"pos_mm": [
+				-66.2,
+				93.5,
+				0
+			],
+			"radio_inf_mm": 33,
+			"radio_sup_mm": 33
+		},
+		{
+			"alto_mm": 11,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#2a2b30",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1267",
+			"pos_mm": [
+				66.2,
+				93.5,
+				0
+			],
+			"radio_inf_mm": 33,
+			"radio_sup_mm": 33
+		},
+		{
+			"alto_mm": 101.7,
+			"forma": "cilindro",
+			"giro_grados": [
+				22.5,
+				155.6,
+				130.1
+			],
+			"material": {
+				"color": "#33312e",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1268",
+			"pos_mm": [
+				107.2,
+				35.7,
+				27.5
+			],
+			"radio_inf_mm": 3.3,
+			"radio_sup_mm": 3.3
+		}
+	],
+	"titulo": "Aparato Cascos rotos",
+	"unidad": "mm"
+}

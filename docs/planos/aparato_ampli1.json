@@ -1,0 +1,330 @@
+{
+	"caja": {
+		"alto": 232,
+		"ancho": 472,
+		"fondo": 368
+	},
+	"id": "aparato_ampli1",
+	"origen_caja_mm": [
+		-236,
+		128,
+		-176
+	],
+	"piezas": [
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				440,
+				176,
+				320
+			],
+			"nodo": "@MeshInstance3D@1316",
+			"pos_mm": [
+				0,
+				240,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#151210",
+				"rugosidad": 0.95
+			},
+			"medidas_mm": [
+				240,
+				24,
+				160
+			],
+			"nodo": "@MeshInstance3D@1317",
+			"pos_mm": [
+				40,
+				328,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#3ec1ff",
+				"emision": "#3ec1ff",
+				"rugosidad": 0.4
+			},
+			"medidas_mm": [
+				472,
+				24,
+				352
+			],
+			"nodo": "@MeshInstance3D@1318",
+			"pos_mm": [
+				0,
+				152,
+				0
+			]
+		},
+		{
+			"alto_mm": 24,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1319",
+			"pos_mm": [
+				-144,
+				240,
+				172
+			],
+			"radio_inf_mm": 20,
+			"radio_sup_mm": 20
+		},
+		{
+			"alto_mm": 24,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1320",
+			"pos_mm": [
+				-48,
+				240,
+				172
+			],
+			"radio_inf_mm": 20,
+			"radio_sup_mm": 20
+		},
+		{
+			"alto_mm": 24,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1321",
+			"pos_mm": [
+				48,
+				240,
+				172
+			],
+			"radio_inf_mm": 20,
+			"radio_sup_mm": 20
+		},
+		{
+			"alto_mm": 24,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1322",
+			"pos_mm": [
+				144,
+				240,
+				172
+			],
+			"radio_inf_mm": 20,
+			"radio_sup_mm": 20
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				400,
+				32,
+				9.6
+			],
+			"nodo": "@MeshInstance3D@1323",
+			"pos_mm": [
+				0,
+				344,
+				-96
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				400,
+				32,
+				9.6
+			],
+			"nodo": "@MeshInstance3D@1324",
+			"pos_mm": [
+				0,
+				344,
+				-48
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				400,
+				32,
+				9.6
+			],
+			"nodo": "@MeshInstance3D@1325",
+			"pos_mm": [
+				0,
+				344,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				400,
+				32,
+				9.6
+			],
+			"nodo": "@MeshInstance3D@1326",
+			"pos_mm": [
+				0,
+				344,
+				48
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				400,
+				32,
+				9.6
+			],
+			"nodo": "@MeshInstance3D@1327",
+			"pos_mm": [
+				0,
+				344,
+				96
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				16,
+				40,
+				64
+			],
+			"nodo": "@MeshInstance3D@1328",
+			"pos_mm": [
+				-224,
+				240,
+				160
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				16,
+				40,
+				64
+			],
+			"nodo": "@MeshInstance3D@1329",
+			"pos_mm": [
+				224,
+				240,
+				160
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#2a2b30",
+				"rugosidad": 0.9
+			},
+			"medidas_mm": [
+				48,
+				32,
+				48
+			],
+			"nodo": "@MeshInstance3D@1330",
+			"pos_mm": [
+				-176,
+				144,
+				96
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#2a2b30",
+				"rugosidad": 0.9
+			},
+			"medidas_mm": [
+				48,
+				32,
+				48
+			],
+			"nodo": "@MeshInstance3D@1331",
+			"pos_mm": [
+				176,
+				144,
+				96
+			]
+		}
+	],
+	"titulo": "Aparato Amplificador quemado",
+	"unidad": "mm"
+}

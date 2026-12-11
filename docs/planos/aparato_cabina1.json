@@ -1,0 +1,286 @@
+{
+	"caja": {
+		"alto": 200,
+		"ancho": 570,
+		"fondo": 755
+	},
+	"id": "aparato_cabina1",
+	"origen_caja_mm": [
+		-285,
+		10,
+		-370
+	],
+	"piezas": [
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				500,
+				180,
+				700
+			],
+			"nodo": "@MeshInstance3D@1351",
+			"pos_mm": [
+				0,
+				100,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#4a4742",
+				"rugosidad": 0.85
+			},
+			"medidas_mm": [
+				440,
+				30,
+				120
+			],
+			"nodo": "@MeshInstance3D@1352",
+			"pos_mm": [
+				0,
+				100,
+				-200
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#4a4742",
+				"rugosidad": 0.85
+			},
+			"medidas_mm": [
+				440,
+				30,
+				120
+			],
+			"nodo": "@MeshInstance3D@1353",
+			"pos_mm": [
+				0,
+				145,
+				-20
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#4a4742",
+				"rugosidad": 0.85
+			},
+			"medidas_mm": [
+				440,
+				30,
+				120
+			],
+			"nodo": "@MeshInstance3D@1354",
+			"pos_mm": [
+				0,
+				190,
+				160
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#e04ae8",
+				"emision": "#e04ae8",
+				"rugosidad": 0.4
+			},
+			"medidas_mm": [
+				540,
+				20,
+				740
+			],
+			"nodo": "@MeshInstance3D@1355",
+			"pos_mm": [
+				0,
+				200,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				30,
+				180,
+				100
+			],
+			"nodo": "@MeshInstance3D@1356",
+			"pos_mm": [
+				-270,
+				100,
+				300
+			]
+		},
+		{
+			"alto_mm": 10,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@1357",
+			"pos_mm": [
+				-270,
+				140,
+				355
+			],
+			"radio_inf_mm": 10,
+			"radio_sup_mm": 10
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				30,
+				180,
+				100
+			],
+			"nodo": "@MeshInstance3D@1358",
+			"pos_mm": [
+				270,
+				100,
+				300
+			]
+		},
+		{
+			"alto_mm": 10,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@1359",
+			"pos_mm": [
+				270,
+				140,
+				355
+			],
+			"radio_inf_mm": 10,
+			"radio_sup_mm": 10
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#e04ae8",
+				"emision": "#e04ae8",
+				"rugosidad": 0.4
+			},
+			"medidas_mm": [
+				25,
+				12,
+				10
+			],
+			"nodo": "@MeshInstance3D@1360",
+			"pos_mm": [
+				-100,
+				170,
+				355
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#e04ae8",
+				"emision": "#e04ae8",
+				"rugosidad": 0.4
+			},
+			"medidas_mm": [
+				25,
+				12,
+				10
+			],
+			"nodo": "@MeshInstance3D@1361",
+			"pos_mm": [
+				-30,
+				170,
+				355
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#e04ae8",
+				"emision": "#e04ae8",
+				"rugosidad": 0.4
+			},
+			"medidas_mm": [
+				25,
+				12,
+				10
+			],
+			"nodo": "@MeshInstance3D@1362",
+			"pos_mm": [
+				40,
+				170,
+				355
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#e04ae8",
+				"emision": "#e04ae8",
+				"rugosidad": 0.4
+			},
+			"medidas_mm": [
+				25,
+				12,
+				10
+			],
+			"nodo": "@MeshInstance3D@1363",
+			"pos_mm": [
+				110,
+				170,
+				355
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				300,
+				20,
+				30
+			],
+			"nodo": "@MeshInstance3D@1364",
+			"pos_mm": [
+				0,
+				50,
+				370
+			]
+		}
+	],
+	"titulo": "Aparato Equipo de cabina de directo",
+	"unidad": "mm"
+}

@@ -1,0 +1,280 @@
+{
+	"caja": {
+		"alto": 869,
+		"ancho": 576,
+		"fondo": 554
+	},
+	"id": "aparato_bafle1",
+	"origen_caja_mm": [
+		-284,
+		-12,
+		-266
+	],
+	"piezas": [
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#4a4742",
+				"rugosidad": 0.85
+			},
+			"medidas_mm": [
+				540,
+				828,
+				504
+			],
+			"nodo": "@MeshInstance3D@1335",
+			"pos_mm": [
+				0,
+				417.6,
+				0
+			]
+		},
+		{
+			"alto_mm": 57.6,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#33312e",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1336",
+			"pos_mm": [
+				0,
+				540,
+				259.2
+			],
+			"radio_inf_mm": 172.8,
+			"radio_sup_mm": 172.8
+		},
+		{
+			"forma": "caja",
+			"giro_grados": [
+				0,
+				0,
+				17.2
+			],
+			"material": {
+				"color": "#33312e",
+				"rugosidad": 0.9
+			},
+			"medidas_mm": [
+				36,
+				216,
+				14.4
+			],
+			"nodo": "@MeshInstance3D@1337",
+			"pos_mm": [
+				129.6,
+				684,
+				266.4
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#ffb020",
+				"emision": "#ffb020",
+				"rugosidad": 0.4
+			},
+			"medidas_mm": [
+				568.8,
+				28.8,
+				532.8
+			],
+			"nodo": "@MeshInstance3D@1338",
+			"pos_mm": [
+				0,
+				842.4,
+				0
+			]
+		},
+		{
+			"alto_mm": 28.8,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@1339",
+			"pos_mm": [
+				216,
+				36,
+				201.6
+			],
+			"radio_inf_mm": 50.4,
+			"radio_sup_mm": 50.4
+		},
+		{
+			"alto_mm": 36,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#33312e",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1340",
+			"pos_mm": [
+				0,
+				720,
+				259.2
+			],
+			"radio_inf_mm": 43.2,
+			"radio_sup_mm": 43.2
+		},
+		{
+			"alto_mm": 43.2,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@1341",
+			"pos_mm": [
+				-158.4,
+				216,
+				259.2
+			],
+			"radio_inf_mm": 36,
+			"radio_sup_mm": 36
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				36,
+				36,
+				518.4
+			],
+			"nodo": "@MeshInstance3D@1342",
+			"pos_mm": [
+				-266.4,
+				21.6,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				36,
+				36,
+				518.4
+			],
+			"nodo": "@MeshInstance3D@1343",
+			"pos_mm": [
+				-266.4,
+				806.4,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				36,
+				36,
+				518.4
+			],
+			"nodo": "@MeshInstance3D@1344",
+			"pos_mm": [
+				266.4,
+				21.6,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				36,
+				36,
+				518.4
+			],
+			"nodo": "@MeshInstance3D@1345",
+			"pos_mm": [
+				266.4,
+				806.4,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				21.6,
+				28.8,
+				144
+			],
+			"nodo": "@MeshInstance3D@1346",
+			"pos_mm": [
+				280.8,
+				576,
+				0
+			]
+		},
+		{
+			"alto_mm": 28.8,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@1347",
+			"pos_mm": [
+				-216,
+				36,
+				201.6
+			],
+			"radio_inf_mm": 50.4,
+			"radio_sup_mm": 50.4
+		}
+	],
+	"titulo": "Aparato Bafle de PA reventado",
+	"unidad": "mm"
+}

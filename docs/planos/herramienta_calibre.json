@@ -1,0 +1,136 @@
+{
+	"caja": {
+		"alto": 64,
+		"ancho": 220,
+		"fondo": 22
+	},
+	"id": "herramienta_calibre",
+	"origen_caja_mm": [
+		-85,
+		-40,
+		-11
+	],
+	"piezas": [
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				170,
+				12,
+				6
+			],
+			"nodo": "@MeshInstance3D@1388",
+			"pos_mm": [
+				0,
+				0,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				14,
+				40,
+				9
+			],
+			"nodo": "@MeshInstance3D@1389",
+			"pos_mm": [
+				-78,
+				-20,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				12,
+				36,
+				9
+			],
+			"nodo": "@MeshInstance3D@1390",
+			"pos_mm": [
+				-45,
+				-18,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				30,
+				20,
+				12
+			],
+			"nodo": "@MeshInstance3D@1391",
+			"pos_mm": [
+				-40,
+				12,
+				0
+			]
+		},
+		{
+			"alto_mm": 8,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#3b3f48",
+				"rugosidad": 0.55
+			},
+			"nodo": "@MeshInstance3D@1392",
+			"pos_mm": [
+				-15,
+				14,
+				0
+			],
+			"radio_inf_mm": 11,
+			"radio_sup_mm": 11
+		},
+		{
+			"alto_mm": 50,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1393",
+			"pos_mm": [
+				110,
+				0,
+				0
+			],
+			"radio_inf_mm": 2.2,
+			"radio_sup_mm": 2.2
+		}
+	],
+	"titulo": "Herramienta calibre",
+	"unidad": "mm"
+}

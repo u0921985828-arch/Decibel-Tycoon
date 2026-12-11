@@ -1,0 +1,101 @@
+{
+	"caja": {
+		"alto": 30,
+		"ancho": 138,
+		"fondo": 17
+	},
+	"id": "herramienta_iman",
+	"origen_caja_mm": [
+		-78,
+		-8,
+		-9
+	],
+	"piezas": [
+		{
+			"alto_mm": 100,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1383",
+			"pos_mm": [
+				0,
+				0,
+				0
+			],
+			"radio_inf_mm": 6,
+			"radio_sup_mm": 6
+		},
+		{
+			"alto_mm": 28,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#3ec1ff",
+				"rugosidad": 0.6
+			},
+			"nodo": "@MeshInstance3D@1384",
+			"pos_mm": [
+				-64,
+				0,
+				0
+			],
+			"radio_inf_mm": 8.5,
+			"radio_sup_mm": 8.5
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				4,
+				20,
+				6
+			],
+			"nodo": "@MeshInstance3D@1385",
+			"pos_mm": [
+				-64,
+				12,
+				0
+			]
+		},
+		{
+			"alto_mm": 10,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@1386",
+			"pos_mm": [
+				55,
+				0,
+				0
+			],
+			"radio_inf_mm": 7,
+			"radio_sup_mm": 7
+		}
+	],
+	"titulo": "Herramienta iman",
+	"unidad": "mm"
+}

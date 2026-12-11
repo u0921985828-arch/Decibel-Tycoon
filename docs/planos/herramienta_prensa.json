@@ -1,0 +1,135 @@
+{
+	"caja": {
+		"alto": 201,
+		"ancho": 175,
+		"fondo": 100
+	},
+	"id": "herramienta_prensa",
+	"origen_caja_mm": [
+		-65,
+		0,
+		-50
+	],
+	"piezas": [
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				130,
+				20,
+				100
+			],
+			"nodo": "@MeshInstance3D@1403",
+			"pos_mm": [
+				0,
+				10,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				32,
+				170,
+				32
+			],
+			"nodo": "@MeshInstance3D@1404",
+			"pos_mm": [
+				-45,
+				100,
+				0
+			]
+		},
+		{
+			"alto_mm": 34,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1405",
+			"pos_mm": [
+				-45,
+				180,
+				0
+			],
+			"radio_inf_mm": 13,
+			"radio_sup_mm": 13
+		},
+		{
+			"forma": "caja",
+			"giro_grados": [
+				0,
+				0,
+				6.9
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				140,
+				16,
+				16
+			],
+			"nodo": "@MeshInstance3D@1406",
+			"pos_mm": [
+				40,
+				185,
+				0
+			]
+		},
+		{
+			"alto_mm": 110,
+			"forma": "cilindro",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1407",
+			"pos_mm": [
+				-45,
+				115,
+				0
+			],
+			"radio_inf_mm": 9,
+			"radio_sup_mm": 9
+		},
+		{
+			"alto_mm": 12,
+			"forma": "cilindro",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@1408",
+			"pos_mm": [
+				-45,
+				58,
+				0
+			],
+			"radio_inf_mm": 14,
+			"radio_sup_mm": 14
+		}
+	],
+	"titulo": "Herramienta prensa",
+	"unidad": "mm"
+}

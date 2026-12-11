@@ -1,0 +1,128 @@
+{
+	"caja": {
+		"alto": 180,
+		"ancho": 140,
+		"fondo": 90
+	},
+	"id": "herramienta_fresadora",
+	"origen_caja_mm": [
+		-70,
+		-15,
+		-45
+	],
+	"piezas": [
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#3b3f48",
+				"rugosidad": 0.55
+			},
+			"medidas_mm": [
+				90,
+				10,
+				90
+			],
+			"nodo": "@MeshInstance3D@1416",
+			"pos_mm": [
+				0,
+				18,
+				0
+			]
+		},
+		{
+			"alto_mm": 130,
+			"forma": "cilindro",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@1417",
+			"pos_mm": [
+				0,
+				100,
+				0
+			],
+			"radio_inf_mm": 28,
+			"radio_sup_mm": 28
+		},
+		{
+			"alto_mm": 50,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#3b3f48",
+				"rugosidad": 0.55
+			},
+			"nodo": "@MeshInstance3D@1418",
+			"pos_mm": [
+				-45,
+				100,
+				0
+			],
+			"radio_inf_mm": 12,
+			"radio_sup_mm": 12
+		},
+		{
+			"alto_mm": 50,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#3b3f48",
+				"rugosidad": 0.55
+			},
+			"nodo": "@MeshInstance3D@1419",
+			"pos_mm": [
+				45,
+				100,
+				0
+			],
+			"radio_inf_mm": 12,
+			"radio_sup_mm": 12
+		},
+		{
+			"alto_mm": 12,
+			"forma": "cilindro",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1420",
+			"pos_mm": [
+				0,
+				155,
+				0
+			],
+			"radio_inf_mm": 31,
+			"radio_sup_mm": 31
+		},
+		{
+			"alto_mm": 30,
+			"forma": "cilindro",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1421",
+			"pos_mm": [
+				0,
+				0,
+				0
+			],
+			"radio_inf_mm": 4,
+			"radio_sup_mm": 4
+		}
+	],
+	"titulo": "Herramienta fresadora",
+	"unidad": "mm"
+}

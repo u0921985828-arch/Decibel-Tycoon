@@ -1,0 +1,265 @@
+{
+	"caja": {
+		"alto": 529,
+		"ancho": 447,
+		"fondo": 217
+	},
+	"id": "aparato_radio1",
+	"origen_caja_mm": [
+		-187,
+		0,
+		-102
+	],
+	"piezas": [
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#4a4742",
+				"rugosidad": 0.85
+			},
+			"medidas_mm": [
+				357,
+				221,
+				187
+			],
+			"nodo": "@MeshInstance3D@1243",
+			"pos_mm": [
+				0,
+				127.5,
+				0
+			]
+		},
+		{
+			"alto_mm": 25.5,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#33312e",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1244",
+			"pos_mm": [
+				85,
+				144.5,
+				102
+			],
+			"radio_inf_mm": 42.5,
+			"radio_sup_mm": 42.5
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#b8bdcc",
+				"emision": "#b8bdcc",
+				"rugosidad": 0.4
+			},
+			"medidas_mm": [
+				374,
+				25.5,
+				204
+			],
+			"nodo": "@MeshInstance3D@1245",
+			"pos_mm": [
+				0,
+				246.5,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#33312e",
+				"rugosidad": 0.9
+			},
+			"medidas_mm": [
+				136,
+				10.2,
+				8.5
+			],
+			"nodo": "@MeshInstance3D@1246",
+			"pos_mm": [
+				-85,
+				85,
+				98.6
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#33312e",
+				"rugosidad": 0.9
+			},
+			"medidas_mm": [
+				136,
+				10.2,
+				8.5
+			],
+			"nodo": "@MeshInstance3D@1247",
+			"pos_mm": [
+				-85,
+				127.5,
+				98.6
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#33312e",
+				"rugosidad": 0.9
+			},
+			"medidas_mm": [
+				136,
+				10.2,
+				8.5
+			],
+			"nodo": "@MeshInstance3D@1248",
+			"pos_mm": [
+				-85,
+				170,
+				98.6
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				255,
+				17,
+				25.5
+			],
+			"nodo": "@MeshInstance3D@1249",
+			"pos_mm": [
+				0,
+				280.5,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				17,
+				42.5,
+				25.5
+			],
+			"nodo": "@MeshInstance3D@1250",
+			"pos_mm": [
+				-119,
+				263.5,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				17,
+				42.5,
+				25.5
+			],
+			"nodo": "@MeshInstance3D@1251",
+			"pos_mm": [
+				119,
+				263.5,
+				0
+			]
+		},
+		{
+			"alto_mm": 309.4,
+			"forma": "cilindro",
+			"giro_grados": [
+				7.4,
+				-177.4,
+				19.6
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1252",
+			"pos_mm": [
+				204,
+				382.5,
+				-63.8
+			],
+			"radio_inf_mm": 5.1,
+			"radio_sup_mm": 5.1
+		},
+		{
+			"alto_mm": 21.3,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#33312e",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1253",
+			"pos_mm": [
+				85,
+				85,
+				102
+			],
+			"radio_inf_mm": 25.5,
+			"radio_sup_mm": 25.5
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#2a2b30",
+				"rugosidad": 0.9
+			},
+			"medidas_mm": [
+				42.5,
+				17,
+				42.5
+			],
+			"nodo": "@MeshInstance3D@1254",
+			"pos_mm": [
+				-153,
+				8.5,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#2a2b30",
+				"rugosidad": 0.9
+			},
+			"medidas_mm": [
+				42.5,
+				17,
+				42.5
+			],
+			"nodo": "@MeshInstance3D@1255",
+			"pos_mm": [
+				153,
+				8.5,
+				0
+			]
+		}
+	],
+	"titulo": "Aparato Radio de cocina",
+	"unidad": "mm"
+}

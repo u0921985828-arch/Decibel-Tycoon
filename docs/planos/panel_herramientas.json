@@ -1,0 +1,1499 @@
+{
+	"caja": {
+		"alto": 2220,
+		"ancho": 3620,
+		"fondo": 202
+	},
+	"id": "panel_herramientas",
+	"origen_caja_mm": [
+		-1810,
+		940,
+		-4825
+	],
+	"piezas": [
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#2c4f82",
+				"rugosidad": 0.9
+			},
+			"medidas_mm": [
+				3500,
+				2100,
+				30
+			],
+			"nodo": "@MeshInstance3D@157",
+			"pos_mm": [
+				0,
+				2050,
+				-4785
+			]
+		},
+		{
+			"forma": "plano",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#ffffff",
+				"rugosidad": 0.9
+			},
+			"medidas_mm": [
+				3500,
+				2100
+			],
+			"nodo": "@MeshInstance3D@158",
+			"pos_mm": [
+				0,
+				2050,
+				-4768
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#b97a3f",
+				"rugosidad": 0.75
+			},
+			"medidas_mm": [
+				3600,
+				60,
+				50
+			],
+			"nodo": "@MeshInstance3D@159",
+			"pos_mm": [
+				0,
+				970,
+				-4775
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#b97a3f",
+				"rugosidad": 0.75
+			},
+			"medidas_mm": [
+				3600,
+				60,
+				50
+			],
+			"nodo": "@MeshInstance3D@160",
+			"pos_mm": [
+				0,
+				3130,
+				-4775
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#b97a3f",
+				"rugosidad": 0.75
+			},
+			"medidas_mm": [
+				60,
+				2100,
+				50
+			],
+			"nodo": "@MeshInstance3D@161",
+			"pos_mm": [
+				-1780,
+				2050,
+				-4775
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#b97a3f",
+				"rugosidad": 0.75
+			},
+			"medidas_mm": [
+				60,
+				2100,
+				50
+			],
+			"nodo": "@MeshInstance3D@162",
+			"pos_mm": [
+				1780,
+				2050,
+				-4775
+			]
+		},
+		{
+			"alto_mm": 10,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@163",
+			"pos_mm": [
+				-1690,
+				1060,
+				-4760
+			],
+			"radio_inf_mm": 14,
+			"radio_sup_mm": 14
+		},
+		{
+			"alto_mm": 10,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@164",
+			"pos_mm": [
+				-1690,
+				3040,
+				-4760
+			],
+			"radio_inf_mm": 14,
+			"radio_sup_mm": 14
+		},
+		{
+			"alto_mm": 10,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@165",
+			"pos_mm": [
+				1690,
+				1060,
+				-4760
+			],
+			"radio_inf_mm": 14,
+			"radio_sup_mm": 14
+		},
+		{
+			"alto_mm": 10,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@166",
+			"pos_mm": [
+				1690,
+				3040,
+				-4760
+			],
+			"radio_inf_mm": 14,
+			"radio_sup_mm": 14
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#1a2e50",
+				"rugosidad": 0.95
+			},
+			"medidas_mm": [
+				620,
+				360,
+				4
+			],
+			"nodo": "@MeshInstance3D@167",
+			"pos_mm": [
+				-1200,
+				2500,
+				-4764
+			]
+		},
+		{
+			"alto_mm": 187,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#d0393a",
+				"rugosidad": 0.6
+			},
+			"nodo": "@MeshInstance3D@169",
+			"pos_mm": [
+				-1296.8,
+				2500,
+				-4715
+			],
+			"radio_inf_mm": 41.8,
+			"radio_sup_mm": 37.4
+		},
+		{
+			"alto_mm": 17.6,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#8c1f22",
+				"rugosidad": 0.6
+			},
+			"nodo": "@MeshInstance3D@170",
+			"pos_mm": [
+				-1354,
+				2500,
+				-4715
+			],
+			"radio_inf_mm": 40.7,
+			"radio_sup_mm": 40.7
+		},
+		{
+			"alto_mm": 17.6,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#8c1f22",
+				"rugosidad": 0.6
+			},
+			"nodo": "@MeshInstance3D@171",
+			"pos_mm": [
+				-1305.6,
+				2500,
+				-4715
+			],
+			"radio_inf_mm": 40.7,
+			"radio_sup_mm": 40.7
+		},
+		{
+			"alto_mm": 17.6,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#8c1f22",
+				"rugosidad": 0.6
+			},
+			"nodo": "@MeshInstance3D@172",
+			"pos_mm": [
+				-1257.2,
+				2500,
+				-4715
+			],
+			"radio_inf_mm": 40.7,
+			"radio_sup_mm": 40.7
+		},
+		{
+			"alto_mm": 30.8,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@173",
+			"pos_mm": [
+				-1189,
+				2500,
+				-4715
+			],
+			"radio_inf_mm": 42.9,
+			"radio_sup_mm": 42.9
+		},
+		{
+			"alto_mm": 143,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@174",
+			"pos_mm": [
+				-1101,
+				2500,
+				-4715
+			],
+			"radio_inf_mm": 9.9,
+			"radio_sup_mm": 9.9
+		},
+		{
+			"alto_mm": 26.4,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@175",
+			"pos_mm": [
+				-1017.4,
+				2500,
+				-4715
+			],
+			"radio_inf_mm": 8.8,
+			"radio_sup_mm": 8.8
+		},
+		{
+			"alto_mm": 110,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@176",
+			"pos_mm": [
+				-1310,
+				2447.2,
+				-4770
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"alto_mm": 39.6,
+			"forma": "cilindro",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@177",
+			"pos_mm": [
+				-1310,
+				2462.6,
+				-4706.2
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"alto_mm": 110,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@178",
+			"pos_mm": [
+				-1101,
+				2478,
+				-4770
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"alto_mm": 39.6,
+			"forma": "cilindro",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@179",
+			"pos_mm": [
+				-1101,
+				2493.4,
+				-4706.2
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#1a2e50",
+				"rugosidad": 0.95
+			},
+			"medidas_mm": [
+				620,
+				360,
+				4
+			],
+			"nodo": "@MeshInstance3D@181",
+			"pos_mm": [
+				0,
+				2500,
+				-4764
+			]
+		},
+		{
+			"alto_mm": 363,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#3a3d44",
+				"rugosidad": 0.4
+			},
+			"nodo": "@MeshInstance3D@183",
+			"pos_mm": [
+				0,
+				2540,
+				-4715
+			],
+			"radio_inf_mm": 38.5,
+			"radio_sup_mm": 38.5
+		},
+		{
+			"alto_mm": 83.6,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@184",
+			"pos_mm": [
+				-220,
+				2540,
+				-4715
+			],
+			"radio_inf_mm": 28.6,
+			"radio_sup_mm": 36.3
+		},
+		{
+			"alto_mm": 22,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@185",
+			"pos_mm": [
+				154,
+				2540,
+				-4715
+			],
+			"radio_inf_mm": 38.7,
+			"radio_sup_mm": 38.7
+		},
+		{
+			"alto_mm": 198,
+			"forma": "capsula",
+			"giro_grados": [
+				0,
+				0,
+				-20.1
+			],
+			"material": {
+				"color": "#24262b",
+				"rugosidad": 0.5
+			},
+			"nodo": "@MeshInstance3D@186",
+			"pos_mm": [
+				110,
+				2397,
+				-4715
+			],
+			"radio_mm": 33
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#3b3f48",
+				"rugosidad": 0.55
+			},
+			"medidas_mm": [
+				26.4,
+				55,
+				22
+			],
+			"nodo": "@MeshInstance3D@187",
+			"pos_mm": [
+				55,
+				2485,
+				-4679.8
+			]
+		},
+		{
+			"alto_mm": 110,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@188",
+			"pos_mm": [
+				-165,
+				2489.4,
+				-4770
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"alto_mm": 39.6,
+			"forma": "cilindro",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@189",
+			"pos_mm": [
+				-165,
+				2504.8,
+				-4706.2
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"alto_mm": 110,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@190",
+			"pos_mm": [
+				0,
+				2489.4,
+				-4770
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"alto_mm": 39.6,
+			"forma": "cilindro",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@191",
+			"pos_mm": [
+				0,
+				2504.8,
+				-4706.2
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#1a2e50",
+				"rugosidad": 0.95
+			},
+			"medidas_mm": [
+				620,
+				360,
+				4
+			],
+			"nodo": "@MeshInstance3D@193",
+			"pos_mm": [
+				1200,
+				2500,
+				-4764
+			]
+		},
+		{
+			"alto_mm": 220,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@195",
+			"pos_mm": [
+				1200,
+				2500,
+				-4715
+			],
+			"radio_inf_mm": 13.2,
+			"radio_sup_mm": 13.2
+		},
+		{
+			"alto_mm": 61.6,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#3ec1ff",
+				"rugosidad": 0.6
+			},
+			"nodo": "@MeshInstance3D@196",
+			"pos_mm": [
+				1059.2,
+				2500,
+				-4715
+			],
+			"radio_inf_mm": 18.7,
+			"radio_sup_mm": 18.7
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				8.8,
+				44,
+				13.2
+			],
+			"nodo": "@MeshInstance3D@197",
+			"pos_mm": [
+				1059.2,
+				2526.4,
+				-4715
+			]
+		},
+		{
+			"alto_mm": 22,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@198",
+			"pos_mm": [
+				1321,
+				2500,
+				-4715
+			],
+			"radio_inf_mm": 15.4,
+			"radio_sup_mm": 15.4
+		},
+		{
+			"alto_mm": 110,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@199",
+			"pos_mm": [
+				1101,
+				2475.8,
+				-4770
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"alto_mm": 39.6,
+			"forma": "cilindro",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@200",
+			"pos_mm": [
+				1101,
+				2491.2,
+				-4706.2
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"alto_mm": 110,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@201",
+			"pos_mm": [
+				1277,
+				2475.8,
+				-4770
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"alto_mm": 39.6,
+			"forma": "cilindro",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@202",
+			"pos_mm": [
+				1277,
+				2491.2,
+				-4706.2
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#1a2e50",
+				"rugosidad": 0.95
+			},
+			"medidas_mm": [
+				620,
+				360,
+				4
+			],
+			"nodo": "@MeshInstance3D@204",
+			"pos_mm": [
+				-1200,
+				1700,
+				-4764
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				374,
+				26.4,
+				13.2
+			],
+			"nodo": "@MeshInstance3D@206",
+			"pos_mm": [
+				-1200,
+				1700,
+				-4715
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				30.8,
+				88,
+				19.8
+			],
+			"nodo": "@MeshInstance3D@207",
+			"pos_mm": [
+				-1371.6,
+				1656,
+				-4715
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				26.4,
+				79.2,
+				19.8
+			],
+			"nodo": "@MeshInstance3D@208",
+			"pos_mm": [
+				-1299,
+				1660.4,
+				-4715
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				66,
+				44,
+				26.4
+			],
+			"nodo": "@MeshInstance3D@209",
+			"pos_mm": [
+				-1288,
+				1726.4,
+				-4715
+			]
+		},
+		{
+			"alto_mm": 17.6,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#3b3f48",
+				"rugosidad": 0.55
+			},
+			"nodo": "@MeshInstance3D@210",
+			"pos_mm": [
+				-1233,
+				1730.8,
+				-4715
+			],
+			"radio_inf_mm": 24.2,
+			"radio_sup_mm": 24.2
+		},
+		{
+			"alto_mm": 110,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@211",
+			"pos_mm": [
+				-958,
+				1700,
+				-4715
+			],
+			"radio_inf_mm": 4.8,
+			"radio_sup_mm": 4.8
+		},
+		{
+			"alto_mm": 110,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@212",
+			"pos_mm": [
+				-1244,
+				1675.8,
+				-4770
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"alto_mm": 39.6,
+			"forma": "cilindro",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@213",
+			"pos_mm": [
+				-1244,
+				1691.2,
+				-4706.2
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"alto_mm": 110,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@214",
+			"pos_mm": [
+				-1046,
+				1675.8,
+				-4770
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"alto_mm": 39.6,
+			"forma": "cilindro",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@215",
+			"pos_mm": [
+				-1046,
+				1691.2,
+				-4706.2
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#1a2e50",
+				"rugosidad": 0.95
+			},
+			"medidas_mm": [
+				620,
+				360,
+				4
+			],
+			"nodo": "@MeshInstance3D@217",
+			"pos_mm": [
+				0,
+				1700,
+				-4764
+			]
+		},
+		{
+			"alto_mm": 286,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#c7ccd4",
+				"metal": 0.6,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@219",
+			"pos_mm": [
+				-22,
+				1700,
+				-4715
+			],
+			"radio_inf_mm": 24.2,
+			"radio_sup_mm": 24.2
+		},
+		{
+			"forma": "esfera",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@220",
+			"pos_mm": [
+				143,
+				1700,
+				-4715
+			],
+			"radio_mm": 27.5
+		},
+		{
+			"alto_mm": 26.4,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#2a2b30",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@221",
+			"pos_mm": [
+				99,
+				1700,
+				-4715
+			],
+			"radio_inf_mm": 27.5,
+			"radio_sup_mm": 27.5
+		},
+		{
+			"alto_mm": 66,
+			"forma": "capsula",
+			"material": {
+				"color": "#3b3f48",
+				"rugosidad": 0.55
+			},
+			"nodo": "@MeshInstance3D@222",
+			"pos_mm": [
+				-44,
+				1700,
+				-4715
+			],
+			"radio_mm": 33
+		},
+		{
+			"forma": "toro",
+			"material": {
+				"color": "#2a2b30",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@223",
+			"pos_mm": [
+				-198,
+				1656,
+				-4715
+			],
+			"radio_ext_mm": 74.8,
+			"radio_int_mm": 57.2
+		},
+		{
+			"alto_mm": 66,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@224",
+			"pos_mm": [
+				-198,
+				1700,
+				-4715
+			],
+			"radio_inf_mm": 11,
+			"radio_sup_mm": 11
+		},
+		{
+			"alto_mm": 110,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@225",
+			"pos_mm": [
+				-110,
+				1656,
+				-4770
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"alto_mm": 39.6,
+			"forma": "cilindro",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@226",
+			"pos_mm": [
+				-110,
+				1671.4,
+				-4706.2
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"alto_mm": 110,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@227",
+			"pos_mm": [
+				110,
+				1656,
+				-4770
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"alto_mm": 39.6,
+			"forma": "cilindro",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@228",
+			"pos_mm": [
+				110,
+				1671.4,
+				-4706.2
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#1a2e50",
+				"rugosidad": 0.95
+			},
+			"medidas_mm": [
+				620,
+				360,
+				4
+			],
+			"nodo": "@MeshInstance3D@230",
+			"pos_mm": [
+				1200,
+				1700,
+				-4764
+			]
+		},
+		{
+			"alto_mm": 66,
+			"forma": "capsula",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@232",
+			"pos_mm": [
+				1200,
+				1623,
+				-4715
+			],
+			"radio_mm": 154
+		},
+		{
+			"alto_mm": 13.2,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@233",
+			"pos_mm": [
+				1200,
+				1700,
+				-4745.8
+			],
+			"radio_inf_mm": 88,
+			"radio_sup_mm": 88
+		},
+		{
+			"alto_mm": 52.8,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#e08a3a",
+				"metal": 0.55,
+				"rugosidad": 0.28
+			},
+			"nodo": "@MeshInstance3D@234",
+			"pos_mm": [
+				1200,
+				1700,
+				-4715
+			],
+			"radio_inf_mm": 66,
+			"radio_sup_mm": 66
+		},
+		{
+			"alto_mm": 110,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@235",
+			"pos_mm": [
+				1200,
+				1700,
+				-4715
+			],
+			"radio_inf_mm": 17.6,
+			"radio_sup_mm": 17.6
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				132,
+				17.6,
+				17.6
+			],
+			"nodo": "@MeshInstance3D@236",
+			"pos_mm": [
+				1266,
+				1700,
+				-4657.8
+			]
+		},
+		{
+			"alto_mm": 52.8,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#3b3f48",
+				"rugosidad": 0.55
+			},
+			"nodo": "@MeshInstance3D@237",
+			"pos_mm": [
+				1332,
+				1700,
+				-4649
+			],
+			"radio_inf_mm": 15.4,
+			"radio_sup_mm": 15.4
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#3b3f48",
+				"rugosidad": 0.55
+			},
+			"medidas_mm": [
+				66,
+				44,
+				39.6
+			],
+			"nodo": "@MeshInstance3D@238",
+			"pos_mm": [
+				1079,
+				1700,
+				-4715
+			]
+		},
+		{
+			"alto_mm": 110,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@239",
+			"pos_mm": [
+				1090,
+				1590,
+				-4770
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"alto_mm": 39.6,
+			"forma": "cilindro",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@240",
+			"pos_mm": [
+				1090,
+				1605.4,
+				-4706.2
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"alto_mm": 110,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@241",
+			"pos_mm": [
+				1310,
+				1590,
+				-4770
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		},
+		{
+			"alto_mm": 39.6,
+			"forma": "cilindro",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@242",
+			"pos_mm": [
+				1310,
+				1605.4,
+				-4706.2
+			],
+			"radio_inf_mm": 7.7,
+			"radio_sup_mm": 7.7
+		}
+	],
+	"titulo": "Panel herramientas",
+	"unidad": "mm"
+}

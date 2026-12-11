@@ -1,0 +1,313 @@
+{
+	"caja": {
+		"alto": 785,
+		"ancho": 544,
+		"fondo": 757
+	},
+	"id": "aparato_tele1",
+	"origen_caja_mm": [
+		-272,
+		-17,
+		-506
+	],
+	"piezas": [
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#4a4742",
+				"rugosidad": 0.85
+			},
+			"medidas_mm": [
+				510,
+				467.5,
+				467.5
+			],
+			"nodo": "@MeshInstance3D@1272",
+			"pos_mm": [
+				0,
+				255,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#1a1c22",
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				357,
+				289,
+				25.5
+			],
+			"nodo": "@MeshInstance3D@1273",
+			"pos_mm": [
+				0,
+				280.5,
+				229.5
+			]
+		},
+		{
+			"forma": "caja",
+			"giro_grados": [
+				0,
+				0,
+				28.6
+			],
+			"material": {
+				"color": "#33312e",
+				"rugosidad": 0.9
+			},
+			"medidas_mm": [
+				255,
+				12.8,
+				8.5
+			],
+			"nodo": "@MeshInstance3D@1274",
+			"pos_mm": [
+				17,
+				280.5,
+				246.5
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#4ade80",
+				"emision": "#4ade80",
+				"rugosidad": 0.4
+			},
+			"medidas_mm": [
+				544,
+				25.5,
+				501.5
+			],
+			"nodo": "@MeshInstance3D@1275",
+			"pos_mm": [
+				0,
+				25.5,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#33312e",
+				"rugosidad": 0.9
+			},
+			"medidas_mm": [
+				340,
+				323,
+				297.5
+			],
+			"nodo": "@MeshInstance3D@1276",
+			"pos_mm": [
+				0,
+				255,
+				-357
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#3b3f48",
+				"rugosidad": 0.55
+			},
+			"medidas_mm": [
+				425,
+				357,
+				17
+			],
+			"nodo": "@MeshInstance3D@1277",
+			"pos_mm": [
+				0,
+				280.5,
+				225.2
+			]
+		},
+		{
+			"alto_mm": 17,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@1278",
+			"pos_mm": [
+				229.5,
+				357,
+				238
+			],
+			"radio_inf_mm": 21.3,
+			"radio_sup_mm": 21.3
+		},
+		{
+			"alto_mm": 17,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@1279",
+			"pos_mm": [
+				229.5,
+				255,
+				238
+			],
+			"radio_inf_mm": 21.3,
+			"radio_sup_mm": 21.3
+		},
+		{
+			"alto_mm": 17,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@1280",
+			"pos_mm": [
+				229.5,
+				153,
+				238
+			],
+			"radio_inf_mm": 21.3,
+			"radio_sup_mm": 21.3
+		},
+		{
+			"alto_mm": 345.2,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				180,
+				-38
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1281",
+			"pos_mm": [
+				-148.8,
+				629,
+				-85
+			],
+			"radio_inf_mm": 5.1,
+			"radio_sup_mm": 5.1
+		},
+		{
+			"alto_mm": 345.2,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				180,
+				38
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1282",
+			"pos_mm": [
+				148.8,
+				629,
+				-85
+			],
+			"radio_inf_mm": 5.1,
+			"radio_sup_mm": 5.1
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#2a2b30",
+				"rugosidad": 0.9
+			},
+			"medidas_mm": [
+				51,
+				34,
+				51
+			],
+			"nodo": "@MeshInstance3D@1283",
+			"pos_mm": [
+				-212.5,
+				0,
+				-170
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#2a2b30",
+				"rugosidad": 0.9
+			},
+			"medidas_mm": [
+				51,
+				34,
+				51
+			],
+			"nodo": "@MeshInstance3D@1284",
+			"pos_mm": [
+				212.5,
+				0,
+				-170
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#2a2b30",
+				"rugosidad": 0.9
+			},
+			"medidas_mm": [
+				51,
+				34,
+				51
+			],
+			"nodo": "@MeshInstance3D@1285",
+			"pos_mm": [
+				-212.5,
+				0,
+				170
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#2a2b30",
+				"rugosidad": 0.9
+			},
+			"medidas_mm": [
+				51,
+				34,
+				51
+			],
+			"nodo": "@MeshInstance3D@1286",
+			"pos_mm": [
+				212.5,
+				0,
+				170
+			]
+		}
+	],
+	"titulo": "Aparato Tele de tubo",
+	"unidad": "mm"
+}

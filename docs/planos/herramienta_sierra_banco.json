@@ -1,0 +1,111 @@
+{
+	"caja": {
+		"alto": 195,
+		"ancho": 170,
+		"fondo": 155
+	},
+	"id": "herramienta_sierra_banco",
+	"origen_caja_mm": [
+		-85,
+		-75,
+		-90
+	],
+	"piezas": [
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				170,
+				18,
+				130
+			],
+			"nodo": "@MeshInstance3D@1410",
+			"pos_mm": [
+				0,
+				9,
+				0
+			]
+		},
+		{
+			"alto_mm": 91,
+			"forma": "capsula",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"nodo": "@MeshInstance3D@1411",
+			"pos_mm": [
+				0,
+				-30,
+				-45
+			],
+			"radio_mm": 45
+		},
+		{
+			"alto_mm": 4,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1412",
+			"pos_mm": [
+				0,
+				65,
+				10
+			],
+			"radio_inf_mm": 55,
+			"radio_sup_mm": 55
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#d0393a",
+				"rugosidad": 0.6
+			},
+			"medidas_mm": [
+				20,
+				50,
+				50
+			],
+			"nodo": "@MeshInstance3D@1413",
+			"pos_mm": [
+				0,
+				85,
+				10
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				150,
+				15,
+				14
+			],
+			"nodo": "@MeshInstance3D@1414",
+			"pos_mm": [
+				0,
+				26,
+				40
+			]
+		}
+	],
+	"titulo": "Herramienta sierra_banco",
+	"unidad": "mm"
+}

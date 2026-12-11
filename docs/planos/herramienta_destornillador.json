@@ -1,0 +1,167 @@
+{
+	"caja": {
+		"alto": 38,
+		"ancho": 176,
+		"fondo": 39
+	},
+	"id": "herramienta_destornillador",
+	"origen_caja_mm": [
+		-87,
+		-19,
+		-20
+	],
+	"piezas": [
+		{
+			"alto_mm": 85,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#d0393a",
+				"rugosidad": 0.6
+			},
+			"nodo": "@MeshInstance3D@1369",
+			"pos_mm": [
+				-44,
+				0,
+				0
+			],
+			"radio_inf_mm": 19,
+			"radio_sup_mm": 17
+		},
+		{
+			"alto_mm": 8,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#8c1f22",
+				"rugosidad": 0.6
+			},
+			"nodo": "@MeshInstance3D@1370",
+			"pos_mm": [
+				-70,
+				0,
+				0
+			],
+			"radio_inf_mm": 18.5,
+			"radio_sup_mm": 18.5
+		},
+		{
+			"alto_mm": 8,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#8c1f22",
+				"rugosidad": 0.6
+			},
+			"nodo": "@MeshInstance3D@1371",
+			"pos_mm": [
+				-48,
+				0,
+				0
+			],
+			"radio_inf_mm": 18.5,
+			"radio_sup_mm": 18.5
+		},
+		{
+			"alto_mm": 8,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#8c1f22",
+				"rugosidad": 0.6
+			},
+			"nodo": "@MeshInstance3D@1372",
+			"pos_mm": [
+				-26,
+				0,
+				0
+			],
+			"radio_inf_mm": 18.5,
+			"radio_sup_mm": 18.5
+		},
+		{
+			"alto_mm": 14,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1373",
+			"pos_mm": [
+				5,
+				0,
+				0
+			],
+			"radio_inf_mm": 19.5,
+			"radio_sup_mm": 19.5
+		},
+		{
+			"alto_mm": 65,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1374",
+			"pos_mm": [
+				45,
+				0,
+				0
+			],
+			"radio_inf_mm": 4.5,
+			"radio_sup_mm": 4.5
+		},
+		{
+			"alto_mm": 12,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1375",
+			"pos_mm": [
+				83,
+				0,
+				0
+			],
+			"radio_inf_mm": 4,
+			"radio_sup_mm": 4
+		}
+	],
+	"titulo": "Herramienta destornillador",
+	"unidad": "mm"
+}

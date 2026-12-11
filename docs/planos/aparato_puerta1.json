@@ -1,0 +1,172 @@
+{
+	"caja": {
+		"alto": 855,
+		"ancho": 165,
+		"fondo": 1020
+	},
+	"id": "aparato_puerta1",
+	"origen_caja_mm": [
+		-50,
+		25,
+		-520
+	],
+	"piezas": [
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#4a4742",
+				"rugosidad": 0.85
+			},
+			"medidas_mm": [
+				100,
+				750,
+				1000
+			],
+			"nodo": "@MeshInstance3D@1290",
+			"pos_mm": [
+				0,
+				400,
+				0
+			]
+		},
+		{
+			"alto_mm": 50,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#33312e",
+				"rugosidad": 0.9
+			},
+			"nodo": "@MeshInstance3D@1291",
+			"pos_mm": [
+				80,
+				500,
+				0
+			],
+			"radio_inf_mm": 170,
+			"radio_sup_mm": 170
+		},
+		{
+			"alto_mm": 10,
+			"forma": "cilindro",
+			"giro_grados": [
+				0,
+				0,
+				90
+			],
+			"material": {
+				"color": "#4ade80",
+				"emision": "#4ade80",
+				"rugosidad": 0.4
+			},
+			"nodo": "@MeshInstance3D@1292",
+			"pos_mm": [
+				110,
+				500,
+				0
+			],
+			"radio_inf_mm": 190,
+			"radio_sup_mm": 190
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				40,
+				30,
+				200
+			],
+			"nodo": "@MeshInstance3D@1293",
+			"pos_mm": [
+				70,
+				680,
+				300
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				30,
+				80,
+				40
+			],
+			"nodo": "@MeshInstance3D@1294",
+			"pos_mm": [
+				60,
+				200,
+				-500
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				30,
+				80,
+				40
+			],
+			"nodo": "@MeshInstance3D@1295",
+			"pos_mm": [
+				60,
+				620,
+				-500
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				30,
+				120,
+				800
+			],
+			"nodo": "@MeshInstance3D@1296",
+			"pos_mm": [
+				0,
+				820,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#7a3a1f",
+				"rugosidad": 0.95
+			},
+			"medidas_mm": [
+				12,
+				180,
+				220
+			],
+			"nodo": "@MeshInstance3D@1297",
+			"pos_mm": [
+				56,
+				300,
+				-250
+			]
+		}
+	],
+	"titulo": "Aparato Puerta de coche",
+	"unidad": "mm"
+}

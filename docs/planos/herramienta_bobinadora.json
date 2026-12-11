@@ -1,0 +1,156 @@
+{
+	"caja": {
+		"alto": 126,
+		"ancho": 160,
+		"fondo": 206
+	},
+	"id": "herramienta_bobinadora",
+	"origen_caja_mm": [
+		-80,
+		0,
+		-100
+	],
+	"piezas": [
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#b97a3f",
+				"rugosidad": 0.75
+			},
+			"medidas_mm": [
+				160,
+				20,
+				100
+			],
+			"nodo": "@MeshInstance3D@1395",
+			"pos_mm": [
+				0,
+				10,
+				0
+			]
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#6b7686",
+				"metal": 0.45,
+				"rugosidad": 0.35
+			},
+			"medidas_mm": [
+				70,
+				90,
+				80
+			],
+			"nodo": "@MeshInstance3D@1396",
+			"pos_mm": [
+				-30,
+				65,
+				0
+			]
+		},
+		{
+			"alto_mm": 80,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1397",
+			"pos_mm": [
+				-30,
+				80,
+				-60
+			],
+			"radio_inf_mm": 9,
+			"radio_sup_mm": 9
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"medidas_mm": [
+				45,
+				9,
+				9
+			],
+			"nodo": "@MeshInstance3D@1398",
+			"pos_mm": [
+				25,
+				70,
+				65
+			]
+		},
+		{
+			"alto_mm": 10,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#c7ccd6",
+				"metal": 0.5,
+				"rugosidad": 0.3
+			},
+			"nodo": "@MeshInstance3D@1399",
+			"pos_mm": [
+				48,
+				70,
+				65
+			],
+			"radio_inf_mm": 32,
+			"radio_sup_mm": 32
+		},
+		{
+			"alto_mm": 22,
+			"forma": "cilindro",
+			"giro_grados": [
+				90,
+				0,
+				0
+			],
+			"material": {
+				"color": "#3b3f48",
+				"rugosidad": 0.55
+			},
+			"nodo": "@MeshInstance3D@1400",
+			"pos_mm": [
+				48,
+				70,
+				95
+			],
+			"radio_inf_mm": 8,
+			"radio_sup_mm": 8
+		},
+		{
+			"forma": "caja",
+			"material": {
+				"color": "#3b3f48",
+				"rugosidad": 0.55
+			},
+			"medidas_mm": [
+				28,
+				22,
+				16
+			],
+			"nodo": "@MeshInstance3D@1401",
+			"pos_mm": [
+				-30,
+				115,
+				20
+			]
+		}
+	],
+	"titulo": "Herramienta bobinadora",
+	"unidad": "mm"
+}
