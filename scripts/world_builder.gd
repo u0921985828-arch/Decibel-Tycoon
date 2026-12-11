@@ -92,6 +92,39 @@ func _group(group_name: String, build: Callable) -> Node3D:
 	return grp
 
 
+## Construye una pieza de mobiliario a partir de su plano (Blueprints.*, en mm).
+func _build_blueprint(bp: Dictionary, origin: Vector3, rot_y := 0.0) -> Node3D:
+	var root_n := Node3D.new()
+	root_n.name = "Plano_" + String(bp["name"]).replace(" ", "_")
+	add_child(root_n)
+	root_n.position = origin
+	root_n.rotation.y = rot_y
+	var mats := {"metal": MAT_METAL, "metal_dark": MAT_METAL_DARK, "wood": MAT_WOOD, "plastic": MAT_PLASTIC, "rubber": MAT_RUBBER, "copper": MAT_COPPER}
+	var cache := {}
+	for part in bp["parts"]:
+		var key = part["mat"]
+		var m: Material
+		if mats.has(key):
+			m = mats[key]
+		else:
+			if not cache.has(key):
+				cache[key] = _mat(Color.html(String(key)), 0.7)
+			m = cache[key]
+		var pos: Array = part["pos"]
+		var sz: Array = part["size"]
+		var node: MeshInstance3D
+		if String(part["shape"]) == "cyl":
+			node = _cyl(float(sz[0]) / 1000.0, float(sz[0]) / 1000.0, float(sz[1]) / 1000.0, m, 12, root_n)
+		else:
+			node = _box(float(sz[0]) / 1000.0, float(sz[1]) / 1000.0, float(sz[2]) / 1000.0, m, root_n)
+		node.name = String(part["id"])
+		node.position = Vector3(float(pos[0]), float(pos[1]), float(pos[2])) / 1000.0
+		if part.has("rot"):
+			var r: Array = part["rot"]
+			node.rotation_degrees = Vector3(float(r[0]), float(r[1]), float(r[2]))
+	return root_n
+
+
 ## ---------------- helpers de primitivas ----------------
 
 func _mat(color: Color, rough: float = 0.6, metal: float = 0.0, emissive: Color = Color.BLACK, emissive_energy: float = 0.0) -> StandardMaterial3D:
@@ -2012,17 +2045,10 @@ func _build_listening_booth() -> void:
 
 func _build_table_station() -> void:
 	var table_x: float = WorldData.TABLE_X
-	var table := _box(0.95, 0.85, 1.9, _mat(Color8(0x39, 0x41, 0x50), 0.7))
-	table.position = Vector3(table_x - 0.3, 0.42, 0.0)
+	_build_blueprint(Blueprints.MESA_DISENO, Vector3(table_x - 0.3, 0.0, 0.0))
 	_build_toolbox(Vector3(table_x - 0.3, 0.0, 1.3), "mesa", "Caja de herramientas (mesa)")
 	_build_tool_prop("sierra_banco", Vector3(table_x - 0.65, 0.0, 1.48), 0.4)
 	_build_tool_prop("fresadora", Vector3(table_x - 0.65, 0.0, 1.12), -0.2)
-	for p in [[-0.4, -0.85], [0.4, -0.85], [-0.4, 0.85], [0.4, 0.85]]:
-		var leg := _box(0.06, 0.85, 0.06, MAT_METAL_DARK)
-		leg.position = Vector3(table_x - 0.3 + p[0], 0.42, p[1])
-		var bolt := _cyl(0.015, 0.015, 0.012, MAT_METAL, 8)
-		bolt.position = Vector3(table_x - 0.3 + p[0], 0.845, p[1])
-
 	var drafting := _box(0.75, 0.04, 1.4, _glow_mat(Color8(0x3e, 0xc1, 0xff), 0.45))
 	drafting.rotation.x = -0.12
 	drafting.position = Vector3(table_x - 0.3, 0.86, 0.0)
