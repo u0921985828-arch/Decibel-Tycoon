@@ -212,3 +212,4 @@ Commit c9388f6, pusheado a ccr-ebe58d9b-wr36m8.
 - Agarre de aparato (`Player.grasp_appliance`, tabla GRASP): borde superior lejano, el jugador da el paso que falta (`_approach`), se agacha y la mirada baja hacia el objeto (`_look_p`). Capturas: tools/shot_grasp.gd, tools/shot_character.gd.
 - Disco 0,2×0,07×0,2 del frente de la cabina = pirámide de espuma acústica (`_cone`), no es un fallo.
 - Personaje v2: sentadilla con tronco menos inclinado (0,62 rad) y torso 7 cm atrás (sin esquina verde en 1a persona), dedos articulados (3 falanges + pulgar) del cuerpo con la pose GRASP al alcanzar.
+- APK Android debug: SDK en /opt/android-sdk (cmdline-tools, build-tools 34, platform 34), editor_settings export/android/android_sdk_path; godot --headless --export-debug Android build/android/DeciBelTycoon.apk (25 MB, arm64, firmado con debug.keystore).
