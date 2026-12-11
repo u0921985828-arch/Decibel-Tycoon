@@ -781,11 +781,51 @@ func _build_yard() -> void:
 
 ## ---------------- pegboard de herramientas ----------------
 
+func _pegboard_texture() -> ImageTexture:
+	# agujeros del tablero perforado: 1 celda = 2.5 cm, un agujero oscuro
+	# con borde claro, repetido por todo el panel
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color8(0x4a, 0x7f, 0xc9))
+	for yy in range(32):
+		for xx in range(32):
+			var d := Vector2(xx - 15.5, yy - 15.5).length()
+			if d < 4.0:
+				img.set_pixel(xx, yy, Color8(0x14, 0x24, 0x40))
+			elif d < 6.0:
+				img.set_pixel(xx, yy, Color8(0x3c, 0x6b, 0xaf))
+	return ImageTexture.create_from_image(img)
+
+
 func _build_pegboard() -> void:
 	var room: Dictionary = WorldData.ROOM
-	var pegboard := _plane(3.4, 2.0, _mat(Color8(0x4a, 0x7f, 0xc9)))
-	pegboard.rotation.x = PI / 2.0
-	pegboard.position = Vector3(0.0, 2.05, -room.d / 2.0 + 0.02)
+	var zb: float = -room.d / 2.0
+	var bw := 3.5
+	var bh := 2.1
+	var cy := 2.05
+	# tablero perforado (textura de agujeros) sobre un respaldo
+	var back := _box(bw, bh, 0.03, _mat(Color8(0x2c, 0x4f, 0x82), 0.9))
+	back.position = Vector3(0.0, cy, zb + 0.015)
+	var face_mat := _mat(Color8(0xff, 0xff, 0xff), 0.9)
+	face_mat.albedo_texture = _pegboard_texture()
+	face_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	face_mat.uv1_scale = Vector3(bw / 0.05, bh / 0.05, 1.0)
+	var face := _plane(bw, bh, face_mat)
+	face.rotation.x = PI / 2.0
+	face.position = Vector3(0.0, cy, zb + 0.032)
+	# marco de madera
+	var frame_mat := MAT_WOOD
+	for sy in [-1.0, 1.0]:
+		var rail := _box(bw + 0.1, 0.06, 0.05, frame_mat)
+		rail.position = Vector3(0.0, cy + sy * (bh / 2.0 + 0.03), zb + 0.025)
+	for sx in [-1.0, 1.0]:
+		var post := _box(0.06, bh, 0.05, frame_mat)
+		post.position = Vector3(sx * (bw / 2.0 + 0.03), cy, zb + 0.025)
+	# tornillos de fijación en las esquinas
+	for sx in [-1.0, 1.0]:
+		for sy in [-1.0, 1.0]:
+			var bolt := _cyl(0.014, 0.014, 0.01, MAT_METAL, 8)
+			bolt.rotation.x = PI / 2.0
+			bolt.position = Vector3(sx * (bw / 2.0 - 0.06), cy + sy * (bh / 2.0 - 0.06), zb + 0.04)
 
 	var tool_kit := ["hammer", "screwdriver", "wrench", "pliers", "tape", "saw"]
 	for hi in tool_kit.size():
@@ -795,12 +835,22 @@ func _build_pegboard() -> void:
 
 
 func _shadow_outline(slot: Vector3) -> void:
+	# silueta pintada detrás de cada herramienta (marca dónde va)
 	var room: Dictionary = WorldData.ROOM
-	var outline := _box(0.5, 0.26, 0.01, _mat(Color8(0x2c, 0x4f, 0x82), 0.9))
-	outline.position = Vector3(slot.x, slot.y, -room.d / 2.0 + 0.04)
+	var outline := _box(0.8, 0.46, 0.004, _mat(Color8(0x1a, 0x2e, 0x50), 0.95))
+	outline.position = Vector3(slot.x, slot.y, -room.d / 2.0 + 0.036)
 
 
-const TOOL_SCALE := 1.3
+const TOOL_SCALE := 1.5
+## clavijas por herramienta: [x, y] locales de cada una (soportan por debajo)
+const TOOL_PEGS := {
+	"hammer": [[-0.14, -0.04], [0.04, -0.04]],
+	"screwdriver": [[-0.15, -0.04], [0.08, -0.02]],
+	"wrench": [[-0.1, -0.03], [0.1, -0.05]],
+	"pliers": [[-0.06, -0.14], [0.06, -0.14]],
+	"tape": [[-0.05, -0.095], [0.05, -0.095]],
+	"saw": [[-0.12, -0.07], [0.12, -0.04]],
+}
 
 
 func _hang_tool(x: float, y: float, type: String) -> void:
@@ -809,31 +859,36 @@ func _hang_tool(x: float, y: float, type: String) -> void:
 	add_child(g)
 	g.position = Vector3(x, y, -room.d / 2.0 + 0.08)
 	g.scale = Vector3.ONE * TOOL_SCALE
-	var hook := _cyl(0.008, 0.008, 0.05, MAT_METAL, 8, g)
-	hook.rotation.x = PI / 2.0
-	hook.position = Vector3(0.0, 0.09, -0.02)
+	# dos clavijas metálicas con la punta doblada hacia arriba que sujetan
+	# la herramienta desde abajo, clavadas en el tablero
+	for pg in TOOL_PEGS[type]:
+		var shaft := _cyl(0.006, 0.006, 0.05, MAT_METAL, 8, g)
+		shaft.rotation.x = PI / 2.0
+		shaft.position = Vector3(pg[0], pg[1], -0.025)
+		var tip := _cyl(0.006, 0.006, 0.03, MAT_METAL, 8, g)
+		tip.position = Vector3(pg[0], pg[1] + 0.012, 0.002)
 	match type:
 		"hammer":
-			# mango de madera + collar metálico donde entra en la cabeza +
-			# cabeza con cara de golpear (cilindro) en un extremo y garra
-			# partida en dos puntas curvadas en el otro — antes la cabeza
-			# era un bloque liso sin ninguna de las dos señas de
-			# identidad reales de un martillo de carpintero
-			var handle := _cyl(0.024, 0.027, 0.4, MAT_WOOD, 10, g)
+			# martillo de carpintero tumbado: mango de madera con empuñadura de
+			# goma, cuello metálico, cabeza perpendicular al mango con la cara de
+			# golpear (cilindro) arriba y la garra partida abajo
+			var handle := _cyl(0.02, 0.026, 0.34, MAT_WOOD, 10, g)
 			handle.rotation.z = PI / 2.0
-			var ferrule := _cyl(0.03, 0.03, 0.03, MAT_METAL, 10, g)
-			ferrule.rotation.z = PI / 2.0
-			ferrule.position.x = 0.19
-			var poll := _rbox(0.06, 0.065, 0.065, MAT_METAL_DARK, g)
-			poll.position.x = 0.22
-			var face := _cyl(0.034, 0.034, 0.045, MAT_METAL, 12, g)
-			face.rotation.z = PI / 2.0
-			face.position.x = 0.245
-			for side in [-1.0, 1.0]:
-				var claw := _box(0.018, 0.09, 0.022, MAT_METAL_DARK, g)
-				claw.rotation.y = side * 0.45
-				claw.rotation.x = -0.3
-				claw.position = Vector3(0.19, 0.0, side * 0.04)
+			handle.position.x = -0.03
+			var rgrip := _cyl(0.027, 0.03, 0.15, MAT_RUBBER, 10, g)
+			rgrip.rotation.z = PI / 2.0
+			rgrip.position.x = -0.11
+			var neck := _rbox(0.04, 0.05, 0.036, MAT_METAL, g)
+			neck.position.x = 0.15
+			var head := _rbox(0.05, 0.15, 0.05, MAT_METAL_DARK, g)
+			head.position.x = 0.18
+			var face := _cyl(0.03, 0.026, 0.03, MAT_METAL, 12, g)
+			face.position = Vector3(0.18, 0.09, 0.0)
+			var claw := _box(0.036, 0.075, 0.04, MAT_METAL_DARK, g)
+			claw.position = Vector3(0.18, -0.1, 0.0)
+			claw.rotation.z = 0.0
+			var claw_slit := _box(0.008, 0.06, 0.05, _mat(Color8(0x1a, 0x2e, 0x50)), g)
+			claw_slit.position = Vector3(0.18, -0.108, 0.0)
 		"screwdriver":
 			# mango con nervios de agarre (varios anillos finos en vez de
 			# un cilindro liso), collarín hexagonal donde empieza el
@@ -854,76 +909,84 @@ func _hang_tool(x: float, y: float, type: String) -> void:
 			var tip := _box(0.018, 0.022, 0.004, MAT_METAL, g)
 			tip.position.x = 0.165
 		"wrench":
-			# llave combinada real: un extremo ABIERTO (dos puntas en U,
-			# no un anillo cerrado) y el otro CERRADO con hueco hexagonal
-			# — antes los dos extremos eran toros cerrados idénticos en
-			# proporción, sin diferenciar las dos bocas de una llave real
-			_rbox(0.26, 0.032, 0.014, MAT_METAL, g)
-			for side in [-1.0, 1.0]:
-				var open_jaw := _rbox(0.014, 0.075, 0.014, MAT_METAL, g)
-				open_jaw.position = Vector3(-0.17, side * 0.034, 0.0)
-			var ring_b := _torus(0.045, 0.016, MAT_METAL, 14, g)
+			# llave combinada: extremo ABIERTO (cabeza con ranura en U) y
+			# extremo CERRADO (anillo con hueco hexagonal)
+			var wbody := _rbox(0.28, 0.034, 0.014, MAT_METAL, g)
+			wbody.position.x = -0.01
+			var whead := _rbox(0.06, 0.09, 0.014, MAT_METAL, g)
+			whead.position.x = -0.155
+			var slot_cut := _box(0.045, 0.034, 0.018, _mat(Color8(0x1a, 0x2e, 0x50)), g)
+			slot_cut.position.x = -0.172
+			var ring_b := _torus(0.045, 0.017, MAT_METAL, 14, g)
 			ring_b.rotation.x = PI / 2.0
 			ring_b.position.x = 0.16
-			var hex_hole := _cyl(0.022, 0.022, 0.016, MAT_PLASTIC, 6, g)
+			var hex_hole := _cyl(0.026, 0.026, 0.02, _mat(Color8(0x1a, 0x2e, 0x50)), 6, g)
 			hex_hole.rotation.x = PI / 2.0
 			hex_hole.position.x = 0.16
 		"pliers":
-			# cada lado es un único brazo continuo (mandíbula + mango en
-			# la misma barra, sin huecos) que cruza por el remache
-			# central; los dientes y la funda roja cuelgan del propio
-			# brazo como hijos, así heredan su rotación y no quedan
-			# flotando separados — antes mandíbula y mango eran piezas
-			# sueltas con un hueco visible entre ellas
-			var pivot := _cyl(0.024, 0.024, 0.024, MAT_METAL, 10, g)
-			pivot.rotation.x = PI / 2.0
+			# alicates colgados verticales, mandíbulas arriba: dos brazos que
+			# se cruzan en el remache, dientes en las puntas y agarres rojos
+			var red := _mat(Color8(0xd0, 0x39, 0x3a), 0.6)
 			for side in [-1.0, 1.0]:
-				var arm := _rbox(0.02, 0.22, 0.015, MAT_METAL, g)
-				arm.rotation.z = side * 0.22
-				arm.position = Vector3(side * 0.015, 0.0, 0.0)
-				for tooth_i in range(3):
-					var tooth := _box(0.024, 0.01, 0.02, MAT_METAL_DARK, arm)
-					tooth.position = Vector3(0.0, 0.055 + tooth_i * 0.022, 0.0)
-				var grip := _cyl(0.016, 0.012, 0.13, _mat(Color8(0xd0, 0x39, 0x3a), 0.6), 10, arm)
-				grip.rotation.x = PI / 2.0
-				grip.position = Vector3(0.0, -0.08, 0.0)
-			var spring := _torus(0.026, 0.006, MAT_METAL, 10, g)
-			spring.position = Vector3(0.0, -0.02, 0.0)
+				var arm := _rbox(0.024, 0.24, 0.014, MAT_METAL, g)
+				arm.rotation.z = side * 0.1
+				arm.position = Vector3(0.0, -0.02, 0.0)
+				var jaw_t := _box(0.014, 0.05, 0.018, MAT_METAL_DARK, arm)
+				jaw_t.position = Vector3(-side * 0.008, 0.1, 0.0)
+				var grip := _cyl(0.017, 0.015, 0.11, red, 10, arm)
+				grip.position = Vector3(0.0, -0.065, 0.0)
+			var pivot := _cyl(0.022, 0.022, 0.026, MAT_METAL, 10, g)
+			pivot.rotation.x = PI / 2.0
+			var rivet := _cyl(0.01, 0.01, 0.032, MAT_METAL_DARK, 8, g)
+			rivet.rotation.x = PI / 2.0
 		"tape":
-			# cinta métrica con hebilla y un trozo de cinta amarilla
-			# asomando — antes solo era un disco con un agujero, sin
-			# nada que lo distinguiera de un simple carrete
-			var body := _cyl(0.09, 0.09, 0.06, _mat(Color8(0xf2, 0xc2, 0x00)), 16, g)
+			# flexómetro: carcasa amarilla, hub central, botón de bloqueo y
+			# cinta amarilla con gancho metálico asomando
+			var yel := _mat(Color8(0xf2, 0xc2, 0x00))
+			var body := _cyl(0.09, 0.09, 0.06, yel, 16, g)
 			body.rotation.x = PI / 2.0
-			var hole := _cyl(0.03, 0.03, 0.07, MAT_PLASTIC, 16, g)
+			var ring_t := _torus(0.062, 0.008, MAT_RUBBER, 16, g)
+			ring_t.rotation.x = PI / 2.0
+			ring_t.position.z = 0.03
+			var hole := _cyl(0.028, 0.028, 0.066, MAT_METAL_DARK, 16, g)
 			hole.rotation.x = PI / 2.0
-			var belt_clip := _rbox(0.03, 0.05, 0.012, MAT_METAL_DARK, g)
-			belt_clip.position = Vector3(0.0, 0.08, 0.03)
-			var tape_tab := _box(0.025, 0.012, 0.01, _mat(Color8(0xf2, 0xc2, 0x00)), g)
-			tape_tab.position = Vector3(0.09, -0.04, 0.03)
+			var lock := _rbox(0.04, 0.022, 0.03, MAT_RUBBER, g)
+			lock.position = Vector3(0.045, 0.092, 0.0)
+			var tape_tab := _box(0.06, 0.014, 0.01, yel, g)
+			tape_tab.position = Vector3(0.115, -0.07, 0.0)
+			var tape_hook := _box(0.008, 0.032, 0.012, MAT_METAL, g)
+			tape_hook.position = Vector3(0.147, -0.065, 0.0)
 		"saw":
-			# serrucho de costilla: hoja de chapa fina que se estrecha hacia la
-			# punta (alto ~1/7 del largo), dientes en el borde inferior, mango
-			# inclinado con hueco de agarre en D atornillado a la parte
-			# trasera. Proporciones medidas sobre un serrucho real.
-			var blade_near := _box(0.16, 0.045, 0.008, MAT_METAL, g)
-			blade_near.position = Vector3(-0.02, 0.0, 0.0)
-			var blade_far := _box(0.14, 0.03, 0.008, MAT_METAL, g)
-			blade_far.position = Vector3(0.13, -0.0075, 0.0)
+			# serrucho: hoja que se estrecha hacia la punta con dientes en el
+			# borde inferior y mango de madera con hueco de agarre abierto,
+			# atornillado a la hoja
+			var bl1 := _box(0.1, 0.045, 0.006, MAT_METAL, g)
+			bl1.position = Vector3(-0.05, 0.0, 0.0)
+			var bl2 := _box(0.1, 0.037, 0.006, MAT_METAL, g)
+			bl2.position = Vector3(0.05, -0.004, 0.0)
+			var bl3 := _box(0.1, 0.029, 0.006, MAT_METAL, g)
+			bl3.position = Vector3(0.15, -0.008, 0.0)
 			for tooth_i in range(22):
-				var tooth := _box(0.012, 0.012, 0.008, MAT_METAL, g)
+				var tooth := _box(0.011, 0.011, 0.006, MAT_METAL, g)
 				tooth.rotation.z = PI / 4.0
-				tooth.position = Vector3(-0.1 + tooth_i * 0.0136, -0.0285, 0.0)
-			var grip := _box(0.07, 0.085, 0.024, MAT_PLASTIC, g)
-			grip.position = Vector3(-0.135, 0.02, 0.0)
-			grip.rotation.z = 0.18
-			var grip_hole := _box(0.03, 0.028, 0.008, MAT_RUBBER, g)
-			grip_hole.position = Vector3(-0.13, 0.04, 0.014)
-			grip_hole.rotation.z = 0.18
-			for bolt_z in [-0.007, 0.007]:
-				var bolt := _cyl(0.006, 0.006, 0.006, MAT_METAL, 8, g)
+				tooth.position = Vector3(-0.098 + tooth_i * 0.0136, -0.0275, 0.0)
+			var hw := 0.09
+			var hh := 0.115
+			var hx := -0.155
+			var tb := _rbox(hw, 0.024, 0.022, MAT_WOOD, g)
+			tb.position = Vector3(hx, hh / 2.0 - 0.012 + 0.01, 0.0)
+			var bb := _rbox(hw, 0.024, 0.022, MAT_WOOD, g)
+			bb.position = Vector3(hx, -hh / 2.0 + 0.012 + 0.01, 0.0)
+			var rb := _rbox(0.026, hh, 0.022, MAT_WOOD, g)
+			rb.position = Vector3(hx - hw / 2.0 + 0.013, 0.01, 0.0)
+			var fb := _rbox(0.026, hh, 0.022, MAT_WOOD, g)
+			fb.position = Vector3(hx + hw / 2.0 - 0.013, 0.01, 0.0)
+			for bolt_y in [0.015, -0.015]:
+				var bolt := _cyl(0.007, 0.007, 0.03, MAT_COPPER, 8, g)
 				bolt.rotation.x = PI / 2.0
-				bolt.position = Vector3(-0.09, 0.0, bolt_z)
+				bolt.position = Vector3(hx + hw / 2.0 - 0.013, bolt_y + 0.01, 0.0)
+			var spine := _box(0.2, 0.008, 0.012, MAT_METAL_DARK, g)
+			spine.position = Vector3(0.0, 0.0225, 0.0)
 
 
 ## ---------------- estación A: banco de soldar / dinamo ----------------
