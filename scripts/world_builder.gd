@@ -1701,6 +1701,9 @@ func _build_found_appliances() -> void:
 	)
 
 
+const APPLIANCE_SCALE := {"cascos1": 0.55, "bafle1": 0.72, "ampli1": 0.8, "radio1": 0.85, "tele1": 0.85}
+
+
 func _build_found_appliance(def: Dictionary, pos: Vector3, rot_y: float) -> Node3D:
 	var rarity: Dictionary = GameState.rarity_def(String(def["rarity"]))
 	var rim_color: Color = rarity["color"]
@@ -1713,6 +1716,8 @@ func _build_found_appliance(def: Dictionary, pos: Vector3, rot_y: float) -> Node
 	add_child(root)
 	root.position = pos
 	root.rotation.y = rot_y
+	# ajuste de proporciones medido con tools/asset_lineup.gd (cm reales)
+	root.scale = Vector3.ONE * float(APPLIANCE_SCALE.get(String(def["id"]), 1.0))
 
 	match String(def["kind"]):
 		"radio":
