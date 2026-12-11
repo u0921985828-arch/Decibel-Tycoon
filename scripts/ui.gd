@@ -141,6 +141,7 @@ func _ready() -> void:
 	_recompute_stats()
 	_apply_ui_scale()
 	get_viewport().size_changed.connect(_apply_ui_scale)
+	_start_game_loop_timers()
 
 
 ## Zoom uniforme de toda la interfaz (accesibilidad): se aplica sobre el
@@ -151,6 +152,15 @@ func _apply_ui_scale() -> void:
 	root.pivot_offset = root.size / 2.0
 	root.scale = Vector2.ONE * s
 
+
+## Arranca los relojes del bucle de juego (tick pasivo, autoguardado, avisos
+## iniciales). Se llama una sola vez desde _ready(): estaba dentro de
+## _apply_ui_scale(), que se repite en cada redimensionado de ventana y cada
+## cambio del slider de escala de interfaz — cada llamada creaba otra tanda
+## de temporizadores que no se paraban nunca, así que redimensionar la
+## ventana o arrastrar ese slider duplicaba para siempre el tick pasivo y el
+## autoguardado, cada vez más rápido.
+func _start_game_loop_timers() -> void:
 	var t := Timer.new()
 	t.wait_time = 0.1
 	t.autostart = true
