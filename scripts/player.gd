@@ -78,7 +78,7 @@ var _grab_t := 0.0
 var _grip := [0.18, 0.18]
 
 
-func _build_finger(parent: Node3D, pos: Vector3, lens: Array, width: float, mat: Material, hand: int, yaw := 0.0, curl_w := 1.0) -> void:
+func _build_finger(parent: Node3D, pos: Vector3, lens: Array, width: float, mat: Material, hand: int, yaw := 0.0, curl_w := 1.0, fid := 0) -> void:
 	var joints: Array = []
 	var cur := parent
 	var cur_pos := pos
@@ -94,7 +94,7 @@ func _build_finger(parent: Node3D, pos: Vector3, lens: Array, width: float, mat:
 		joints.append(j)
 		cur = j
 		cur_pos = Vector3(0, 0, -lens[i])
-	_fingers.append({"hand": hand, "joints": joints, "w": curl_w})
+	_fingers.append({"hand": hand, "joints": joints, "w": curl_w, "id": fid, "yaw0": yaw})
 
 
 func _build_viewmodel() -> void:
@@ -122,20 +122,32 @@ func _build_viewmodel() -> void:
 		_vbox(Vector3(0.05, 0.006, 0.04), skin_dk, Vector3(0, -0.019, -0.04), hand)  # almohadilla
 		var lens := [[0.032, 0.022, 0.018], [0.036, 0.025, 0.02], [0.033, 0.023, 0.019], [0.027, 0.019, 0.016]]
 		for fi in 4:
-			_build_finger(hand, Vector3(-0.031 + fi * 0.0207, 0.0, -0.09), lens[fi], 0.0185, skin, hi)
+			_build_finger(hand, Vector3(-0.031 + fi * 0.0207, 0.0, -0.09), lens[fi], 0.0185, skin, hi, 0.0, 1.0, fi)
 		# pulgar: sale del lado interior, más bajo, con dos falanges y su propio ángulo
-		_build_finger(hand, Vector3(-side * 0.04, -0.004, -0.03), [0.03, 0.024], 0.02, skin, hi, side * 0.75, 0.55)
+		_build_finger(hand, Vector3(-side * 0.04, -0.004, -0.03), [0.03, 0.024], 0.02, skin, hi, side * 0.75, 0.55, 4)
 
 
-## Curva todos los dedos de una mano: 0 = abierta, 1 = puño.
-func _set_grip(hi: int, amount: float) -> void:
+## Curva cada dedo por separado: `amounts` = [índice, corazón, anular, meñique,
+## pulgar], 0 = abierto, 1 = cerrado. Los dedos se abren en abanico al soltar y
+## se juntan al cerrar; el pulgar se cierra hacia la palma.
+func _set_pose(hi: int, amounts: Array) -> void:
 	for f in _fingers:
 		if f["hand"] != hi:
 			continue
+		var am: float = amounts[int(f["id"])]
 		var js: Array = f["joints"]
 		var ang := [1.15, 1.35, 0.95]
 		for i in js.size():
-			(js[i] as Node3D).rotation.x = -amount * float(f["w"]) * ang[i]
+			(js[i] as Node3D).rotation.x = -am * float(f["w"]) * ang[i]
+		var fid: int = int(f["id"])
+		if fid < 4:
+			(js[0] as Node3D).rotation.y = (float(fid) - 1.5) * 0.07 * (1.0 - am)
+		else:
+			(js[0] as Node3D).rotation.y = float(f["yaw0"]) * (1.0 - 0.55 * am)
+
+
+func _set_grip(hi: int, amount: float) -> void:
+	_set_pose(hi, [amount, amount, amount, amount, amount])
 
 
 ## La mano derecha sostiene unos segundos la herramienta que acabas de
@@ -196,12 +208,24 @@ func _process(delta: float) -> void:
 		if _held_t <= 0.0 and _held != null and is_instance_valid(_held):
 			_held.queue_free()
 			_held = null
-	# mano derecha: cierra el puño al tocar; con herramienta, medio puño; izquierda relajada
-	var target_r := 0.95 if _grab_t > 0.0 else (0.82 if _held_t > 0.0 else 0.2)
-	_grip[1] = lerpf(_grip[1], target_r, minf(1.0, delta * 18.0))
+	# mano derecha: puño al tocar; con herramienta, cada dedo con su propia curva
+	# (índice menos, meñique más) y la mano rodada para que se vean los dedos
+	var holding := _held_t > 0.0 and _grab_t <= 0.0
+	var target: Array = [0.95, 0.95, 0.95, 0.95, 0.95] if _grab_t > 0.0 else (HOLD_POSE if holding else IDLE_POSE)
+	for i in 5:
+		_pose_r[i] = lerpf(_pose_r[i], float(target[i]), minf(1.0, delta * (16.0 if holding or _grab_t > 0.0 else 8.0)))
+	_set_pose(1, _pose_r)
+	var hand_r := camera.get_node_or_null("ArmR/Hand") as Node3D
+	if hand_r != null:
+		hand_r.rotation.z = lerpf(hand_r.rotation.z, HOLD_ROLL if holding else 0.0, minf(1.0, delta * 8.0))
 	_grip[0] = lerpf(_grip[0], 0.22, minf(1.0, delta * 8.0))
 	_set_grip(0, _grip[0])
-	_set_grip(1, _grip[1])
+
+
+const HOLD_POSE := [0.66, 0.84, 0.92, 0.98, 0.55]
+const IDLE_POSE := [0.2, 0.22, 0.25, 0.3, 0.2]
+const HOLD_ROLL := -0.8
+var _pose_r := [0.2, 0.22, 0.25, 0.3, 0.2]
 
 
 ## Cuerpo invisible que solo proyecta sombra: al mirar al suelo o pasar junto
