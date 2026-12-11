@@ -928,6 +928,25 @@ func _build_bench_station() -> void:
 	dynamo_stripe.rotation.z = PI / 2.0
 	dynamo_stripe.position = Vector3(-0.45, 1.1, bench_z + 0.07)
 
+	# capas que faltaban para que lea como generador de verdad y no como
+	# un bidón liso: casquillos metálicos en los dos extremos del cuerpo
+	# (que marcan dónde "acaba" la carcasa), aletas de refrigeración
+	# (anillos finos, como un motor eléctrico de verdad) y un pequeño
+	# buje en el extremo del eje, entre el cuerpo y la manivela
+	var dynamo_cap_mat := MAT_METAL_DARK
+	for cap_x in [-0.597, -0.303]:
+		var cap := _cyl(0.128, 0.128, 0.014, dynamo_cap_mat, 20)
+		cap.rotation.z = PI / 2.0
+		cap.position = Vector3(cap_x, 1.1, bench_z)
+	var fin_mat := _mat(Color8(0x8a, 0x8f, 0x9c), 0.4, 0.6)
+	for fin_x in [-0.555, -0.345]:
+		var fin := _torus(0.133, 0.009, fin_mat, 16)
+		fin.rotation.z = PI / 2.0
+		fin.position = Vector3(fin_x, 1.1, bench_z)
+	var shaft_boss := _cyl(0.045, 0.045, 0.03, MAT_METAL, 14)
+	shaft_boss.rotation.z = PI / 2.0
+	shaft_boss.position = Vector3(-0.615, 1.1, bench_z)
+
 	# cable de la dinamo al multímetro — con un pequeño arqueo en el
 	# medio para que no quede como una vara rígida flotando sobre la
 	# mesa (dos tramos en vez de una línea recta)
@@ -1214,6 +1233,29 @@ func _build_projects_bench() -> void:
 	var bench_box := _box(0.6, 0.8, 0.5, _mat(Color8(0x50, 0x38, 0x28), 0.8))
 	bench_box.position = bench_pos + Vector3(0, 0.4, 0)
 
+	# capas que le faltaban a la caja lisa: canto metálico de la
+	# encimera, un cajón con tirador en la cara frontal (+Z, el lado por
+	# el que se acerca el jugador) y una prensa de banco de verdad sujeta
+	# al canto — sin esto era un bloque de madera sin ningún uso visible
+	var top_trim := _box(0.63, 0.04, 0.53, MAT_METAL_DARK)
+	top_trim.position = bench_pos + Vector3(0, 0.82, 0)
+	var drawer_face := _box(0.5, 0.22, 0.02, _mat(Color8(0x3d, 0x2a, 0x1e), 0.75))
+	drawer_face.position = bench_pos + Vector3(0, 0.45, 0.26)
+	var drawer_handle := _cyl(0.012, 0.012, 0.12, MAT_METAL, 8)
+	drawer_handle.rotation.x = PI / 2.0
+	drawer_handle.position = bench_pos + Vector3(0, 0.45, 0.285)
+	var vise_base := _box(0.12, 0.06, 0.16, MAT_METAL_DARK)
+	vise_base.position = bench_pos + Vector3(-0.2, 0.86, 0.17)
+	var vise_jaw_fixed := _box(0.12, 0.09, 0.02, MAT_METAL)
+	vise_jaw_fixed.position = bench_pos + Vector3(-0.2, 0.92, 0.1)
+	var vise_jaw_move := _box(0.12, 0.09, 0.02, MAT_METAL)
+	vise_jaw_move.position = bench_pos + Vector3(-0.2, 0.92, 0.2)
+	var vise_screw := _cyl(0.012, 0.012, 0.14, MAT_METAL, 8)
+	vise_screw.rotation.x = PI / 2.0
+	vise_screw.position = bench_pos + Vector3(-0.2, 0.92, 0.27)
+	var vise_handle := _cyl(0.008, 0.008, 0.1, MAT_METAL_DARK, 8)
+	vise_handle.position = bench_pos + Vector3(-0.2, 0.92, 0.34)
+
 	# Interactable para abrir la hoja de proyectos
 	var area := Interactable.new()
 	area.interact_type = "projects"
@@ -1244,6 +1286,29 @@ func _build_assembly_line() -> void:
 		var roller := _cyl(0.06, 0.06, 0.45, MAT_METAL, 10)
 		roller.rotation.x = PI / 2.0
 		roller.position = pos + Vector3(sx, 0.51, 0)
+
+	# capas que le faltaban a la caja lisa: los dos tambores de extremo
+	# (más gruesos que los rodillos intermedios, como en una cinta de
+	# verdad, uno de los dos es el que mueve la banda), un zócalo oscuro
+	# alrededor de la base para que no sea un bloque de un solo color, y
+	# una caja de control con piloto, con su conducto al suelo — sin eso
+	# no había ninguna fuente de corriente visible para la propia cinta
+	for dx in [-0.52, 0.52]:
+		var drum := _cyl(0.1, 0.1, 0.45, MAT_METAL_DARK, 14)
+		drum.rotation.x = PI / 2.0
+		drum.position = pos + Vector3(dx, 0.5, 0)
+	var plinth_mat := _mat(Color8(0x2d, 0x30, 0x36), 0.8)
+	for px in [-0.56, 0.56]:
+		var plinth := _box(0.1, 0.5, 0.49, plinth_mat)
+		plinth.position = pos + Vector3(px, 0.25, 0)
+
+	var ctrl_box := _box(0.16, 0.2, 0.1, MAT_PLASTIC)
+	ctrl_box.position = pos + Vector3(0.56, 0.1, 0.28)
+	var ctrl_light := _glow_mat(Color8(0x4a, 0xde, 0x80), 0.8)
+	var ctrl_lamp := _cyl(0.018, 0.018, 0.02, ctrl_light, 10)
+	ctrl_lamp.rotation.x = PI / 2.0
+	ctrl_lamp.position = pos + Vector3(0.56, 0.17, 0.235)
+	_rod_between(pos + Vector3(0.56, 0.0, 0.28), pos + Vector3(0.9, 0.0, 0.55), 0.01, _mat(Color8(0x1c, 0x1d, 0x20), 0.8))
 
 	var area := Interactable.new()
 	area.interact_type = "linea_station"
