@@ -587,11 +587,16 @@ func _build_room() -> void:
 	e.glow_bloom = 0.05
 	e.glow_strength = 0.5
 	e.glow_hdr_threshold = 1.0
-	# ligero ajuste de contraste/saturación — se nota en capturas sin
-	# tocar ni una textura ni un modelo
+	# identidad visual pedida: lo más cercano posible a Synty POLYGON /
+	# Schedule 1 (bloques de color planos, sin texturas, muy saturados) —
+	# ya se construye así (primitivas + StandardMaterial3D sin textura,
+	# rugosidad ~0.6 uniforme), pero el ajuste de color anterior se
+	# quedaba corto: 1.05/1.08 seguía leyendo pastel/lavado, no el toque
+	# "de juguete" saturado de esas referencias. Verificado en capturas
+	# antes/después (style_before.png / style_after.png) sin clipping.
 	e.adjustment_enabled = true
-	e.adjustment_contrast = 1.05
-	e.adjustment_saturation = 1.08
+	e.adjustment_contrast = 1.12
+	e.adjustment_saturation = 1.25
 	env.environment = e
 	add_child(env)
 
