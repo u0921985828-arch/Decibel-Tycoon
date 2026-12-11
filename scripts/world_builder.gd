@@ -38,6 +38,7 @@ var _reform_areas: Dictionary = {}
 ## {tool_id: Node3D raíz} — se oculta hasta que la herramienta está comprada,
 ## para que el taller empiece vacío y se note cuando se monta cada una
 var _tool_prop_nodes: Dictionary = {}
+var _tool_labels: Dictionary = {}
 
 const UPGRADE_COLORS := [Color(1.0, 0.54, 0.24), Color(0.24, 0.76, 1.0), Color(0.29, 0.87, 0.5), Color(0.71, 0.48, 1.0)]
 const UPGRADE_Z_SLOTS := [-0.68, -0.22, 0.24, 0.70]
@@ -363,6 +364,10 @@ func _refresh_tool_props() -> void:
 		var node: Node3D = _tool_prop_nodes[tool_id]
 		if is_instance_valid(node):
 			node.visible = GameState.tools_bought.get(tool_id, false)
+	for tool_id in _tool_labels:
+		var lbl: Label3D = _tool_labels[tool_id]
+		if is_instance_valid(lbl):
+			lbl.modulate = Color(1, 1, 1) if GameState.tools_bought.get(tool_id, false) else Color(0.55, 0.62, 0.75)
 
 
 func _apply_reforms() -> void:
@@ -440,9 +445,6 @@ func _build_salvage_bin() -> void:
 	GameState.state_changed.connect(_refresh_salvage_label)
 
 	_build_toolbox(Vector3(x - 0.9, 0.0, z), "desguace", "Caja de herramientas (desguace)")
-	_build_tool_prop("destornillador", Vector3(x - 1.25, 0.0, z - 0.18), 0.6)
-	_build_tool_prop("pistola_calor", Vector3(x - 1.2, 0.0, z + 0.2), -0.4)
-	_build_tool_prop("iman", Vector3(x - 0.9, 0.0, z - 0.32), 0.1)
 
 
 ## Caja de herramientas pequeña junto a un puesto: abre la hoja de
@@ -827,11 +829,11 @@ func _build_pegboard() -> void:
 			bolt.rotation.x = PI / 2.0
 			bolt.position = Vector3(sx * (bw / 2.0 - 0.06), cy + sy * (bh / 2.0 - 0.06), zb + 0.04)
 
-	var tool_kit := ["hammer", "screwdriver", "wrench", "pliers", "tape", "saw"]
-	for hi in tool_kit.size():
+	var kit := ["destornillador", "pistola_calor", "iman", "calibre", "microfono", "bobinadora"]
+	for hi in kit.size():
 		var slot := Vector3(-1.2 + fmod(hi, 3) * 1.2, 2.5 - floor(hi / 3.0) * 0.8, 0.0)
 		_shadow_outline(slot)
-		_hang_tool(slot.x, slot.y, tool_kit[hi])
+		_hang_game_tool(slot.x, slot.y, kit[hi])
 
 
 func _shadow_outline(slot: Vector3) -> void:
@@ -841,152 +843,88 @@ func _shadow_outline(slot: Vector3) -> void:
 	outline.position = Vector3(slot.x, slot.y, -room.d / 2.0 + 0.036)
 
 
-const TOOL_SCALE := 1.5
-## clavijas por herramienta: [x, y] locales de cada una (soportan por debajo)
-const TOOL_PEGS := {
-	"hammer": [[-0.14, -0.04], [0.04, -0.04]],
-	"screwdriver": [[-0.15, -0.04], [0.08, -0.02]],
-	"wrench": [[-0.1, -0.03], [0.1, -0.05]],
-	"pliers": [[-0.06, -0.14], [0.06, -0.14]],
-	"tape": [[-0.05, -0.095], [0.05, -0.095]],
-	"saw": [[-0.12, -0.07], [0.12, -0.04]],
+## escala y clavijas [x, y] (locales, bajo la herramienta) de cada herramienta del panel
+const WALL_TOOLS := {
+	"destornillador": {"scale": 4.0, "pegs": [[-0.05, -0.024], [0.045, -0.01]]},
+	"pistola_calor": {"scale": 2.4, "pegs": [[-0.075, -0.023], [0.0, -0.023]]},
+	"iman": {"scale": 5.0, "pegs": [[-0.045, -0.011], [0.035, -0.011]]},
+	"calibre": {"scale": 3.4, "pegs": [[-0.02, -0.011], [0.07, -0.011]]},
+	"microfono": {"scale": 3.3, "pegs": [[-0.05, -0.02], [0.05, -0.02]]},
+	"bobinadora": {"scale": 3.3, "pegs": [[-0.05, -0.05], [0.05, -0.05]]},
 }
 
 
-func _hang_tool(x: float, y: float, type: String) -> void:
+func _hang_game_tool(x: float, y: float, kind: String) -> void:
 	var room: Dictionary = WorldData.ROOM
+	var zb: float = -room.d / 2.0
+	var info: Dictionary = WALL_TOOLS[kind]
 	var g := Node3D.new()
 	add_child(g)
-	g.position = Vector3(x, y, -room.d / 2.0 + 0.08)
-	g.scale = Vector3.ONE * TOOL_SCALE
-	# dos clavijas metálicas con la punta doblada hacia arriba que sujetan
-	# la herramienta desde abajo, clavadas en el tablero
-	for pg in TOOL_PEGS[type]:
-		var shaft := _cyl(0.006, 0.006, 0.05, MAT_METAL, 8, g)
+	g.position = Vector3(x, y + (0.05 if kind == "pistola_calor" else 0.0), zb + 0.085)
+	g.scale = Vector3.ONE * float(info["scale"])
+	if kind == "microfono":
+		_wall_mic(g)
+	elif kind == "bobinadora":
+		_wall_winder(g)
+	else:
+		_fill_tool_model(kind, g)
+	for pg in info["pegs"]:
+		var shaft := _cyl(0.0035, 0.0035, 0.05, MAT_METAL, 8, g)
 		shaft.rotation.x = PI / 2.0
 		shaft.position = Vector3(pg[0], pg[1], -0.025)
-		var tip := _cyl(0.006, 0.006, 0.03, MAT_METAL, 8, g)
-		tip.position = Vector3(pg[0], pg[1] + 0.012, 0.002)
-	match type:
-		"hammer":
-			# martillo de carpintero tumbado: mango de madera con empuñadura de
-			# goma, cuello metálico, cabeza perpendicular al mango con la cara de
-			# golpear (cilindro) arriba y la garra partida abajo
-			var handle := _cyl(0.02, 0.026, 0.34, MAT_WOOD, 10, g)
-			handle.rotation.z = PI / 2.0
-			handle.position.x = -0.03
-			var rgrip := _cyl(0.027, 0.03, 0.15, MAT_RUBBER, 10, g)
-			rgrip.rotation.z = PI / 2.0
-			rgrip.position.x = -0.11
-			var neck := _rbox(0.04, 0.05, 0.036, MAT_METAL, g)
-			neck.position.x = 0.15
-			var head := _rbox(0.05, 0.15, 0.05, MAT_METAL_DARK, g)
-			head.position.x = 0.18
-			var face := _cyl(0.03, 0.026, 0.03, MAT_METAL, 12, g)
-			face.position = Vector3(0.18, 0.09, 0.0)
-			var claw := _box(0.036, 0.075, 0.04, MAT_METAL_DARK, g)
-			claw.position = Vector3(0.18, -0.1, 0.0)
-			claw.rotation.z = 0.0
-			var claw_slit := _box(0.008, 0.06, 0.05, _mat(Color8(0x1a, 0x2e, 0x50)), g)
-			claw_slit.position = Vector3(0.18, -0.108, 0.0)
-		"screwdriver":
-			# mango con nervios de agarre (varios anillos finos en vez de
-			# un cilindro liso), collarín hexagonal donde empieza el
-			# vástago metálico, y punta plana aplanada al final
-			var h2 := _cyl(0.028, 0.034, 0.13, _mat(Color8(0xd0, 0x39, 0x3a)), 10, g)
-			h2.rotation.z = PI / 2.0
-			h2.position.x = -0.165
-			for ridge_i in range(4):
-				var ridge := _cyl(0.032, 0.032, 0.012, _mat(Color8(0x8c, 0x1f, 0x22)), 10, g)
-				ridge.rotation.z = PI / 2.0
-				ridge.position.x = -0.21 + ridge_i * 0.035
-			var bolster := _cyl(0.016, 0.02, 0.025, MAT_METAL, 6, g)
-			bolster.rotation.z = PI / 2.0
-			bolster.position.x = -0.09
-			var shaft := _cyl(0.011, 0.011, 0.26, MAT_METAL, 8, g)
-			shaft.rotation.z = PI / 2.0
-			shaft.position.x = 0.03
-			var tip := _box(0.018, 0.022, 0.004, MAT_METAL, g)
-			tip.position.x = 0.165
-		"wrench":
-			# llave combinada: extremo ABIERTO (cabeza con ranura en U) y
-			# extremo CERRADO (anillo con hueco hexagonal)
-			var wbody := _rbox(0.28, 0.034, 0.014, MAT_METAL, g)
-			wbody.position.x = -0.01
-			var whead := _rbox(0.06, 0.09, 0.014, MAT_METAL, g)
-			whead.position.x = -0.155
-			var slot_cut := _box(0.045, 0.034, 0.018, _mat(Color8(0x1a, 0x2e, 0x50)), g)
-			slot_cut.position.x = -0.172
-			var ring_b := _torus(0.045, 0.017, MAT_METAL, 14, g)
-			ring_b.rotation.x = PI / 2.0
-			ring_b.position.x = 0.16
-			var hex_hole := _cyl(0.026, 0.026, 0.02, _mat(Color8(0x1a, 0x2e, 0x50)), 6, g)
-			hex_hole.rotation.x = PI / 2.0
-			hex_hole.position.x = 0.16
-		"pliers":
-			# alicates colgados verticales, mandíbulas arriba: dos brazos que
-			# se cruzan en el remache, dientes en las puntas y agarres rojos
-			var red := _mat(Color8(0xd0, 0x39, 0x3a), 0.6)
-			for side in [-1.0, 1.0]:
-				var arm := _rbox(0.024, 0.24, 0.014, MAT_METAL, g)
-				arm.rotation.z = side * 0.1
-				arm.position = Vector3(0.0, -0.02, 0.0)
-				var jaw_t := _box(0.014, 0.05, 0.018, MAT_METAL_DARK, arm)
-				jaw_t.position = Vector3(-side * 0.008, 0.1, 0.0)
-				var grip := _cyl(0.017, 0.015, 0.11, red, 10, arm)
-				grip.position = Vector3(0.0, -0.065, 0.0)
-			var pivot := _cyl(0.022, 0.022, 0.026, MAT_METAL, 10, g)
-			pivot.rotation.x = PI / 2.0
-			var rivet := _cyl(0.01, 0.01, 0.032, MAT_METAL_DARK, 8, g)
-			rivet.rotation.x = PI / 2.0
-		"tape":
-			# flexómetro: carcasa amarilla, hub central, botón de bloqueo y
-			# cinta amarilla con gancho metálico asomando
-			var yel := _mat(Color8(0xf2, 0xc2, 0x00))
-			var body := _cyl(0.09, 0.09, 0.06, yel, 16, g)
-			body.rotation.x = PI / 2.0
-			var ring_t := _torus(0.062, 0.008, MAT_RUBBER, 16, g)
-			ring_t.rotation.x = PI / 2.0
-			ring_t.position.z = 0.03
-			var hole := _cyl(0.028, 0.028, 0.066, MAT_METAL_DARK, 16, g)
-			hole.rotation.x = PI / 2.0
-			var lock := _rbox(0.04, 0.022, 0.03, MAT_RUBBER, g)
-			lock.position = Vector3(0.045, 0.092, 0.0)
-			var tape_tab := _box(0.06, 0.014, 0.01, yel, g)
-			tape_tab.position = Vector3(0.115, -0.07, 0.0)
-			var tape_hook := _box(0.008, 0.032, 0.012, MAT_METAL, g)
-			tape_hook.position = Vector3(0.147, -0.065, 0.0)
-		"saw":
-			# serrucho: hoja que se estrecha hacia la punta con dientes en el
-			# borde inferior y mango de madera con hueco de agarre abierto,
-			# atornillado a la hoja
-			var bl1 := _box(0.1, 0.045, 0.006, MAT_METAL, g)
-			bl1.position = Vector3(-0.05, 0.0, 0.0)
-			var bl2 := _box(0.1, 0.037, 0.006, MAT_METAL, g)
-			bl2.position = Vector3(0.05, -0.004, 0.0)
-			var bl3 := _box(0.1, 0.029, 0.006, MAT_METAL, g)
-			bl3.position = Vector3(0.15, -0.008, 0.0)
-			for tooth_i in range(22):
-				var tooth := _box(0.011, 0.011, 0.006, MAT_METAL, g)
-				tooth.rotation.z = PI / 4.0
-				tooth.position = Vector3(-0.098 + tooth_i * 0.0136, -0.0275, 0.0)
-			var hw := 0.09
-			var hh := 0.115
-			var hx := -0.155
-			var tb := _rbox(hw, 0.024, 0.022, MAT_WOOD, g)
-			tb.position = Vector3(hx, hh / 2.0 - 0.012 + 0.01, 0.0)
-			var bb := _rbox(hw, 0.024, 0.022, MAT_WOOD, g)
-			bb.position = Vector3(hx, -hh / 2.0 + 0.012 + 0.01, 0.0)
-			var rb := _rbox(0.026, hh, 0.022, MAT_WOOD, g)
-			rb.position = Vector3(hx - hw / 2.0 + 0.013, 0.01, 0.0)
-			var fb := _rbox(0.026, hh, 0.022, MAT_WOOD, g)
-			fb.position = Vector3(hx + hw / 2.0 - 0.013, 0.01, 0.0)
-			for bolt_y in [0.015, -0.015]:
-				var bolt := _cyl(0.007, 0.007, 0.03, MAT_COPPER, 8, g)
-				bolt.rotation.x = PI / 2.0
-				bolt.position = Vector3(hx + hw / 2.0 - 0.013, bolt_y + 0.01, 0.0)
-			var spine := _box(0.2, 0.008, 0.012, MAT_METAL_DARK, g)
-			spine.position = Vector3(0.0, 0.0225, 0.0)
+		var tip := _cyl(0.0035, 0.0035, 0.018, MAT_METAL, 8, g)
+		tip.position = Vector3(pg[0], pg[1] + 0.007, 0.004)
+	_tool_prop_nodes[kind] = g
+	var lbl := Label3D.new()
+	lbl.text = String(GameState.TOOLS[kind]["name"])
+	lbl.font_size = 36
+	lbl.pixel_size = 0.002
+	lbl.outline_size = 10
+	lbl.no_depth_test = false
+	lbl.position = Vector3(x, y - 0.3, zb + 0.045)
+	add_child(lbl)
+	_tool_labels[kind] = lbl
+
+
+## micrófono de medida: cápsula metálica con rejilla, pinza y cable enrollado
+func _wall_mic(g: Node3D) -> void:
+	var chrome := _mat(Color8(0xc7, 0xcc, 0xd4), 0.3, 0.6)
+	var body := _cyl(0.011, 0.011, 0.13, chrome, 12, g)
+	body.rotation.z = PI / 2.0
+	body.position.x = -0.01
+	var grille := _sphere(0.0125, MAT_METAL_DARK, g)
+	grille.position.x = 0.065
+	var band := _cyl(0.0125, 0.0125, 0.012, MAT_RUBBER, 12, g)
+	band.rotation.z = PI / 2.0
+	band.position.x = 0.045
+	var clip := _rbox(0.03, 0.03, 0.02, MAT_PLASTIC, g)
+	clip.position = Vector3(-0.02, 0.0, 0.0)
+	var cable := _torus(0.03, 0.004, MAT_RUBBER, 12, g)
+	cable.rotation.x = 0.0
+	cable.position = Vector3(-0.09, -0.02, 0.0)
+	var plug := _cyl(0.005, 0.005, 0.03, MAT_METAL, 8, g)
+	plug.rotation.z = PI / 2.0
+	plug.position.x = -0.09
+
+
+## bobinadora de mano: carrete con devanado de cobre, soporte y manivela
+func _wall_winder(g: Node3D) -> void:
+	var bracket := _rbox(0.14, 0.03, 0.02, MAT_METAL_DARK, g)
+	bracket.position = Vector3(0.0, -0.035, 0.0)
+	var spool_l := _cyl(0.04, 0.04, 0.006, MAT_METAL, 16, g)
+	spool_l.rotation.x = PI / 2.0
+	spool_l.position.z = -0.014
+	var winding := _cyl(0.03, 0.03, 0.024, MAT_COPPER, 16, g)
+	winding.rotation.x = PI / 2.0
+	var hub := _cyl(0.008, 0.008, 0.05, MAT_METAL, 8, g)
+	hub.rotation.x = PI / 2.0
+	var crank := _box(0.06, 0.008, 0.008, MAT_METAL, g)
+	crank.position = Vector3(0.03, 0.0, 0.026)
+	var knob := _cyl(0.007, 0.007, 0.024, MAT_PLASTIC, 10, g)
+	knob.position = Vector3(0.06, 0.0, 0.03)
+	knob.rotation.x = PI / 2.0
+	var counter := _box(0.03, 0.02, 0.018, MAT_PLASTIC, g)
+	counter.position = Vector3(-0.055, 0.0, 0.0)
 
 
 ## ---------------- estación A: banco de soldar / dinamo ----------------
@@ -1394,8 +1332,6 @@ func _build_projects_bench() -> void:
 	area.add_child(shape)
 
 	_build_toolbox(bench_pos + Vector3(0.9, 0.0, 0.0), "proyectos", "Caja de herramientas (proyectos)")
-	_build_tool_prop("calibre", bench_pos + Vector3(1.3, 0.0, -0.18), 0.3)
-	_build_tool_prop("bobinadora", bench_pos + Vector3(1.35, 0.0, 0.2), -0.2)
 	_build_tool_prop("prensa", bench_pos + Vector3(0.95, 0.0, 0.32), 0.0)
 
 
@@ -1466,17 +1402,25 @@ func _build_assembly_line() -> void:
 ##   - Prensa de conos: prensa de husillo/arbor de sobremesa compacta, marco
 ##     en C, palanca lateral y pisón vertical (tipo McMaster "compact arbor
 ##     press").
+const TOOL_LIFT := {"destornillador": 0.019, "pistola_calor": 0.1, "iman": 0.0085, "calibre": 0.006}
+
+
 func _build_tool_prop(kind: String, pos: Vector3, rot_y: float) -> void:
 	var g := Node3D.new()
 	add_child(g)
 	g.rotation.y = rot_y
 	_tool_prop_nodes[kind] = g
+	g.position = pos + Vector3(0, TOOL_LIFT.get(kind, 0.0), 0)
+	_fill_tool_model(kind, g)
 
+
+## Modelo de una herramienta del juego (cm reales, ejes: X largo, Y arriba).
+## Lo reutilizan el suelo de las estaciones y el panel de la pared.
+func _fill_tool_model(kind: String, g: Node3D) -> void:
 	match kind:
 		"destornillador":
 			# ratchet de 90 mm: mango ergonómico corto, anillo selector de
 			# carraca, vástago 1/4" hex — no el destornillador plano de pala
-			g.position = pos + Vector3(0, 0.019, 0)
 			var grip := _cyl(0.017, 0.019, 0.085, _mat(Color8(0xd0, 0x39, 0x3a)), 12, g)
 			grip.rotation.z = PI / 2.0
 			grip.position.x = -0.044
@@ -1497,7 +1441,6 @@ func _build_tool_prop(kind: String, pos: Vector3, rot_y: float) -> void:
 			# cuerpo + boquilla horizontales, empuñadura de pistola hacia
 			# abajo en ángulo — apoyada sobre la culata como en la mesa de
 			# cualquier taller real, no de pie sobre la boquilla
-			g.position = pos + Vector3(0, 0.1, 0)
 			var body := _cyl(0.0175, 0.0175, 0.165, _mat(Color8(0x3a, 0x3d, 0x44), 0.4), 14, g)
 			body.rotation.z = PI / 2.0
 			var nozzle := _cyl(0.0165, 0.013, 0.038, MAT_METAL_DARK, 14, g)
@@ -1514,7 +1457,6 @@ func _build_tool_prop(kind: String, pos: Vector3, rot_y: float) -> void:
 		"iman":
 			# boli telescópico de recogida magnética, recogido: tapa de
 			# color, cuerpo metálico fino, cabeza imantada oscura
-			g.position = pos + Vector3(0, 0.0085, 0)
 			var shaft := _cyl(0.006, 0.006, 0.1, MAT_METAL, 10, g)
 			shaft.rotation.z = PI / 2.0
 			var cap := _cyl(0.0085, 0.0085, 0.028, _mat(Color8(0x3e, 0xc1, 0xff)), 10, g)
@@ -1528,7 +1470,6 @@ func _build_tool_prop(kind: String, pos: Vector3, rot_y: float) -> void:
 		"calibre":
 			# pie de rey plano: mordazas fija y móvil, ruedecilla de ajuste
 			# fino y vástago de profundidad asomando por detrás
-			g.position = pos + Vector3(0, 0.006, 0)
 			_box(0.17, 0.012, 0.006, MAT_METAL, g)
 			var fixed_jaw := _box(0.014, 0.04, 0.009, MAT_METAL, g)
 			fixed_jaw.position = Vector3(-0.078, -0.02, 0.0)
@@ -1545,7 +1486,6 @@ func _build_tool_prop(kind: String, pos: Vector3, rot_y: float) -> void:
 		"bobinadora":
 			# devanadora de sobremesa: base, cuerpo con reductora, manivela
 			# con pomo, mandril al frente y contador mecánico arriba
-			g.position = pos
 			var base := _box(0.16, 0.02, 0.1, MAT_WOOD, g)
 			base.position.y = 0.01
 			var body := _box(0.07, 0.09, 0.08, MAT_METAL_DARK, g)
@@ -1566,7 +1506,6 @@ func _build_tool_prop(kind: String, pos: Vector3, rot_y: float) -> void:
 		"prensa":
 			# prensa de husillo compacta: base, columna en C, palanca
 			# lateral y pisón que baja hasta la base — no un bloque de metal
-			g.position = pos
 			var base := _box(0.13, 0.02, 0.1, MAT_METAL_DARK, g)
 			base.position.y = 0.01
 			var column := _box(0.032, 0.17, 0.032, MAT_METAL_DARK, g)
@@ -1585,7 +1524,6 @@ func _build_tool_prop(kind: String, pos: Vector3, rot_y: float) -> void:
 			# sierra de mesa en miniatura: bancada, disco asomando por la
 			# ranura, carcasa del motor por debajo y guía paralela — el disco
 			# va de pie (normal en Z) para que sobresalga hacia arriba
-			g.position = pos
 			var bed := _box(0.17, 0.018, 0.13, MAT_METAL_DARK, g)
 			bed.position.y = 0.009
 			var motor_box := _rbox(0.09, 0.08, 0.09, MAT_METAL_DARK, g)
@@ -1600,7 +1538,6 @@ func _build_tool_prop(kind: String, pos: Vector3, rot_y: float) -> void:
 		"fresadora":
 			# fresadora de mano: cuerpo cilíndrico vertical con asas a los
 			# lados, base de apoyo y fresa fina asomando por debajo
-			g.position = pos
 			var base_plate := _box(0.09, 0.01, 0.09, MAT_PLASTIC, g)
 			base_plate.position.y = 0.018
 			var body := _cyl(0.028, 0.028, 0.13, MAT_METAL_DARK, 14, g)
@@ -1616,7 +1553,6 @@ func _build_tool_prop(kind: String, pos: Vector3, rot_y: float) -> void:
 		"microfono":
 			# micrófono de medida sobre trípode de mesa: pie, varilla,
 			# pinza y cápsula fina con punta redondeada
-			g.position = pos
 			var foot := _cyl(0.045, 0.045, 0.01, MAT_METAL_DARK, 16, g)
 			foot.position.y = 0.005
 			var rod := _cyl(0.004, 0.004, 0.12, MAT_METAL, 8, g)
@@ -1632,7 +1568,6 @@ func _build_tool_prop(kind: String, pos: Vector3, rot_y: float) -> void:
 			# caja de espuma acústica de sobremesa: marco bajo con cuñas
 			# piramidales (varios conos finos en rejilla) para amortiguar
 			# reflejos al medir — versión de bolsillo, no la sala entera
-			g.position = pos
 			var frame := _box(0.16, 0.03, 0.16, MAT_METAL_DARK, g)
 			frame.position.y = 0.015
 			var foam_mat := _mat(Color8(0x1b, 0x1c, 0x1f), 0.9)
@@ -1944,7 +1879,6 @@ func _build_listening_booth() -> void:
 	var light := _box(0.3, 0.05, 0.05, _glow_mat(Color8(0x6a, 0xe0, 0x6a), 0.6))
 	light.position = pos + Vector3(0, 1.5, 0.41)
 	_build_toolbox(pos + Vector3(-0.9, 0.0, 0.0), "escucha", "Caja de herramientas (escucha)")
-	_build_tool_prop("microfono", pos + Vector3(-1.25, 0.0, -0.18), 0.3)
 	_build_tool_prop("camara_anecoica", pos + Vector3(-1.2, 0.0, 0.22), -0.1)
 
 	var area := Interactable.new()
