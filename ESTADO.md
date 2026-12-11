@@ -1,5 +1,16 @@
 # ESTADO
 
+## Última sesión (auditoría y jugabilidad)
+
+Hecho: economía ×30 en costes y +0.08 en crecimiento (final a ~17 h con 2 giros/s; antes 1,6 h) · guardado robusto (tipos validados, escritura atómica, copia `.bak`) · puestos de pago (hallazgos 600 W, escucha 1500 W, línea 12000 W; guardados antiguos los traen abiertos) · música sintetizada con volumen propio · fusión de mallas estáticas (draws −32 %) + MSAA 2x · aparatos y herramientas construidos desde planos (`scripts/blueprints_obj.gd`) · `docs/planos/` con despiece y vistas acotadas de todo el mundo · `tools/run_checks.sh` + GitHub Actions.
+
+Reglas aprendidas:
+- Cualquier script de herramienta que compare mallas debe fijar `Engine.set_meta("sin_fusion", true)` antes de cargar la escena (si no, las mallas estáticas salen fusionadas).
+- `tools/run_checks.sh` debe dar 4 OK antes de subir cambios de economía, guardado o mundo.
+- Los scripts de `--script` no pueden nombrar clases que usen autoloads (`GameState`) en tiempo de compilación: usar `Engine.set_meta` o cargar la escena.
+
+Pendiente: probar rendimiento real en navegador/móvil · Android sin SDK (táctil probado con eventos sintéticos) · estaciones y Sala/Patio aún por código (planos solo documentan) · decisiones de diseño de abajo.
+
 ## Cierre de esta sesión (más reciente)
 
 - Auditoría de los 11 scripts: arreglados timers duplicados en `ui.gd` (`_start_game_loop_timers`), rango de clic = `LOOK_RANGE`, `add_child` doble en la lista de modelos, guía duplicada en el HUD.
@@ -28,15 +39,9 @@ la lista de lo que queda.
   `error` — son eventos de menú/UI, no tienen un sitio físico claro en el
   taller.
 - **A.5 guardado visible**: ya hecho (`✓ Guardado` en `ui.gd`).
-- **A.6 primera partida**: hecho para las herramientas (coste + oculta hasta
-  comprar). **Queda**: la estación de escucha, la línea de montaje y los
-  aparatos hallados siguen montados y usables desde el minuto 1, sin coste.
-  Mismo patrón que ya existe para herramientas (`tools_bought` +
-  `_tool_prop_nodes`), solo falta aplicarlo a esas tres cosas.
+- **A.6 primera partida**: hecho (herramientas y puestos de pago).
 - **A.7 opciones**: fov, invertir eje, tamaño de interfaz y volumen general ya
-  hechos. **Queda**: no hay sistema de música (solo `sfx.gd` de efectos), así
-  que un volumen de música aparte no tiene nada que controlar todavía — esto
-  no es un bug, es que falta decidir si el juego quiere música de fondo.
+  hechos. música hecha (`sfx.gd`, volumen propio).
 
 ## Pendiente que SÍ pide una decisión de diseño (no tocar sin que el usuario decida)
 
