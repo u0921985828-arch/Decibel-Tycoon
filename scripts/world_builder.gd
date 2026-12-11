@@ -1406,29 +1406,50 @@ func _build_projects_bench() -> void:
 
 ## Repite un modelo ya diseñado sin pasar por la mesa: consume componentes
 ## y tiempo de taller, no decisión.
+## Instancia un modelo Kenney (CC0) de assets/kenney/factory, lo reescala y lo
+## apoya con el centro de su base en `pos` (los GLB traen orígenes distintos).
+func _mesh_bounds(n: Node3D, xf: Transform3D, acc: Array) -> void:
+	for c in n.get_children():
+		if c is Node3D:
+			var t: Transform3D = xf * (c as Node3D).transform
+			if c is MeshInstance3D and (c as MeshInstance3D).mesh:
+				var a: AABB = t * (c as MeshInstance3D).get_aabb()
+				acc[0] = a if acc[0] == null else (acc[0] as AABB).merge(a)
+			_mesh_bounds(c, t, acc)
+
+
+## `sc` = factor fijo; si `fit_h` > 0 el modelo se escala hasta medir esa altura (m).
+func _kenney(model: String, pos: Vector3, sc: float, rot_y := 0.0, fit_h := 0.0) -> Node3D:
+	var res := load("res://assets/kenney/factory/%s.glb" % model) as PackedScene
+	var holder := Node3D.new()
+	add_child(holder)
+	if res == null:
+		return holder
+	var node: Node3D = res.instantiate()
+	holder.add_child(node)
+	var acc: Array = [null]
+	_mesh_bounds(node, node.transform, acc)
+	if acc[0] != null:
+		var bb: AABB = acc[0]
+		var ctr := bb.get_center()
+		node.position += -Vector3(ctr.x, bb.position.y, ctr.z)
+		if fit_h > 0.0 and bb.size.y > 0.001:
+			sc = fit_h / bb.size.y
+	holder.scale = Vector3.ONE * sc
+	holder.rotation.y = rot_y
+	holder.position = pos
+	return holder
+
+
 func _build_assembly_line() -> void:
 	var pos := Vector3(0.7, 0.0, -4.55)
-	var belt := _box(1.1, 0.5, 0.45, _mat(Color8(0x45, 0x4a, 0x52), 0.7))
-	belt.position = pos + Vector3(0, 0.25, 0)
-	for sx in [-0.4, 0.0, 0.4]:
-		var roller := _cyl(0.06, 0.06, 0.45, MAT_METAL, 10)
-		roller.rotation.x = PI / 2.0
-		roller.position = pos + Vector3(sx, 0.51, 0)
-
-	# capas que le faltaban a la caja lisa: los dos tambores de extremo
-	# (más gruesos que los rodillos intermedios, como en una cinta de
-	# verdad, uno de los dos es el que mueve la banda), un zócalo oscuro
-	# alrededor de la base para que no sea un bloque de un solo color, y
-	# una caja de control con piloto, con su conducto al suelo — sin eso
-	# no había ninguna fuente de corriente visible para la propia cinta
-	for dx in [-0.52, 0.52]:
-		var drum := _cyl(0.1, 0.1, 0.45, MAT_METAL_DARK, 14)
-		drum.rotation.x = PI / 2.0
-		drum.position = pos + Vector3(dx, 0.5, 0)
-	var plinth_mat := _mat(Color8(0x2d, 0x30, 0x36), 0.8)
-	for px in [-0.56, 0.56]:
-		var plinth := _box(0.1, 0.5, 0.49, plinth_mat)
-		plinth.position = pos + Vector3(px, 0.25, 0)
+	# bancada oscura + cinta transportadora Kenney (rayas y bordes) a escala
+	# 0.55 → 1.1 m de largo y dos cajas de piezas en la banda
+	var base := _box(1.0, 0.3, 0.4, _mat(Color8(0x2d, 0x30, 0x36), 0.8))
+	base.position = pos + Vector3(0, 0.15, 0)
+	_kenney("conveyor-long-stripe-sides", pos + Vector3(0, 0.3, 0), 0.55)
+	_kenney("box-small", pos + Vector3(0.12, 0.52, 0.02), 0.3, 0.3)
+	_kenney("box-small", pos + Vector3(0.34, 0.52, -0.02), 0.3, -0.2)
 
 	var ctrl_box := _box(0.16, 0.2, 0.1, MAT_PLASTIC)
 	ctrl_box.position = pos + Vector3(0.56, 0.1, 0.28)
