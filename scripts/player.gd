@@ -140,22 +140,51 @@ func _set_grip(hi: int, amount: float) -> void:
 
 ## La mano derecha sostiene unos segundos la herramienta que acabas de
 ## equipar (el mismo modelo que en la pared y en el banco, por el mismo plano).
-const HELD_SCALE := {"destornillador": 1.9, "pistola_calor": 1.6, "iman": 2.0, "calibre": 1.8, "microfono": 0.8, "bobinadora": 0.9, "prensa": 0.9, "sierra_banco": 0.8, "fresadora": 1.0, "camara_anecoica": 0.5}
+## Herramientas de mano y cómo se agarran (mm, ejes del modelo): `grip` = punto
+## del mango que queda dentro del puño, `axis` = eje del mango, `tip` = hacia
+## dónde apunta la herramienta. Las de banco (bobinadora, prensa, sierra,
+## fresadora, cámara) y el micrófono de pie no se sostienen: no son de mano.
+const HELD := {
+	"destornillador": {"grip": Vector3(-44, 0, 0), "axis": Vector3(1, 0, 0), "tip": Vector3(1, 0, 0), "scale": 1.7},
+	"pistola_calor": {"grip": Vector3(50, -62, 0), "axis": Vector3(0.34, 0.94, 0), "tip": Vector3(-1, 0, 0), "scale": 1.35},
+	"iman": {"grip": Vector3(-60, 0, 0), "axis": Vector3(1, 0, 0), "tip": Vector3(1, 0, 0), "scale": 2.0},
+	"calibre": {"grip": Vector3(-20, -6, 0), "axis": Vector3(1, 0, 0), "tip": Vector3(-1, 0, 0), "scale": 1.6},
+}
 var _held: Node3D
 var _held_t := 0.0
 
 
+## Orienta la herramienta para que el mango cruce el puño (los dedos se curvan
+## sobre un eje paralelo a los nudillos) y la punta salga hacia delante.
 func hold_tool(kind: String, wb: Node3D) -> void:
+	if not HELD.has(kind):
+		return
 	var hand := camera.get_node_or_null("ArmR/Hand") as Node3D
 	if hand == null:
 		return
 	if _held != null and is_instance_valid(_held):
 		_held.queue_free()
+	var g: Dictionary = HELD[kind]
+	var axis: Vector3 = (g["axis"] as Vector3).normalized()
+	var tip: Vector3 = (g["tip"] as Vector3).normalized()
+	var a_h := Vector3(1, 0, 0)
+	var t_h := Vector3(-0.15, 0.1, -1.0).normalized()
+	if absf(axis.dot(tip)) > 0.9:
+		# mango y punta en línea (destornillador): en diagonal, punta hacia delante y al centro
+		a_h = Vector3(-0.55, 0.12, -0.82).normalized() * signf(axis.dot(tip))
+		t_h = a_h
+		tip = axis * signf(axis.dot(tip))
+	var up_t := tip.cross(Vector3(0, 0, 1)).normalized() if absf(tip.z) < 0.9 else Vector3.UP
+	var tool_frame := Basis(tip, up_t, tip.cross(up_t))
+	var up_h := t_h.cross(Vector3(0, 0, 1)).normalized() if absf(t_h.z) < 0.9 else Vector3.UP
+	var hand_frame := Basis(t_h, up_h, t_h.cross(up_h))
+	var rot := hand_frame * tool_frame.inverse()
+	var s: float = float(g["scale"])
 	_held = Node3D.new()
 	hand.add_child(_held)
-	_held.position = Vector3(0, 0.012, -0.07)
-	_held.rotation.y = PI / 2.0
-	_held.scale = Vector3.ONE * float(HELD_SCALE.get(kind, 1.6))
+	_held.basis = rot * Basis.from_scale(Vector3.ONE * s)
+	var grip_tool: Vector3 = (g["grip"] as Vector3) / 1000.0
+	_held.position = Vector3(0.0, -0.028, -0.055) - rot * (grip_tool * s)
 	wb._fill_tool_model(kind, _held)
 	_held_t = 6.0
 
@@ -168,7 +197,7 @@ func _process(delta: float) -> void:
 			_held.queue_free()
 			_held = null
 	# mano derecha: cierra el puño al tocar; con herramienta, medio puño; izquierda relajada
-	var target_r := 0.95 if _grab_t > 0.0 else (0.62 if _held_t > 0.0 else 0.2)
+	var target_r := 0.95 if _grab_t > 0.0 else (0.82 if _held_t > 0.0 else 0.2)
 	_grip[1] = lerpf(_grip[1], target_r, minf(1.0, delta * 18.0))
 	_grip[0] = lerpf(_grip[0], 0.22, minf(1.0, delta * 8.0))
 	_set_grip(0, _grip[0])
