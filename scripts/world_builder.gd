@@ -2105,6 +2105,13 @@ func _height_over(rect: Dictionary, pad := 0.06) -> float:
 	return top
 
 
+func _under_any(n: Node, roots: Array) -> bool:
+	for r in roots:
+		if r != null and is_instance_valid(r) and (r == n or (r as Node).is_ancestor_of(n)):
+			return true
+	return false
+
+
 func _build_colliders() -> void:
 	var solids := Node3D.new()
 	solids.name = "Solidos"
@@ -2128,6 +2135,7 @@ func _build_colliders() -> void:
 	# Así la mesa es su tablero y sus patas (no un bloque hasta el techo) y las manos
 	# pueden pasar por encima y por debajo.
 	var feet := WorldData.footprints()
+	var dyn := _dynamic_roots()
 	var n := 0
 	for mi in find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
@@ -2145,7 +2153,10 @@ func _build_colliders() -> void:
 				inside = true
 				break
 		if not inside:
-			continue
+			# detalle de pared/techo/patio a alcance de la mano (focos, estantes, carteles
+			# gruesos): solo si sobresale ≥ 2 cm y no cuelga de algo que se mueve
+			if bb.end.y < 0.25 or bb.position.y > 2.6 or _under_any(m, dyn):
+				continue
 		var sc := gt.basis.get_scale()
 		var local := m.get_aabb()
 		var size := Vector3(local.size.x * sc.x, local.size.y * sc.y, local.size.z * sc.z)

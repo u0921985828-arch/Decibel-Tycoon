@@ -205,3 +205,5 @@ Commit c9388f6, pusheado a ccr-ebe58d9b-wr36m8.
   libre por el jugador (todo es fijo, generado una vez al cargar) — no
   hay nada que mejorar ahí salvo que se pida construir ese sistema
   desde cero, que sería una función nueva, no una mejora
+
+- Colisiones v2: sólidos también para detalles de pared/patio (≥2 cm, no colgados de nodos dinámicos; 210 piezas); mano izquierda limita dedos como la derecha; dedos probados con 4 puntos por falange (radio 8,5 mm); palma se posa a 1,2 cm del aparato.

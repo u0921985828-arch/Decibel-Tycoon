@@ -80,6 +80,8 @@ var _crouch_target := 0.0
 var _reach_t := 0.0
 var _reach_p := Vector3.ZERO
 var _pose_cap: Array = [1.0, 1.0, 1.0, 1.0, 1.0]
+var _pose_cap_l: Array = [1.0, 1.0, 1.0, 1.0, 1.0]
+var _pose_l := [0.2, 0.22, 0.25, 0.3, 0.2]
 var _cap_timer := 0.0
 var _sph := SphereShape3D.new()
 var _fingers: Array = []  # [{"hand": 0|1, "joints": [Node3D...], "weights": [..]}]
@@ -230,6 +232,7 @@ func _process(delta: float) -> void:
 	if _cap_timer <= 0.0:
 		_cap_timer = 0.1
 		_pose_cap = _limit_pose(1, target)
+		_pose_cap_l = _limit_pose(0, IDLE_POSE)
 	for i in 5:
 		var tgt: float = minf(float(target[i]), float(_pose_cap[i]))
 		_pose_r[i] = lerpf(_pose_r[i], tgt, minf(1.0, delta * (16.0 if holding or _grab_t > 0.0 or reaching else 8.0)))
@@ -237,8 +240,9 @@ func _process(delta: float) -> void:
 	var hand_r := camera.get_node_or_null("ArmR/Hand") as Node3D
 	if hand_r != null:
 		hand_r.rotation.z = lerpf(hand_r.rotation.z, HOLD_ROLL if holding else 0.0, minf(1.0, delta * 8.0))
-	_grip[0] = lerpf(_grip[0], 0.22, minf(1.0, delta * 8.0))
-	_set_grip(0, _grip[0])
+	for i in 5:
+		_pose_l[i] = lerpf(_pose_l[i], minf(float(IDLE_POSE[i]), float(_pose_cap_l[i])), minf(1.0, delta * 8.0))
+	_set_pose(0, _pose_l)
 	_update_arms(delta)
 
 
@@ -301,7 +305,7 @@ func reach_toward(target: Vector3) -> void:
 	var hit := space.intersect_ray(q)
 	if hit.is_empty():
 		return
-	_reach_p = (hit["position"] as Vector3) + (hit["normal"] as Vector3) * 0.03
+	_reach_p = (hit["position"] as Vector3) + (hit["normal"] as Vector3) * 0.012
 	_reach_t = 1.8
 	# el brazo llega a ~0,7 m: para un objeto bajo el jugador se agacha lo que haga falta
 	var horiz := Vector2(_reach_p.x - o.x, _reach_p.z - o.z).length()
@@ -351,10 +355,12 @@ func _limit_pose(hi: int, target: Array) -> Array:
 				(js[i] as Node3D).rotation.x = -am * float(f["w"]) * ang[i]
 			var free := true
 			for i in js.size():
-				var tip := (js[i] as Node3D).to_global(Vector3(0, 0, -lens[i]))
-				var mid := (js[i] as Node3D).to_global(Vector3(0, 0, -lens[i] * 0.5))
-				if _blocked(tip, 0.007) or _blocked(mid, 0.007):
-					free = false
+				var seg: Node3D = js[i]
+				for u in [0.25, 0.5, 0.75, 1.0]:
+					if _blocked(seg.to_global(Vector3(0, 0, -lens[i] * u)), 0.0085):
+						free = false
+						break
+				if not free:
 					break
 			if free:
 				best = am
