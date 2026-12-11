@@ -51,6 +51,15 @@ func _initialize() -> void:
 	await _row("herramientas_2", tools.slice(5, 10))
 	await _row("aparatos_1", apps.slice(0, 4))
 	await _row("aparatos_2", apps.slice(4, 8))
+	var stations: Array = []
+	for gname in ["Panel_herramientas", "Estacion_dinamo", "Estacion_estanteria", "Estacion_mesa_diseno", "Estacion_proyectos", "Estacion_escucha", "Estacion_linea", "Patio"]:
+		var gn: Node3D = wb.get_node_or_null(gname)
+		if gn != null:
+			gn.get_parent().remove_child(gn)
+			stations.append([gname, gn])
+	await _row("estaciones_1", stations.slice(0, 3))
+	await _row("estaciones_2", stations.slice(3, 6))
+	await _row("estaciones_3", stations.slice(6, 8))
 	quit()
 
 func _studio_env() -> void:

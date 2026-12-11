@@ -50,15 +50,15 @@ const SHELF_SLOTS := 4
 
 func _ready() -> void:
 	player = get_node(player_path)
-	_build_room()
-	_build_yard()
-	_build_pegboard()
-	_build_bench_station()
-	_build_shelf_station()
-	_build_table_station()
-	_build_projects_bench()
-	_build_listening_booth()
-	_build_assembly_line()
+	_group("Sala", _build_room)
+	_group("Patio", _build_yard)
+	_group("Panel_herramientas", _build_pegboard)
+	_group("Estacion_dinamo", _build_bench_station)
+	_group("Estacion_estanteria", _build_shelf_station)
+	_group("Estacion_mesa_diseno", _build_table_station)
+	_group("Estacion_proyectos", _build_projects_bench)
+	_group("Estacion_escucha", _build_listening_booth)
+	_group("Estacion_linea", _build_assembly_line)
 	_build_found_appliances()
 	_build_wear()
 	_build_entrance_decor()
@@ -72,6 +72,24 @@ func _ready() -> void:
 	GameState.tool_bought.connect(func(_id): _refresh_tool_props())
 	GameState.state_changed.connect(_refresh_tool_props)
 	_refresh_tool_props()
+
+
+## Todo lo que construya `build` queda agrupado en un Node3D propio (mismas
+## coordenadas de mundo, el grupo está en el origen), de modo que cada estación
+## sea un objeto aislable: se puede medir, mover, ocultar o sacar en una hoja
+## de modelos sin tocar su código de construcción.
+func _group(group_name: String, build: Callable) -> Node3D:
+	var first := get_child_count()
+	build.call()
+	var grp := Node3D.new()
+	grp.name = group_name
+	add_child(grp)
+	var moved: Array = []
+	for i in range(first, get_child_count() - 1):
+		moved.append(get_child(i))
+	for c in moved:
+		c.reparent(grp, true)
+	return grp
 
 
 ## ---------------- helpers de primitivas ----------------
@@ -1157,7 +1175,7 @@ func spin_crank() -> void:
 
 
 func _process(_delta: float) -> void:
-	if crank_pivot:
+	if is_instance_valid(crank_pivot):
 		crank_pivot.rotation.x += (crank_target - crank_pivot.rotation.x) * 0.15
 
 
