@@ -1119,6 +1119,37 @@ func _build_shelf_station() -> void:
 	var crate_top := _box(0.24, 0.18, 0.2, MAT_CARDBOARD)
 	crate_top.position = Vector3(shelf_x - 0.04, TOP_PLANK_SURFACE_Y + 0.09, 0.82)
 
+	# capas de estructura: riostras en X por detrás, labio frontal en cada
+	# balda (para que nada resbale), placas de pie y etiquetas de color
+	# bajo cada hueco de mejora
+	var brace_mat := MAT_METAL_DARK
+	_rod_between(Vector3(shelf_x - 0.3, 0.1, -0.95), Vector3(shelf_x - 0.3, 2.05, 0.95), 0.012, brace_mat)
+	_rod_between(Vector3(shelf_x - 0.3, 0.1, 0.95), Vector3(shelf_x - 0.3, 2.05, -0.95), 0.012, brace_mat)
+	for s2 in range(3):
+		var lip := _box(0.02, 0.05, 2.1, MAT_METAL, self)
+		lip.position = Vector3(shelf_x + 0.31, 0.55 + s2 * 0.75 + 0.04, 0.0)
+	for zp2 in [-0.95, 0.95]:
+		var foot_plate := _box(0.16, 0.012, 0.16, MAT_METAL, self)
+		foot_plate.position = Vector3(shelf_x, 0.006, zp2)
+	for tag_i in SHELF_SLOTS:
+		var tag := _box(0.01, 0.05, 0.18, _glow_mat(UPGRADE_COLORS[tag_i], 0.35), self)
+		tag.position = Vector3(shelf_x + 0.32, 1.27, UPGRADE_Z_SLOTS[tag_i])
+	# balda baja: tarros con tapa, cajas de tornillos y un rollo de cable
+	for ji in range(2):
+		var jar := _cyl(0.04, 0.04, 0.1, _film_mat(Color(0.8, 0.9, 0.95), 0.5), 12)
+		jar.position = Vector3(shelf_x + 0.02, 0.575 + 0.05, -0.32 + ji * 0.14)
+		var jar_lid := _cyl(0.042, 0.042, 0.015, MAT_METAL_DARK, 12)
+		jar_lid.position = Vector3(shelf_x + 0.02, 0.575 + 0.107, -0.32 + ji * 0.14)
+	var screw_box := _box(0.1, 0.05, 0.07, _mat(Color8(0x3b, 0x6f, 0xc9), 0.7))
+	screw_box.position = Vector3(shelf_x - 0.1, 0.6, -0.1)
+	var cable_coil := _torus(0.07, 0.015, _mat(Color8(0x1c, 0x1d, 0x20), 0.8), 14)
+	cable_coil.position = Vector3(shelf_x - 0.1, 0.59, 0.05)
+	# balda alta: bote de pintura y caja de herramientas pequeña
+	var paint := _cyl(0.06, 0.06, 0.13, MAT_METAL, 14)
+	paint.position = Vector3(shelf_x + 0.05, 2.075 + 0.065, 0.45)
+	var paint_lid := _cyl(0.062, 0.062, 0.012, MAT_METAL_DARK, 14)
+	paint_lid.position = Vector3(shelf_x + 0.05, 2.075 + 0.136, 0.45)
+
 	# cajas de cartón apiladas
 	for cb in range(4):
 		var cbox := _box(0.32, 0.28, 0.32, MAT_CARDBOARD)
