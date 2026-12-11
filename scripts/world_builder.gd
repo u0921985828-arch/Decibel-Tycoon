@@ -72,6 +72,7 @@ func _ready() -> void:
 	GameState.tool_bought.connect(func(_id): _refresh_tool_props())
 	GameState.state_changed.connect(_refresh_tool_props)
 	_refresh_tool_props()
+	_optimize_draws()
 
 
 ## Todo lo que construya `build` queda agrupado en un Node3D propio (mismas
@@ -156,6 +157,25 @@ func _bp_into(bp: Dictionary, parent: Node3D, rim_mat: Material = null) -> void:
 			node.rotation_degrees = Vector3(float(r[0]), float(r[1]), float(r[2]))
 
 
+## Rendimiento (web/móvil): lo diminuto no proyecta sombra y desaparece a
+## distancia — ahorra cientos de llamadas de dibujo sin que se note a la altura
+## de los ojos. Los aparatos y herramientas conservan siempre todo el detalle.
+func _optimize_draws() -> void:
+	for mi in find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null or m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			continue
+		var d: float = (m.get_aabb().size * m.global_transform.basis.get_scale()).length()
+		if d < 0.10:
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			m.visibility_range_end = 9.0
+			m.visibility_range_end_margin = 1.0
+			m.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		elif d < 0.25:
+			m.visibility_range_end = 16.0
+			m.visibility_range_end_margin = 2.0
+
+
 ## ---------------- helpers de primitivas ----------------
 
 func _mat(color: Color, rough: float = 0.6, metal: float = 0.0, emissive: Color = Color.BLACK, emissive_energy: float = 0.0) -> StandardMaterial3D:
@@ -225,6 +245,9 @@ func _sphere(r: float, mat: Material, parent: Node3D = self) -> MeshInstance3D:
 	var sm := SphereMesh.new()
 	sm.radius = r
 	sm.height = r * 2.0
+	# 64x32 por defecto son ~4000 triángulos por esfera: 24x12 se ve igual de redonda
+	sm.radial_segments = 24
+	sm.rings = 12
 	return _mesh_instance(sm, mat, parent)
 
 
