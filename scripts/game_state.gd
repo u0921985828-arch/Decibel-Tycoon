@@ -61,21 +61,23 @@ const PHASES := [
 	{"min": 120000000, "name": "Fase 8 · Muro de estadio"},
 ]
 
+## Costes ×30 y crecimiento +0.08 respecto a la versión inicial: medido con tools/soak.gd
+## (bot a 2 giros/s) el final llega a las ~18 h en vez de a las 1,6 h.
 const UPGRADES_DEF := [
-	{"id": "solder", "name": "Dinamo reforzada",   "desc": "+1 W por giro de manivela", "baseCost": 12.0,   "costMult": 1.15, "type": "click",   "amount": 1.0,  "minPhase": 0},
-	{"id": "arm",    "name": "Brazo robótico",     "desc": "+0.5 W/s automático",       "baseCost": 60.0,   "costMult": 1.16, "type": "passive", "amount": 0.5,  "minPhase": 0},
-	{"id": "smd",    "name": "Estación SMD",       "desc": "+3 W/s automático",         "baseCost": 260.0,  "costMult": 1.17, "type": "passive", "amount": 3.0,  "minPhase": 1},
-	{"id": "coils",  "name": "Bobinas de calidad", "desc": "+12 W/s automático",        "baseCost": 1300.0, "costMult": 1.18, "type": "passive", "amount": 12.0, "minPhase": 2},
-	{"id": "press",  "name": "Prensa de conos",    "desc": "+4 W por giro de manivela", "baseCost": 3200.0, "costMult": 1.16, "type": "click",   "amount": 4.0,  "minPhase": 2},
-	{"id": "cnc",    "name": "Fresadora CNC",      "desc": "+60 W/s automático",        "baseCost": 9000.0, "costMult": 1.18, "type": "passive", "amount": 60.0, "minPhase": 3},
-	{"id": "winder", "name": "Bobinadora automática", "desc": "+20 W por giro de manivela", "baseCost": 24000.0, "costMult": 1.17, "type": "click", "amount": 20.0, "minPhase": 3},
-	{"id": "line",   "name": "Línea de montaje",   "desc": "+300 W/s automático",       "baseCost": 60000.0, "costMult": 1.19, "type": "passive", "amount": 300.0, "minPhase": 4},
-	{"id": "anecoic","name": "Cámara anecoica",    "desc": "+1.5 kW/s automático",      "baseCost": 320000.0, "costMult": 1.19, "type": "passive", "amount": 1500.0, "minPhase": 4},
-	{"id": "foundry","name": "Fundición de imanes", "desc": "+120 W por giro de manivela", "baseCost": 900000.0, "costMult": 1.18, "type": "click", "amount": 120.0, "minPhase": 5},
-	{"id": "cell",   "name": "Celda robotizada",   "desc": "+8 kW/s automático",        "baseCost": 1800000.0, "costMult": 1.20, "type": "passive", "amount": 8000.0, "minPhase": 5},
-	{"id": "plant",  "name": "Planta de montaje",  "desc": "+45 kW/s automático",       "baseCost": 11000000.0, "costMult": 1.20, "type": "passive", "amount": 45000.0, "minPhase": 6},
-	{"id": "tour",   "name": "Taller de gira",     "desc": "+250 kW/s automático",      "baseCost": 65000000.0, "costMult": 1.20, "type": "passive", "amount": 250000.0, "minPhase": 7},
-	{"id": "factory","name": "Fábrica propia",     "desc": "+1.5 MW/s automático",      "baseCost": 400000000.0, "costMult": 1.21, "type": "passive", "amount": 1500000.0, "minPhase": 8},
+	{"id": "solder", "name": "Dinamo reforzada",   "desc": "+1 W por giro de manivela", "baseCost": 360,   "costMult": 1.23, "type": "click",   "amount": 1.0,  "minPhase": 0},
+	{"id": "arm",    "name": "Brazo robótico",     "desc": "+0.5 W/s automático",       "baseCost": 1800,   "costMult": 1.24, "type": "passive", "amount": 0.5,  "minPhase": 0},
+	{"id": "smd",    "name": "Estación SMD",       "desc": "+3 W/s automático",         "baseCost": 7800,  "costMult": 1.25, "type": "passive", "amount": 3.0,  "minPhase": 1},
+	{"id": "coils",  "name": "Bobinas de calidad", "desc": "+12 W/s automático",        "baseCost": 39000, "costMult": 1.26, "type": "passive", "amount": 12.0, "minPhase": 2},
+	{"id": "press",  "name": "Prensa de conos",    "desc": "+4 W por giro de manivela", "baseCost": 96000, "costMult": 1.24, "type": "click",   "amount": 4.0,  "minPhase": 2},
+	{"id": "cnc",    "name": "Fresadora CNC",      "desc": "+60 W/s automático",        "baseCost": 270000, "costMult": 1.26, "type": "passive", "amount": 60.0, "minPhase": 3},
+	{"id": "winder", "name": "Bobinadora automática", "desc": "+20 W por giro de manivela", "baseCost": 720000, "costMult": 1.25, "type": "click", "amount": 20.0, "minPhase": 3},
+	{"id": "line",   "name": "Línea de montaje",   "desc": "+300 W/s automático",       "baseCost": 1800000, "costMult": 1.27, "type": "passive", "amount": 300.0, "minPhase": 4},
+	{"id": "anecoic","name": "Cámara anecoica",    "desc": "+1.5 kW/s automático",      "baseCost": 9600000, "costMult": 1.27, "type": "passive", "amount": 1500.0, "minPhase": 4},
+	{"id": "foundry","name": "Fundición de imanes", "desc": "+120 W por giro de manivela", "baseCost": 27000000, "costMult": 1.26, "type": "click", "amount": 120.0, "minPhase": 5},
+	{"id": "cell",   "name": "Celda robotizada",   "desc": "+8 kW/s automático",        "baseCost": 54000000, "costMult": 1.28, "type": "passive", "amount": 8000.0, "minPhase": 5},
+	{"id": "plant",  "name": "Planta de montaje",  "desc": "+45 kW/s automático",       "baseCost": 330000000, "costMult": 1.28, "type": "passive", "amount": 45000.0, "minPhase": 6},
+	{"id": "tour",   "name": "Taller de gira",     "desc": "+250 kW/s automático",      "baseCost": 1950000000, "costMult": 1.28, "type": "passive", "amount": 250000.0, "minPhase": 7},
+	{"id": "factory","name": "Fábrica propia",     "desc": "+1.5 MW/s automático",      "baseCost": 12000000000, "costMult": 1.29, "type": "passive", "amount": 1500000.0, "minPhase": 8},
 ]
 
 const REFORMS_DEF := [
@@ -1150,9 +1152,70 @@ func serialize() -> Dictionary:
 	}
 
 
-func deserialize(data: Dictionary) -> int:
-	if data.is_empty():
+## Tipo esperado de cada clave del guardado. Lo que no encaja se descarta
+## (queda el valor por defecto) en vez de romper la carga con un guardado
+## truncado, editado a mano o de otra versión.
+const SAVE_TYPES := {
+	"watts": "num", "rep": "num", "clickValue": "num", "totalEarned": "num", "salvageWaiting": "num",
+	"salvageT": "num", "gloveboxRead": "num", "guide": "num", "lastSave": "num",
+	"upgrades": "arr", "models": "arr",
+	"pieces": "dict", "reforms": "dict", "achievements": "dict", "jobs": "dict", "toolsInStation": "dict",
+	"toolsBought": "dict", "stationLevels": "dict", "applianceFill": "dict", "applianceRepaired": "dict",
+}
+
+
+func _sanitize_save(data: Dictionary) -> Dictionary:
+	var out := {}
+	for k in data:
+		var want: String = SAVE_TYPES.get(String(k), "")
+		var v = data[k]
+		match want:
+			"num":
+				if (typeof(v) == TYPE_FLOAT or typeof(v) == TYPE_INT) and is_finite(float(v)):
+					out[k] = v
+			"arr":
+				if typeof(v) == TYPE_ARRAY:
+					out[k] = v
+			"dict":
+				if typeof(v) == TYPE_DICTIONARY:
+					out[k] = v
+			_:
+				out[k] = v
+	for key in ["watts", "rep", "totalEarned", "salvageWaiting", "salvageT"]:
+		if out.has(key): out[key] = maxf(0.0, float(out[key]))
+	if out.has("clickValue"): out["clickValue"] = maxf(1.0, float(out["clickValue"]))
+	if out.has("upgrades"):
+		var ups: Array = []
+		for u in out["upgrades"]:
+			if typeof(u) == TYPE_DICTIONARY and u.has("id") and typeof(u.get("level")) in [TYPE_INT, TYPE_FLOAT]:
+				ups.append({"id": String(u["id"]), "level": maxi(0, int(u["level"]))})
+		out["upgrades"] = ups
+	if out.has("models"):
+		var ms: Array = []
+		for m in out["models"]:
+			if typeof(m) == TYPE_DICTIONARY and typeof(m.get("cfg")) == TYPE_DICTIONARY and typeof(m.get("stats")) == TYPE_DICTIONARY and m.has("wps"):
+				ms.append(m)
+		out["models"] = ms
+	if out.has("pieces"):
+		var pc := {}
+		for k in out["pieces"]:
+			if PIECE_TYPES.has(String(k)) and typeof(out["pieces"][k]) in [TYPE_INT, TYPE_FLOAT]:
+				pc[k] = clampf(float(out["pieces"][k]), 0.0, float(PIECE_TYPES[String(k)]["cap"]))
+		out["pieces"] = pc
+	for key in ["toolsInStation"]:
+		if out.has(key):
+			var ok := {}
+			for st in out[key]:
+				if typeof(out[key][st]) == TYPE_ARRAY:
+					ok[st] = out[key][st]
+			out[key] = ok
+	return out
+
+
+func deserialize(raw: Dictionary) -> int:
+	if raw.is_empty():
 		return 0
+	var data := _sanitize_save(raw)
 	watts = float(data.get("watts", 0.0))
 	rep = float(data.get("rep", 0.0))
 	click_value = float(data.get("clickValue", 1.0))
@@ -1211,11 +1274,22 @@ func deserialize(data: Dictionary) -> int:
 	return int(data.get("lastSave", 0))
 
 
+## Escribe a un temporal y lo renombra: un cierre a mitad de guardado no
+## deja el archivo truncado. Se conserva la copia anterior como `.bak`.
 func save_game() -> void:
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(serialize()))
-		f.close()
+	var tmp := SAVE_PATH + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if not f:
+		return
+	f.store_string(JSON.stringify(serialize()))
+	f.close()
+	var dir := DirAccess.open("user://")
+	if dir == null:
+		return
+	var name := SAVE_PATH.get_file()
+	if dir.file_exists(name):
+		dir.copy(name, name + ".bak")
+	dir.rename(name + ".tmp", name)
 
 
 func load_game() -> void:
@@ -1227,6 +1301,11 @@ func load_game() -> void:
 	var text := f.get_as_text()
 	f.close()
 	var parsed = JSON.parse_string(text)
+	if typeof(parsed) != TYPE_DICTIONARY and FileAccess.file_exists(SAVE_PATH + ".bak"):
+		var fb := FileAccess.open(SAVE_PATH + ".bak", FileAccess.READ)
+		if fb:
+			parsed = JSON.parse_string(fb.get_as_text())
+			fb.close()
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return
 	var last_save := deserialize(parsed)
