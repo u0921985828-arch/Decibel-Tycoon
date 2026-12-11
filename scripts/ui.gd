@@ -374,7 +374,6 @@ func _render_hud() -> void:
 	wps_label.text = "+" + fmt(GameState.watts_per_sec) + "/s"
 	rep_label.text = fmt(GameState.rep)
 	phase_label.text = GameState.phase_name()
-	set_fixed("guide", GameState.guide_text(), false, ACCENT2)
 	_render_tutorial_hint()
 	_render_jobs()
 	set_fixed("salvage", "" if GameState.salvage_waiting <= 0 or GameState.station_busy("desguace")

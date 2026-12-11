@@ -1,6 +1,13 @@
 # ESTADO
 
-## Tarea más reciente: lista de pendientes para la siguiente sesión
+## Cierre de esta sesión (más reciente)
+
+- Auditoría de los 11 scripts: arreglados timers duplicados en `ui.gd` (`_start_game_loop_timers`), rango de clic = `LOOK_RANGE`, `add_child` doble en la lista de modelos, guía duplicada en el HUD.
+- Visual: dinamo, línea, banco de proyectos, 8 aparatos hallados, estantería, furgoneta (arcos/tapacubos) y bidones con más capas de detalle.
+- Layout: `BENCH_Z=-2.4` (pasillo trasero 1,5 m) y huellas `PROJECTS_FOOT/LINEA_FOOT/BOOTH_FOOT` en `world_data.gd`.
+- Exportación: presets Web/Android/Windows/Linux/macOS en `export_presets.cfg`, renderer `gl_compatibility`; Web/Linux/Windows/macOS exportados y probados aquí, Android sin probar (no hay SDK). Guía: `docs/EXPORTAR.md`.
+
+## Tarea anterior: lista de pendientes para la siguiente sesión
 
 Última sesión: arreglos de mundo (herramientas que faltaban, economía de
 herramientas de pago, niveles de puesto, furgoneta), auditoría de colocación

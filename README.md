@@ -16,6 +16,10 @@ para andar; arrastrar en la mitad derecha (o el ratón) para mirar;
 tocar/clicar para interactuar. Doble toque en el joystick, o mantener
 Shift, para correr.
 
+## Crear la aplicación
+
+Presets de exportación (Web, Android, Windows, Linux, macOS) ya incluidos: ver `docs/EXPORTAR.md`.
+
 ## Estructura
 
 - `scripts/game_state.gd` — **Autoload `GameState`**: toda la economía

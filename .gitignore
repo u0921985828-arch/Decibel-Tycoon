@@ -1,9 +1,13 @@
 # Godot 4 generated/local-only files
 .godot/
 .import/
-export_presets.cfg
 *.translation
 *.import
 
 # OS
 .DS_Store
+
+# builds exportados
+build/
+*.keystore
+*.jks
