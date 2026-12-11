@@ -657,6 +657,23 @@ func _build_yard() -> void:
 		# en vez de verse de perfil como una rueda real
 		wheel.rotation.x = PI / 2.0
 		wheel.position = Vector3(wp[0], 0.33, wp[1])
+		# arco de rueda oscuro tras el neumático (el cuerpo era una caja
+		# plana con las ruedas pegadas debajo), tapacubos con tornillos y
+		# faldón de barro: así la rueda "entra" en la carrocería
+		var side_sign: float = 1.0 if wp[1] > 0.0 else -1.0
+		var arch := _cyl(0.42, 0.42, 0.03, _mat(Color8(0x14, 0x15, 0x18), 0.9), 18, van)
+		arch.rotation.x = PI / 2.0
+		arch.position = Vector3(wp[0], 0.52, side_sign * 0.89)
+		var hub := _cyl(0.15, 0.15, 0.02, MAT_METAL, 14, van)
+		hub.rotation.x = PI / 2.0
+		hub.position = Vector3(wp[0], 0.33, side_sign * 0.915)
+		for lug in range(5):
+			var la: float = TAU * lug / 5.0
+			var bolt2 := _cyl(0.012, 0.012, 0.012, MAT_METAL_DARK, 6, van)
+			bolt2.rotation.x = PI / 2.0
+			bolt2.position = Vector3(wp[0] + cos(la) * 0.08, 0.33 + sin(la) * 0.08, side_sign * 0.93)
+		var flap := _box(0.16, 0.2, 0.02, _mat(Color8(0x14, 0x15, 0x18), 0.9), van)
+		flap.position = Vector3(wp[0] - 0.4, 0.42, side_sign * 0.88)
 	# detalle real de furgoneta — hasta ahora eran dos cajas lisas sin
 	# nada que las leyera como vehículo (ni parabrisas, ni faros, ni
 	# ventanas, ni parachoques): con la proporción ya arreglada pero sin
@@ -746,6 +763,20 @@ func _build_yard() -> void:
 		var color: Color = [Color8(0xcc, 0x2b, 0x2b), Color8(0x4a, 0xde, 0x80)][bo]
 		var drum := _cyl(0.22, 0.22, 0.6, _mat(color, 0.6), 16)
 		drum.position = Vector3(2.3 - bo * 0.1, 0.3, yard_z0 + 3.0 + bo * 0.5)
+		# bidón de chapa de verdad: aros de refuerzo estampados, tapa con
+		# borde, tapón de llenado y una etiqueta — era un cilindro liso
+		var dpos := drum.position
+		for ring_y in [0.18, 0.42]:
+			var ring := _torus(0.222, 0.012, _mat(color.darkened(0.25), 0.5), 18)
+			ring.position = dpos + Vector3(0.0, ring_y - 0.3, 0.0)
+		var lid := _cyl(0.214, 0.214, 0.02, MAT_METAL_DARK, 16)
+		lid.position = dpos + Vector3(0.0, 0.305, 0.0)
+		var lid_rim := _torus(0.22, 0.01, MAT_METAL, 16)
+		lid_rim.position = dpos + Vector3(0.0, 0.31, 0.0)
+		var bung := _cyl(0.035, 0.035, 0.03, MAT_METAL, 10)
+		bung.position = dpos + Vector3(0.1, 0.325, 0.05)
+		var label := _cyl(0.223, 0.223, 0.1, _mat(Color8(0xf2, 0xf0, 0xe8), 0.8), 16)
+		label.position = dpos + Vector3(0.0, 0.0, 0.0)
 
 
 ## ---------------- pegboard de herramientas ----------------
