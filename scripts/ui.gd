@@ -2057,6 +2057,17 @@ func _render_models_list() -> void:
 				_style_chip(series_btn)
 				card_col.add_child(series_btn)
 
+				var auto_btn := Button.new()
+				var is_auto: bool = GameState.series_auto == idx
+				auto_btn.text = "Serie automática: " + ("SÍ — repite hasta que falten piezas o W" if is_auto else "NO")
+				auto_btn.pressed.connect(func():
+					GameState.set_series_auto(-1 if is_auto else idx)
+					toast("La línea repetirá este modelo sola" if not is_auto else "Serie automática parada")
+					_render_models_list()
+				)
+				_style_chip(auto_btn)
+				card_col.add_child(auto_btn)
+
 				var dismantle_btn := Button.new()
 				dismantle_btn.text = "Desmontar (60% de las piezas, sin paneles)"
 				dismantle_btn.disabled = GameState.station_busy("escucha")

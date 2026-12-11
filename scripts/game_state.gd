@@ -437,6 +437,7 @@ func _fresh_state() -> void:
 	for st in STATIONS:
 		tools_in_station[st] = []
 	tools_bought = {}
+	series_auto = -1
 	stations_bought = {}
 	station_levels = {}
 	glovebox_read = 0
@@ -759,6 +760,7 @@ func dismantle_model(idx: int) -> Dictionary:
 	# "medido" el modelo equivocado
 	if station_busy("escucha"):
 		return {}
+	series_auto = -1
 	var cfg: Dictionary = models[idx]["cfg"]
 	var cost := build_cost_for(cfg)
 	var refund := {}
@@ -826,7 +828,23 @@ func start_series(idx: int) -> bool:
 	for k in check["cost"]["pieces"]:
 		pieces[k] -= check["cost"]["pieces"][k]
 	state_changed.emit()
-	return start_job("linea", "series", SERIES_TIME, {"cfg": cfg})
+	return start_job("linea", "series", SERIES_TIME, {"cfg": cfg, "idx": idx})
+
+
+## Serie automática: la línea repite sola el modelo marcado hasta que falten
+## piezas o W (decisión de diseño: en vez de una cola de varios trabajos, el
+## puesto reinicia el mismo; reutiliza la arquitectura de un trabajo por puesto).
+var series_auto: int = -1
+signal series_auto_stopped(idx: int)
+
+
+func set_series_auto(idx: int) -> void:
+	series_auto = idx
+	if idx >= 0 and not station_busy("linea"):
+		if not start_series(idx):
+			series_auto = -1
+			series_auto_stopped.emit(idx)
+	state_changed.emit()
 
 
 ## ---------------- Economía pasiva ----------------
@@ -1156,6 +1174,11 @@ func _finish_job(station: String, job: Dictionary) -> void:
 		"series":
 			var data: Dictionary = job.get("data", {})
 			_finalize_build(data.get("cfg", {}), true)
+			var sidx: int = int(data.get("idx", -2))
+			if series_auto >= 0 and sidx == series_auto and not start_series(series_auto):
+				var stopped := series_auto
+				series_auto = -1
+				series_auto_stopped.emit(stopped)
 	job_finished.emit(station, job)
 
 
