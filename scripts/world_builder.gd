@@ -99,12 +99,29 @@ func _build_blueprint(bp: Dictionary, origin: Vector3, rot_y := 0.0) -> Node3D:
 	add_child(root_n)
 	root_n.position = origin
 	root_n.rotation.y = rot_y
+	_bp_into(bp, root_n)
+	return root_n
+
+
+## Construye las piezas de un plano (mm) dentro de `parent`. `mat`: clave
+## (metal, metal_dark, wood, plastic, rubber, copper), "#rrggbb", "rareza"
+## (usa `rim_mat`) o {"c","r","m","e"} (color, rugosidad, metal, emisión).
+func _bp_into(bp: Dictionary, parent: Node3D, rim_mat: Material = null) -> void:
 	var mats := {"metal": MAT_METAL, "metal_dark": MAT_METAL_DARK, "wood": MAT_WOOD, "plastic": MAT_PLASTIC, "rubber": MAT_RUBBER, "copper": MAT_COPPER}
 	var cache := {}
 	for part in bp["parts"]:
 		var key = part["mat"]
 		var m: Material
-		if mats.has(key):
+		if key is Dictionary:
+			var ck := JSON.stringify(key)
+			if not cache.has(ck):
+				var c := Color.html(String(key["c"]))
+				var em := Color.html(String(key["e"])) if key.has("e") else Color.BLACK
+				cache[ck] = _mat(c, float(key.get("r", 0.7)), float(key.get("m", 0.0)), em, 0.5 if key.has("e") else 0.0)
+			m = cache[ck]
+		elif String(key) == "rareza":
+			m = rim_mat if rim_mat != null else MAT_METAL
+		elif mats.has(key):
 			m = mats[key]
 		else:
 			if not cache.has(key):
@@ -113,16 +130,30 @@ func _build_blueprint(bp: Dictionary, origin: Vector3, rot_y := 0.0) -> Node3D:
 		var pos: Array = part["pos"]
 		var sz: Array = part["size"]
 		var node: MeshInstance3D
-		if String(part["shape"]) == "cyl":
-			node = _cyl(float(sz[0]) / 1000.0, float(sz[0]) / 1000.0, float(sz[1]) / 1000.0, m, 12, root_n)
-		else:
-			node = _box(float(sz[0]) / 1000.0, float(sz[1]) / 1000.0, float(sz[2]) / 1000.0, m, root_n)
+		match String(part["shape"]):
+			"cyl":
+				if sz.size() == 2:
+					node = _cyl(float(sz[0]) / 1000.0, float(sz[0]) / 1000.0, float(sz[1]) / 1000.0, m, 12, parent)
+				else:
+					node = _cyl(float(sz[0]) / 1000.0, float(sz[1]) / 1000.0, float(sz[2]) / 1000.0, m, 12, parent)
+			"sphere":
+				node = _sphere(float(sz[0]) / 1000.0, m, parent)
+			"capsule":
+				var cm := CapsuleMesh.new()
+				cm.radius = float(sz[0]) / 1000.0
+				cm.height = float(sz[1]) / 1000.0
+				node = _mesh_instance(cm, m, parent)
+			"torus":
+				node = _torus((float(sz[0]) + float(sz[1])) / 2000.0, (float(sz[1]) - float(sz[0])) / 2000.0, m, 16, parent)
+			"plane":
+				node = _plane(float(sz[0]) / 1000.0, float(sz[1]) / 1000.0, m, parent)
+			_:
+				node = _box(float(sz[0]) / 1000.0, float(sz[1]) / 1000.0, float(sz[2]) / 1000.0, m, parent)
 		node.name = String(part["id"])
 		node.position = Vector3(float(pos[0]), float(pos[1]), float(pos[2])) / 1000.0
 		if part.has("rot"):
 			var r: Array = part["rot"]
 			node.rotation_degrees = Vector3(float(r[0]), float(r[1]), float(r[2]))
-	return root_n
 
 
 ## ---------------- helpers de primitivas ----------------
@@ -1560,164 +1591,7 @@ func _build_tool_prop(kind: String, pos: Vector3, rot_y: float) -> void:
 ## Modelo de una herramienta del juego (cm reales, ejes: X largo, Y arriba).
 ## Lo reutilizan el suelo de las estaciones y el panel de la pared.
 func _fill_tool_model(kind: String, g: Node3D) -> void:
-	match kind:
-		"destornillador":
-			# ratchet de 90 mm: mango ergonómico corto, anillo selector de
-			# carraca, vástago 1/4" hex — no el destornillador plano de pala
-			var grip := _cyl(0.017, 0.019, 0.085, _mat(Color8(0xd0, 0x39, 0x3a)), 12, g)
-			grip.rotation.z = PI / 2.0
-			grip.position.x = -0.044
-			for ridge_i in range(3):
-				var ridge := _cyl(0.0185, 0.0185, 0.008, _mat(Color8(0x8c, 0x1f, 0x22)), 12, g)
-				ridge.rotation.z = PI / 2.0
-				ridge.position.x = -0.07 + ridge_i * 0.022
-			var ratchet_ring := _cyl(0.0195, 0.0195, 0.014, MAT_METAL, 14, g)
-			ratchet_ring.rotation.z = PI / 2.0
-			ratchet_ring.position.x = 0.005
-			var shaft := _cyl(0.0045, 0.0045, 0.065, MAT_METAL, 8, g)
-			shaft.rotation.z = PI / 2.0
-			shaft.position.x = 0.045
-			var tip := _cyl(0.004, 0.004, 0.012, MAT_METAL, 6, g)
-			tip.rotation.z = PI / 2.0
-			tip.position.x = 0.083
-		"pistola_calor":
-			# cuerpo + boquilla horizontales, empuñadura de pistola hacia
-			# abajo en ángulo — apoyada sobre la culata como en la mesa de
-			# cualquier taller real, no de pie sobre la boquilla
-			var body := _cyl(0.0175, 0.0175, 0.165, _mat(Color8(0x3a, 0x3d, 0x44), 0.4), 14, g)
-			body.rotation.z = PI / 2.0
-			var nozzle := _cyl(0.0165, 0.013, 0.038, MAT_METAL_DARK, 14, g)
-			nozzle.rotation.z = PI / 2.0
-			nozzle.position.x = -0.1
-			var vents := _cyl(0.0176, 0.0176, 0.01, MAT_METAL_DARK, 14, g)
-			vents.rotation.z = PI / 2.0
-			vents.position.x = 0.07
-			var grip := _rbox(0.03, 0.09, 0.028, _mat(Color8(0x24, 0x26, 0x2b), 0.5), g)
-			grip.rotation.z = -0.35
-			grip.position = Vector3(0.05, -0.065, 0.0)
-			var trigger := _box(0.012, 0.025, 0.01, MAT_PLASTIC, g)
-			trigger.position = Vector3(0.025, -0.025, 0.016)
-		"iman":
-			# boli telescópico de recogida magnética, recogido: tapa de
-			# color, cuerpo metálico fino, cabeza imantada oscura
-			var shaft := _cyl(0.006, 0.006, 0.1, MAT_METAL, 10, g)
-			shaft.rotation.z = PI / 2.0
-			var cap := _cyl(0.0085, 0.0085, 0.028, _mat(Color8(0x3e, 0xc1, 0xff)), 10, g)
-			cap.rotation.z = PI / 2.0
-			cap.position.x = -0.064
-			var clip := _box(0.004, 0.02, 0.006, MAT_METAL, g)
-			clip.position = Vector3(-0.064, 0.012, 0.0)
-			var tip_magnet := _cyl(0.007, 0.007, 0.01, MAT_METAL_DARK, 10, g)
-			tip_magnet.rotation.z = PI / 2.0
-			tip_magnet.position.x = 0.055
-		"calibre":
-			# pie de rey plano: mordazas fija y móvil, ruedecilla de ajuste
-			# fino y vástago de profundidad asomando por detrás
-			_box(0.17, 0.012, 0.006, MAT_METAL, g)
-			var fixed_jaw := _box(0.014, 0.04, 0.009, MAT_METAL, g)
-			fixed_jaw.position = Vector3(-0.078, -0.02, 0.0)
-			var moving_jaw := _box(0.012, 0.036, 0.009, MAT_METAL, g)
-			moving_jaw.position = Vector3(-0.045, -0.018, 0.0)
-			var slider := _box(0.03, 0.02, 0.012, MAT_METAL_DARK, g)
-			slider.position = Vector3(-0.04, 0.012, 0.0)
-			var thumbwheel := _cyl(0.011, 0.011, 0.008, MAT_PLASTIC, 10, g)
-			thumbwheel.rotation.z = PI / 2.0
-			thumbwheel.position = Vector3(-0.015, 0.014, 0.0)
-			var depth_rod := _cyl(0.0022, 0.0022, 0.05, MAT_METAL, 6, g)
-			depth_rod.rotation.z = PI / 2.0
-			depth_rod.position.x = 0.11
-		"bobinadora":
-			# devanadora de sobremesa: base, cuerpo con reductora, manivela
-			# con pomo, mandril al frente y contador mecánico arriba
-			var base := _box(0.16, 0.02, 0.1, MAT_WOOD, g)
-			base.position.y = 0.01
-			var body := _box(0.07, 0.09, 0.08, MAT_METAL_DARK, g)
-			body.position = Vector3(-0.03, 0.065, 0.0)
-			var mandrel := _cyl(0.009, 0.009, 0.08, MAT_METAL, 10, g)
-			mandrel.rotation.x = PI / 2.0
-			mandrel.position = Vector3(-0.03, 0.08, -0.06)
-			var crank_arm := _box(0.045, 0.009, 0.009, MAT_METAL, g)
-			crank_arm.position = Vector3(0.025, 0.07, 0.065)
-			var crank_wheel := _cyl(0.032, 0.032, 0.01, MAT_METAL, 16, g)
-			crank_wheel.rotation.x = PI / 2.0
-			crank_wheel.position = Vector3(0.048, 0.07, 0.065)
-			var knob := _cyl(0.008, 0.008, 0.022, MAT_PLASTIC, 10, g)
-			knob.rotation.x = PI / 2.0
-			knob.position = Vector3(0.048, 0.07, 0.095)
-			var counter := _box(0.028, 0.022, 0.016, MAT_PLASTIC, g)
-			counter.position = Vector3(-0.03, 0.115, 0.02)
-		"prensa":
-			# prensa de husillo compacta: base, columna en C, palanca
-			# lateral y pisón que baja hasta la base — no un bloque de metal
-			var base := _box(0.13, 0.02, 0.1, MAT_METAL_DARK, g)
-			base.position.y = 0.01
-			var column := _box(0.032, 0.17, 0.032, MAT_METAL_DARK, g)
-			column.position = Vector3(-0.045, 0.1, 0.0)
-			var arm_pivot := _cyl(0.013, 0.013, 0.034, MAT_METAL, 10, g)
-			arm_pivot.rotation.x = PI / 2.0
-			arm_pivot.position = Vector3(-0.045, 0.18, 0.0)
-			var lever := _box(0.14, 0.016, 0.016, MAT_METAL, g)
-			lever.rotation.z = 0.12
-			lever.position = Vector3(0.04, 0.185, 0.0)
-			var ram := _cyl(0.009, 0.009, 0.11, MAT_METAL,10, g)
-			ram.position = Vector3(-0.045, 0.115, 0.0)
-			var ram_tip := _cyl(0.014, 0.014, 0.012, MAT_METAL_DARK, 10, g)
-			ram_tip.position = Vector3(-0.045, 0.058, 0.0)
-		"sierra_banco":
-			# sierra de mesa en miniatura: bancada, disco asomando por la
-			# ranura, carcasa del motor por debajo y guía paralela — el disco
-			# va de pie (normal en Z) para que sobresalga hacia arriba
-			var bed := _box(0.17, 0.018, 0.13, MAT_METAL_DARK, g)
-			bed.position.y = 0.009
-			var motor_box := _rbox(0.09, 0.08, 0.09, MAT_METAL_DARK, g)
-			motor_box.position = Vector3(0.0, -0.03, -0.045)
-			var blade := _cyl(0.055, 0.055, 0.004, MAT_METAL, 20, g)
-			blade.rotation.x = PI / 2.0
-			blade.position = Vector3(0.0, 0.065, 0.01)
-			var guard := _box(0.02, 0.05, 0.05, _mat(Color8(0xd0, 0x39, 0x3a)), g)
-			guard.position = Vector3(0.0, 0.085, 0.01)
-			var fence := _box(0.15, 0.015, 0.014, MAT_METAL, g)
-			fence.position = Vector3(0.0, 0.026, 0.04)
-		"fresadora":
-			# fresadora de mano: cuerpo cilíndrico vertical con asas a los
-			# lados, base de apoyo y fresa fina asomando por debajo
-			var base_plate := _box(0.09, 0.01, 0.09, MAT_PLASTIC, g)
-			base_plate.position.y = 0.018
-			var body := _cyl(0.028, 0.028, 0.13, MAT_METAL_DARK, 14, g)
-			body.position.y = 0.1
-			for side in [-1.0, 1.0]:
-				var handle := _cyl(0.012, 0.012, 0.05, MAT_PLASTIC, 10, g)
-				handle.rotation.z = PI / 2.0
-				handle.position = Vector3(side * 0.045, 0.1, 0.0)
-			var depth_ring := _cyl(0.031, 0.031, 0.012, MAT_METAL, 14, g)
-			depth_ring.position.y = 0.155
-			var bit := _cyl(0.004, 0.004, 0.03, MAT_METAL, 6, g)
-			bit.position.y = 0.0
-		"microfono":
-			# micrófono de medida sobre trípode de mesa: pie, varilla,
-			# pinza y cápsula fina con punta redondeada
-			var foot := _cyl(0.045, 0.045, 0.01, MAT_METAL_DARK, 16, g)
-			foot.position.y = 0.005
-			var rod := _cyl(0.004, 0.004, 0.12, MAT_METAL, 8, g)
-			rod.position.y = 0.065
-			var clip := _box(0.018, 0.022, 0.018, MAT_PLASTIC, g)
-			clip.position.y = 0.13
-			var capsule := _cyl(0.006, 0.006, 0.09, _mat(Color8(0xc7, 0xcc, 0xd4), 0.3, 0.6), 10, g)
-			capsule.rotation.z = 0.12
-			capsule.position = Vector3(0.015, 0.185, 0.0)
-			var tip := _sphere(0.0065, _mat(Color8(0xc7, 0xcc, 0xd4), 0.3, 0.6), g)
-			tip.position = Vector3(0.024, 0.228, 0.0)
-		"camara_anecoica":
-			# caja de espuma acústica de sobremesa: marco bajo con cuñas
-			# piramidales (varios conos finos en rejilla) para amortiguar
-			# reflejos al medir — versión de bolsillo, no la sala entera
-			var frame := _box(0.16, 0.03, 0.16, MAT_METAL_DARK, g)
-			frame.position.y = 0.015
-			var foam_mat := _mat(Color8(0x1b, 0x1c, 0x1f), 0.9)
-			for wi in range(3):
-				for wj in range(3):
-					var wedge := _cone(0.026, 0.045, foam_mat, 4, g)
-					wedge.position = Vector3(-0.05 + wi * 0.05, 0.0525, -0.05 + wj * 0.05)
+	_bp_into(BlueprintsObj.HERRAMIENTAS[kind], g)
 
 
 ## ---------------- aparatos hallados (DISENO_COMPONENTES.md, 4 ter) ----------------
@@ -1767,201 +1641,16 @@ func _build_found_appliance(def: Dictionary, pos: Vector3, rot_y: float) -> Node
 	add_child(root)
 	root.position = pos
 	root.rotation.y = rot_y
-	# ajuste de proporciones medido con tools/asset_lineup.gd (cm reales)
-	root.scale = Vector3.ONE * float(APPLIANCE_SCALE.get(String(def["id"]), 1.0))
+	# plano: BlueprintsObj.APARATOS (mm, ya con la escala medida con tools/asset_lineup.gd)
+	_bp_into(BlueprintsObj.APARATOS[String(def["id"])], root, rim_mat)
 
-	match String(def["kind"]):
-		"radio":
-			var body := _box(0.42, 0.26, 0.22, body_mat, root)
-			body.position = Vector3(0, 0.15, 0)
-			var dial := _cyl(0.05, 0.05, 0.03, grime_mat, 12, root)
-			dial.rotation.x = PI / 2.0
-			dial.position = Vector3(0.1, 0.17, 0.12)
-			var rim := _box(0.44, 0.03, 0.24, rim_mat, root)
-			rim.position = Vector3(0, 0.29, 0)
-			# rejilla del altavoz, asa, antena y patas
-			for gy in [0.1, 0.15, 0.2]:
-				var slot := _box(0.16, 0.012, 0.01, grime_mat, root)
-				slot.position = Vector3(-0.1, gy, 0.116)
-			var radio_handle := _box(0.3, 0.02, 0.03, MAT_METAL_DARK, root)
-			radio_handle.position = Vector3(0, 0.33, 0)
-			for hx in [-0.14, 0.14]:
-				var post := _box(0.02, 0.05, 0.03, MAT_METAL_DARK, root)
-				post.position = Vector3(hx, 0.31, 0)
-			var antenna := _rod_between(Vector3(0.18, 0.28, -0.05), Vector3(0.3, 0.62, -0.1), 0.006, MAT_METAL, root)
-			var knob2 := _cyl(0.03, 0.03, 0.025, grime_mat, 10, root)
-			knob2.rotation.x = PI / 2.0
-			knob2.position = Vector3(0.1, 0.1, 0.12)
-			for fx in [-0.18, 0.18]:
-				var foot := _box(0.05, 0.02, 0.05, MAT_RUBBER, root)
-				foot.position = Vector3(fx, 0.01, 0)
-		"cascos":
-			var band := _cyl(0.14, 0.14, 0.03, grime_mat, 16, root)
-			band.rotation.z = PI / 2.0
-			band.position = Vector3(0, 0.3, 0)
-			for sx in [-0.14, 0.14]:
-				var cup := _cyl(0.07, 0.07, 0.07, body_mat, 14, root)
-				cup.rotation.z = PI / 2.0
-				cup.position = Vector3(sx, 0.17, 0)
-				var ring := _cyl(0.075, 0.075, 0.01, rim_mat, 14, root)
-				ring.rotation.z = PI / 2.0
-				ring.position = Vector3(sx, 0.17, 0.035)
-			var hook := _box(0.04, 0.06, 0.04, MAT_METAL_DARK, root)
-			hook.position = Vector3(0, 0.4, 0)
-			# diadema curva, almohadillas y cable colgando
-			var arc := _torus(0.14, 0.012, MAT_METAL_DARK, 16, root)
-			arc.position = Vector3(0, 0.17, 0)
-			arc.scale = Vector3(1.0, 1.0, 0.6)
-			for sx2 in [-0.14, 0.14]:
-				var pad := _cyl(0.06, 0.06, 0.02, MAT_RUBBER, 12, root)
-				pad.rotation.z = PI / 2.0
-				pad.position = Vector3(sx2 * 0.86, 0.17, 0.0)
-			_rod_between(Vector3(0.14, 0.12, 0.0), Vector3(0.25, 0.01, 0.1), 0.006, grime_mat, root)
-		"tele":
-			var body := _box(0.6, 0.55, 0.55, body_mat, root)
-			body.position = Vector3(0, 0.3, 0)
-			var screen := _box(0.42, 0.34, 0.03, _mat(Color8(0x1a, 0x1c, 0x22), 0.3), root)
-			screen.position = Vector3(0, 0.33, 0.27)
-			var crack := _box(0.3, 0.015, 0.01, grime_mat, root)
-			crack.rotation.z = 0.5
-			crack.position = Vector3(0.02, 0.33, 0.29)
-			var rim := _box(0.64, 0.03, 0.59, rim_mat, root)
-			rim.position = Vector3(0, 0.03, 0)
-			# caja trasera estrecha (tubo), marco de pantalla, mandos, antena y patas
-			var tube := _box(0.4, 0.38, 0.35, grime_mat, root)
-			tube.position = Vector3(0, 0.3, -0.42)
-			var bezel := _box(0.5, 0.42, 0.02, MAT_PLASTIC, root)
-			bezel.position = Vector3(0, 0.33, 0.265)
-			for ky in [0.42, 0.3, 0.18]:
-				var tele_knob := _cyl(0.025, 0.025, 0.02, MAT_METAL_DARK, 10, root)
-				tele_knob.rotation.x = PI / 2.0
-				tele_knob.position = Vector3(0.27, ky, 0.28)
-			_rod_between(Vector3(-0.05, 0.58, -0.1), Vector3(-0.3, 0.9, -0.1), 0.006, MAT_METAL, root)
-			_rod_between(Vector3(0.05, 0.58, -0.1), Vector3(0.3, 0.9, -0.1), 0.006, MAT_METAL, root)
-			for fz in [-0.2, 0.2]:
-				for fx2 in [-0.25, 0.25]:
-					var tfoot := _box(0.06, 0.04, 0.06, MAT_RUBBER, root)
-					tfoot.position = Vector3(fx2, 0.0, fz)
-		"puerta":
-			var panel := _box(0.1, 0.75, 1.0, body_mat, root)
-			panel.position = Vector3(0, 0.4, 0)
-			var speaker := _cyl(0.17, 0.17, 0.05, grime_mat, 18, root)
-			speaker.rotation.z = PI / 2.0
-			speaker.position = Vector3(0.08, 0.5, 0)
-			var rim := _cyl(0.19, 0.19, 0.01, rim_mat, 18, root)
-			rim.rotation.z = PI / 2.0
-			rim.position = Vector3(0.11, 0.5, 0)
-			# tirador, bisagras, marco de ventanilla y parche de óxido
-			var door_handle := _box(0.04, 0.03, 0.2, MAT_METAL, root)
-			door_handle.position = Vector3(0.07, 0.68, 0.3)
-			for hy in [0.2, 0.62]:
-				var hinge := _box(0.03, 0.08, 0.04, MAT_METAL_DARK, root)
-				hinge.position = Vector3(0.06, hy, -0.5)
-			var win_frame := _box(0.03, 0.12, 0.8, MAT_METAL_DARK, root)
-			win_frame.position = Vector3(0.0, 0.82, 0.0)
-			var rust := _box(0.012, 0.18, 0.22, _mat(Color8(0x7a, 0x3a, 0x1f), 0.95), root)
-			rust.position = Vector3(0.056, 0.3, -0.25)
-		"mueble":
-			var cab := _box(1.1, 0.75, 0.4, body_mat, root)
-			cab.position = Vector3(0, 0.4, 0)
-			for sx in [-0.3, 0.3]:
-				var spk := _cyl(0.14, 0.14, 0.04, grime_mat, 16, root)
-				spk.rotation.x = PI / 2.0
-				spk.position = Vector3(sx, 0.45, 0.21)
-			var rim := _box(1.14, 0.04, 0.44, rim_mat, root)
-			rim.position = Vector3(0, 0.78, 0)
-			# patas, rejilla de tela, tirador, puertecitas y tiradores
-			for lx in [-0.5, 0.5]:
-				for lz in [-0.15, 0.15]:
-					var mleg := _box(0.05, 0.05, 0.05, MAT_METAL_DARK, root)
-					mleg.position = Vector3(lx, 0.015, lz)
-			var cloth := _box(0.9, 0.5, 0.01, _mat(Color8(0x6b, 0x58, 0x3c), 0.95), root)
-			cloth.position = Vector3(0, 0.45, 0.205)
-			for kx in [-0.05, 0.05]:
-				var kn := _cyl(0.015, 0.015, 0.02, MAT_METAL, 8, root)
-				kn.rotation.x = PI / 2.0
-				kn.position = Vector3(kx, 0.68, 0.21)
-			var seam_v := _box(0.012, 0.7, 0.012, grime_mat, root)
-			seam_v.position = Vector3(0, 0.4, 0.205)
-		"ampli":
-			var chassis := _box(0.55, 0.22, 0.4, MAT_METAL_DARK, root)
-			chassis.position = Vector3(0, 0.3, 0)
-			var burn := _box(0.3, 0.03, 0.2, _mat(Color8(0x15, 0x12, 0x10), 0.95), root)
-			burn.position = Vector3(0.05, 0.41, 0)
-			var rim := _box(0.59, 0.03, 0.44, rim_mat, root)
-			rim.position = Vector3(0, 0.19, 0)
-			# panel frontal con mandos, aletas de disipador, asas y patas
-			for ax in [-0.18, -0.06, 0.06, 0.18]:
-				var amp_knob := _cyl(0.025, 0.025, 0.03, MAT_METAL, 10, root)
-				amp_knob.rotation.x = PI / 2.0
-				amp_knob.position = Vector3(ax, 0.3, 0.215)
-			for fi in range(5):
-				var fin2 := _box(0.5, 0.04, 0.012, MAT_METAL_DARK, root)
-				fin2.position = Vector3(0, 0.43, -0.12 + fi * 0.06)
-			for hx2 in [-0.28, 0.28]:
-				var amp_handle := _box(0.02, 0.05, 0.08, MAT_METAL, root)
-				amp_handle.position = Vector3(hx2, 0.3, 0.2)
-			for fx3 in [-0.22, 0.22]:
-				var amp_foot := _box(0.06, 0.04, 0.06, MAT_RUBBER, root)
-				amp_foot.position = Vector3(fx3, 0.18, 0.12)
-		"bafle":
-			var cab := _box(0.75, 1.15, 0.7, body_mat, root)
-			cab.position = Vector3(0, 0.58, 0)
-			var cone := _cyl(0.24, 0.24, 0.08, grime_mat, 20, root)
-			cone.rotation.x = PI / 2.0
-			cone.position = Vector3(0, 0.75, 0.36)
-			var tear := _box(0.05, 0.3, 0.02, grime_mat, root)
-			tear.rotation.z = 0.3
-			tear.position = Vector3(0.18, 0.95, 0.37)
-			var rim := _box(0.79, 0.04, 0.74, rim_mat, root)
-			rim.position = Vector3(0, 1.17, 0)
-			var wheel := _cyl(0.07, 0.07, 0.04, MAT_METAL_DARK, 10, root)
-			wheel.rotation.z = PI / 2.0
-			wheel.position = Vector3(0.3, 0.05, 0.28)
-			# tweeter, puerto, esquineras metálicas y asa lateral
-			var tweeter := _cyl(0.06, 0.06, 0.05, grime_mat, 14, root)
-			tweeter.rotation.x = PI / 2.0
-			tweeter.position = Vector3(0, 1.0, 0.36)
-			var port := _cyl(0.05, 0.05, 0.06, MAT_METAL_DARK, 12, root)
-			port.rotation.x = PI / 2.0
-			port.position = Vector3(-0.22, 0.3, 0.36)
-			for cx in [-0.37, 0.37]:
-				for cy in [0.03, 1.12]:
-					var corner := _box(0.05, 0.05, 0.72, MAT_METAL_DARK, root)
-					corner.position = Vector3(cx, cy, 0)
-			var side_handle := _box(0.03, 0.04, 0.2, MAT_METAL, root)
-			side_handle.position = Vector3(0.39, 0.8, 0)
-			var wheel2 := _cyl(0.07, 0.07, 0.04, MAT_METAL_DARK, 10, root)
-			wheel2.rotation.z = PI / 2.0
-			wheel2.position = Vector3(-0.3, 0.05, 0.28)
-		"cabina":
-			# el hallazgo más raro: un rack entero bajo la furgoneta, apenas
-			# visible, con un resplandor magenta que delata lo que es
-			var rack := _box(0.5, 0.18, 0.7, MAT_METAL_DARK, root)
-			rack.position = Vector3(0, 0.1, 0)
-			for i in range(3):
-				var slot := _box(0.44, 0.03, 0.12, body_mat, root)
-				slot.position = Vector3(0, 0.1 + i * 0.045, -0.2 + i * 0.18)
-			var rim := _box(0.54, 0.02, 0.74, rim_mat, root)
-			rim.position = Vector3(0, 0.2, 0)
-			# orejas de rack con tornillos, asas y fila de pilotos
-			for ex in [-0.27, 0.27]:
-				var ear2 := _box(0.03, 0.18, 0.1, MAT_METAL, root)
-				ear2.position = Vector3(ex, 0.1, 0.3)
-				var screw := _cyl(0.01, 0.01, 0.01, MAT_METAL_DARK, 8, root)
-				screw.rotation.x = PI / 2.0
-				screw.position = Vector3(ex, 0.14, 0.355)
-			for li in range(4):
-				var led := _box(0.025, 0.012, 0.01, _glow_mat(rim_color, 0.9), root)
-				led.position = Vector3(-0.1 + li * 0.07, 0.17, 0.355)
-			var rack_handle := _box(0.3, 0.02, 0.03, MAT_METAL, root)
-			rack_handle.position = Vector3(0, 0.05, 0.37)
-			var glow := OmniLight3D.new()
-			glow.light_color = rim_color
-			glow.light_energy = 0.4
-			glow.omni_range = 1.2
-			glow.position = Vector3(0, 0.25, 0)
-			root.add_child(glow)
+	if String(def["id"]) == "cabina1":
+		var glow := OmniLight3D.new()
+		glow.light_color = rim_color
+		glow.light_energy = 0.4
+		glow.omni_range = 1.2
+		glow.position = Vector3(0, 0.25, 0)
+		root.add_child(glow)
 
 	var area := Interactable.new()
 	area.interact_type = "aparato_hallado"
