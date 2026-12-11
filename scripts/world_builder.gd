@@ -59,6 +59,7 @@ func _ready() -> void:
 	_build_projects_bench()
 	_build_listening_booth()
 	_build_assembly_line()
+	_build_east_corner()
 	_build_found_appliances()
 	_build_wear()
 	_build_entrance_decor()
@@ -1419,8 +1420,8 @@ func _mesh_bounds(n: Node3D, xf: Transform3D, acc: Array) -> void:
 
 
 ## `sc` = factor fijo; si `fit_h` > 0 el modelo se escala hasta medir esa altura (m).
-func _kenney(model: String, pos: Vector3, sc: float, rot_y := 0.0, fit_h := 0.0) -> Node3D:
-	var res := load("res://assets/kenney/factory/%s.glb" % model) as PackedScene
+func _kenney(model: String, pos: Vector3, sc: float, rot_y := 0.0, fit_h := 0.0, pack := "factory") -> Node3D:
+	var res := load("res://assets/kenney/%s/%s.glb" % [pack, model]) as PackedScene
 	var holder := Node3D.new()
 	add_child(holder)
 	if res == null:
@@ -1439,6 +1440,15 @@ func _kenney(model: String, pos: Vector3, sc: float, rot_y := 0.0, fit_h := 0.0)
 	holder.rotation.y = rot_y
 	holder.position = pos
 	return holder
+
+
+## Rincón este del taller (modelos Kenney "Mini Shop", CC0): estantería de
+## cajas contra la pared, carretilla y un compañero de trabajo con mono.
+func _build_east_corner() -> void:
+	var wall_x: float = WorldData.ROOM.w / 2.0
+	_kenney("shelf-boxes", Vector3(wall_x - 0.3, 0.0, -2.75), 1.0, -PI / 2.0, 1.5, "shop")
+	_kenney("hand-truck", Vector3(wall_x - 0.55, 0.0, -1.55), 1.0, -PI / 2.0 + 0.3, 1.0, "shop")
+	_kenney("character-employee", Vector3(wall_x - 0.95, 0.0, -3.3), 1.0, -PI / 2.0 - 0.5, 1.4, "shop")
 
 
 func _build_assembly_line() -> void:
