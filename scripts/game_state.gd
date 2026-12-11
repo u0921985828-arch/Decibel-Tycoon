@@ -127,7 +127,7 @@ var achievements: Dictionary = {}
 
 ## Ajustes de usuario (no forman parte de la partida): van en su propio fichero
 const SETTINGS_PATH := "user://decibel_tycoon_settings.cfg"
-var settings: Dictionary = {"sens": 1.0, "volume": 0.8, "invertY": false, "fov": 75.0, "uiScale": 1.0}
+var settings: Dictionary = {"sens": 1.0, "volume": 0.8, "music": 0.5, "invertY": false, "fov": 75.0, "uiScale": 1.0}
 
 
 func load_settings() -> void:
@@ -136,6 +136,7 @@ func load_settings() -> void:
 		return
 	settings["sens"] = float(cf.get_value("ajustes", "sens", 1.0))
 	settings["volume"] = float(cf.get_value("ajustes", "volume", 0.8))
+	settings["music"] = float(cf.get_value("ajustes", "music", 0.5))
 	settings["invertY"] = bool(cf.get_value("ajustes", "invertY", false))
 	settings["fov"] = float(cf.get_value("ajustes", "fov", 75.0))
 	settings["uiScale"] = float(cf.get_value("ajustes", "uiScale", 1.0))
@@ -145,6 +146,7 @@ func save_settings() -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("ajustes", "sens", settings["sens"])
 	cf.set_value("ajustes", "volume", settings["volume"])
+	cf.set_value("ajustes", "music", settings["music"])
 	cf.set_value("ajustes", "invertY", settings["invertY"])
 	cf.set_value("ajustes", "fov", settings["fov"])
 	cf.set_value("ajustes", "uiScale", settings["uiScale"])

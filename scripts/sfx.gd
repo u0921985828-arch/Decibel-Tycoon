@@ -17,6 +17,7 @@ var _next_3d: int = 0
 
 
 func _ready() -> void:
+	add_to_group("sfx")
 	for i in POOL:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -25,6 +26,10 @@ func _ready() -> void:
 		var p3 := AudioStreamPlayer3D.new()
 		add_child(p3)
 		_players_3d.append(p3)
+	_music = AudioStreamPlayer.new()
+	add_child(_music)
+	# generar la pista cuesta unas décimas de segundo: tras el primer frame
+	_start_music.call_deferred()
 	_streams = {
 		"click": _tone(0.09, [[880.0, 440.0]], 0.5, 0.35, 0.0),
 		"crank": _tone(0.05, [[1400.0, 900.0]], 0.7, 0.25, 0.6),
@@ -89,4 +94,79 @@ func _tone(dur: float, chord: Array, decay: float, vol: float, noise: float) -> 
 	w.mix_rate = RATE
 	w.stereo = false
 	w.data = data
+	return w
+
+
+## ---------------- música de fondo (sintetizada, bucle de 20 s) ----------------
+
+const MUSIC_RATE := 11025
+var _music: AudioStreamPlayer
+
+
+func _start_music() -> void:
+	await get_tree().process_frame
+	_music.stream = _build_music()
+	apply_music_volume()
+	if enabled:
+		_music.play()
+
+
+func apply_music_volume() -> void:
+	var v: float = float(GameState.settings.get("music", 0.5))
+	_music.volume_db = linear_to_db(maxf(v, 0.0001)) - 12.0
+	_music.stream_paused = v <= 0.001
+
+
+func _hz(semi_from_a4: float) -> float:
+	return 440.0 * pow(2.0, semi_from_a4 / 12.0)
+
+
+## Am7 – Fmaj7 – Cmaj7 – G6: pad lento, bajo y arpegio suave. Empieza y acaba
+## en silencio para que el bucle no tenga corte.
+func _build_music() -> AudioStreamWAV:
+	var chords := [
+		{"bass": -24.0, "notes": [-12.0, -9.0, -5.0, -2.0]},   # A C E G
+		{"bass": -28.0, "notes": [-16.0, -12.0, -9.0, -5.0]},  # F A C E
+		{"bass": -33.0 + 9.0, "notes": [-9.0, -5.0, -2.0, 2.0]}, # C E G B
+		{"bass": -26.0, "notes": [-14.0, -10.0, -7.0, -5.0]},  # G B D E
+	]
+	var chord_len := 5.0
+	var n := int(chord_len * chords.size() * MUSIC_RATE)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for ci in chords.size():
+		var ch: Dictionary = chords[ci]
+		var c0 := int(ci * chord_len * MUSIC_RATE)
+		var cn := int(chord_len * MUSIC_RATE)
+		var phases: Array = []
+		for k in 4:
+			phases.append(0.0)
+		var ph_bass := 0.0
+		var arp := [0, 2, 1, 3, 2, 1, 3, 2]
+		var step := int(0.625 * MUSIC_RATE)
+		for i in cn:
+			var t := float(i) / MUSIC_RATE
+			var env := minf(1.0, t / 1.4) * minf(1.0, (chord_len - t) / 1.4)
+			var v := 0.0
+			for k in 4:
+				var f := _hz(ch["notes"][k])
+				phases[k] += TAU * f / MUSIC_RATE
+				v += (sin(phases[k]) + 0.28 * sin(phases[k] * 2.0 + 0.5) + 0.12 * sin(phases[k] * 3.0)) * 0.11
+			v *= env
+			ph_bass += TAU * _hz(ch["bass"]) / MUSIC_RATE
+			v += sin(ph_bass) * 0.26 * env
+			# arpegio: nota corta cada 0,625 s
+			var ai := i / step
+			var at := float(i - ai * step) / MUSIC_RATE
+			var af := _hz(ch["notes"][arp[ai % arp.size()]] + 12.0)
+			v += sin(TAU * af * at) * exp(-5.0 * at) * 0.13 * minf(1.0, at * 400.0)
+			data.encode_s16((c0 + i) * 2, int(clampf(v * 0.8, -1.0, 1.0) * 32767.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = MUSIC_RATE
+	w.stereo = false
+	w.data = data
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_begin = 0
+	w.loop_end = n
 	return w
