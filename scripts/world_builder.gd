@@ -839,18 +839,18 @@ func _build_pegboard() -> void:
 func _shadow_outline(slot: Vector3) -> void:
 	# silueta pintada detrás de cada herramienta (marca dónde va)
 	var room: Dictionary = WorldData.ROOM
-	var outline := _box(0.8, 0.46, 0.004, _mat(Color8(0x1a, 0x2e, 0x50), 0.95))
+	var outline := _box(0.62, 0.36, 0.004, _mat(Color8(0x1a, 0x2e, 0x50), 0.95))
 	outline.position = Vector3(slot.x, slot.y, -room.d / 2.0 + 0.036)
 
 
 ## escala y clavijas [x, y] (locales, bajo la herramienta) de cada herramienta del panel
 const WALL_TOOLS := {
-	"destornillador": {"scale": 4.0, "pegs": [[-0.05, -0.024], [0.045, -0.01]]},
-	"pistola_calor": {"scale": 2.4, "pegs": [[-0.075, -0.023], [0.0, -0.023]]},
-	"iman": {"scale": 5.0, "pegs": [[-0.045, -0.011], [0.035, -0.011]]},
-	"calibre": {"scale": 3.4, "pegs": [[-0.02, -0.011], [0.07, -0.011]]},
-	"microfono": {"scale": 3.3, "pegs": [[-0.05, -0.02], [0.05, -0.02]]},
-	"bobinadora": {"scale": 3.3, "pegs": [[-0.05, -0.05], [0.05, -0.05]]},
+	"destornillador": {"pegs": [[-0.05, -0.024], [0.045, -0.01]]},
+	"pistola_calor": {"pegs": [[-0.075, -0.023], [0.0, -0.023]]},
+	"iman": {"pegs": [[-0.045, -0.011], [0.035, -0.011]]},
+	"calibre": {"pegs": [[-0.02, -0.011], [0.07, -0.011]]},
+	"microfono": {"pegs": [[-0.05, -0.02], [0.05, -0.02]]},
+	"bobinadora": {"pegs": [[-0.05, -0.05], [0.05, -0.05]]},
 }
 
 
@@ -860,8 +860,8 @@ func _hang_game_tool(x: float, y: float, kind: String) -> void:
 	var info: Dictionary = WALL_TOOLS[kind]
 	var g := Node3D.new()
 	add_child(g)
-	g.position = Vector3(x, y + (0.05 if kind == "pistola_calor" else 0.0), zb + 0.085)
-	g.scale = Vector3.ONE * float(info["scale"])
+	g.position = Vector3(x, y + (0.04 if kind == "pistola_calor" else 0.0), zb + 0.085)
+	g.scale = Vector3.ONE * TOOL_WORLD_SCALE
 	if kind == "microfono":
 		_wall_mic(g)
 	elif kind == "bobinadora":
@@ -1402,6 +1402,9 @@ func _build_assembly_line() -> void:
 ##   - Prensa de conos: prensa de husillo/arbor de sobremesa compacta, marco
 ##     en C, palanca lateral y pisón vertical (tipo McMaster "compact arbor
 ##     press").
+## Escala ÚNICA de todas las herramientas del juego (panel y suelo): los modelos
+## están en cm reales y se amplían todos por igual para que se lean en pantalla.
+const TOOL_WORLD_SCALE := 2.2
 const TOOL_LIFT := {"destornillador": 0.019, "pistola_calor": 0.1, "iman": 0.0085, "calibre": 0.006}
 
 
@@ -1410,7 +1413,8 @@ func _build_tool_prop(kind: String, pos: Vector3, rot_y: float) -> void:
 	add_child(g)
 	g.rotation.y = rot_y
 	_tool_prop_nodes[kind] = g
-	g.position = pos + Vector3(0, TOOL_LIFT.get(kind, 0.0), 0)
+	g.scale = Vector3.ONE * TOOL_WORLD_SCALE
+	g.position = pos + Vector3(0, TOOL_LIFT.get(kind, 0.0) * TOOL_WORLD_SCALE, 0)
 	_fill_tool_model(kind, g)
 
 
