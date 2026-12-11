@@ -18,6 +18,7 @@ func _collect(n: Node) -> void:
 		_collect(c)
 
 func _initialize() -> void:
+	Engine.set_meta("sin_fusion", true)  # compara contra mallas por pieza, no fusionadas
 	var main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	for i in 3:
